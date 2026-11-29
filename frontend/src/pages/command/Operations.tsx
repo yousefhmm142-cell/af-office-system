@@ -1,4 +1,4 @@
-import { Activity, AlarmClock, ArrowDown, ArrowUp, BadgeCheck, ClipboardList, Fuel, Gauge as GaugeIcon, Wrench, Zap } from 'lucide-react'
+import { Activity, AlarmClock, ArrowDown, ArrowUp, BadgeCheck, ClipboardList, ChevronLeft, Fuel, Gauge as GaugeIcon, Wrench, Zap } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, ApiError } from '../../api/client'
@@ -43,6 +43,9 @@ const reportStatus: Record<Status, [string, Hue]> = {
   approved: ['معتمد', 'mint'], returned: ['أُعيد للتعديل', 'rose'],
 }
 
+const shortDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const friendlyDate = (date: string) => shortDate.format(new Date(`${date}T12:00:00Z`))
+
 function ReportStatus({ name, status }: { name: string; status: Status }) {
   const [label, hue] = reportStatus[status]
   return <span className="nx-chip" data-hue={hue}>{name} · {label}</span>
@@ -76,10 +79,10 @@ export function GenerationPulse({ data }: { data: OperationsData }) {
     {branches.length === 0 ? <NxEmpty icon={<Zap size={22} />} title="لا توجد فروع مفعّلة للتوليد" /> : <>
       <div className="nx-stats nx-gm-generation-stats">
         <NxStat icon={<Zap size={17} />} label="مولدات تعمل" value={counts.reported ? counts.running : '—'} unit={`من ${counts.generators}`} hue="mint" />
-        <NxStat icon={<Wrench size={17} />} label="مولدات تحتاج إلى صيانة" value={counts.due} hue="amber" />
-        <NxStat icon={<Fuel size={17} />} label="فروع وقودها حرج" value={counts.fuel} hue="rose" />
-        <NxStat icon={<GaugeIcon size={17} />} label="فروع فوق الحمل الآمن" value={counts.load} hue="amber" />
-        <NxStat icon={<ClipboardList size={17} />} label="تقارير التوليد المرسلة اليوم" value={counts.reports} unit={`من ${branches.length}`} hue="sky" />
+        <NxStat icon={<Wrench size={17} />} label="مولدات للصيانة" value={counts.due} hue="amber" />
+        <NxStat icon={<Fuel size={17} />} label="وقود حرج" value={counts.fuel} hue="rose" />
+        <NxStat icon={<GaugeIcon size={17} />} label="حمل مرتفع" value={counts.load} hue="amber" />
+        <NxStat icon={<ClipboardList size={17} />} label="تقارير اليوم" value={counts.reports} unit={`من ${branches.length}`} hue="sky" />
       </div>
       <div className="nx-gm-branches">
         {branches.map(branch => <BranchOperations key={branch.branch_id} branch={branch} thresholds={data.thresholds} />)}
@@ -93,7 +96,7 @@ function BranchOperations({ branch, thresholds }: { branch: BranchPulse; thresho
   const warning = fuel.critical || load.over_safe || branch.anomalies.length > 0
   const fuelHue = fuel.critical ? 'rose' : fuel.days_left !== null && fuel.days_left < thresholds.fuel_watch ? 'amber' : 'mint'
   return <article className="nx-card nx-gm-branch" data-warning={warning || undefined}>
-    <h4><Link to={`/branches/${branch.branch_id}`}>{branch.branch}</Link></h4>
+    <h4><BranchLink id={branch.branch_id} name={branch.branch} /></h4>
     <div className="nx-gm-chips">
       <ReportStatus name="التوليد" status={branch.report} />
       {distribution.enabled && <ReportStatus name="التوزيع" status={distribution.report} />}
@@ -108,7 +111,7 @@ function BranchOperations({ branch, thresholds }: { branch: BranchPulse; thresho
         <b>الوقود</b>
         <p>{fuel.days_left === null ? 'مدة الكفاية غير متاحة' : `يكفي ${fuel.days_left} يوم`}</p>
         {fuel.days_left !== null && <meter className="nx-gm-fuel" data-hue={fuelHue} min={0} max={thresholds.fuel_watch} value={Math.min(fuel.days_left, thresholds.fuel_watch)} aria-label="أيام كفاية الوقود" />}
-        {fuel.litres !== null && <small>{fuel.litres} لتر · {fuel.as_of}</small>}
+        {fuel.litres !== null && <small>{fuel.litres} لتر{fuel.as_of && ` · ${friendlyDate(fuel.as_of)}`}</small>}
         {distribution.zones_supplied !== null && <p>غُذّيت {distribution.zones_supplied} من {distribution.zones_total} مناطق{distribution.supply_hours_avg !== null && ` · ${distribution.supply_hours_avg} ساعة بالمتوسط`}</p>}
       </div>
       <Gauge value={load.peak_pct} label="ذروة الحمل" detail={load.worst_generator ?? undefined}
@@ -118,9 +121,15 @@ function BranchOperations({ branch, thresholds }: { branch: BranchPulse; thresho
   </article>
 }
 
+function BranchLink({ id, name }: { id: number; name: string }) {
+  return <Link className="nx-gm-branch-link" to={`/branches/${id}`}>{name}<ChevronLeft size={14} aria-hidden="true" /></Link>
+}
+
 const segments = [['done', 'مكتملة', 'mint'], ['active', 'قيد التنفيذ', 'sky'], ['waiting', 'معلّقة', 'slate'], ['late', 'متأخرة', 'rose']] as const
 export function TasksBrief({ data }: { data: OperationsData['tasks'] }) {
   const { totals, by_branch: branches, load, hotspot } = data
+  const taskCount = (branch: Counts) => branch.open + branch.done_today
+  const maxTasks = Math.max(1, ...branches.map(taskCount))
   return <NxCard title="ملخص المهام الميدانية" icon={<ClipboardList size={18} />}>
     <div className="nx-gm-chips">
       <span className="nx-chip">معلّقة {totals.open - totals.in_progress}</span>
@@ -130,10 +139,11 @@ export function TasksBrief({ data }: { data: OperationsData['tasks'] }) {
     </div>
     <div className="nx-gm-task-bars">
       {branches.map(branch => <div key={branch.branch_id}>
-        <Link to={`/branches/${branch.branch_id}`}>{branch.branch}</Link>
+        <BranchLink id={branch.branch_id} name={branch.branch} />
         <div className="nx-gm-task-bar" role="img" aria-label={segments.map(([key, label]) => `${label} ${branch.segments[key]}`).join('، ')}>
-          {segments.map(([key, label, hue]) => branch.segments[key] > 0 && <span key={key} data-hue={hue} style={{ flexGrow: branch.segments[key] }} title={`${label} ${branch.segments[key]}`} />)}
+          {segments.map(([key, label, hue]) => branch.segments[key] > 0 && <span key={key} data-hue={hue} style={{ width: `${(branch.segments[key] / maxTasks) * 100}%` }} title={`${label} ${branch.segments[key]}`} />)}
         </div>
+        <b className="num" aria-label={`${taskCount(branch)} مهام`}>{taskCount(branch)}</b>
       </div>)}
     </div>
     <div className="nx-gm-chips">{segments.map(([key, label, hue]) => <span className="nx-chip nx-chip-dot" data-hue={hue} key={key}>{label}</span>)}</div>
@@ -186,6 +196,7 @@ export function OperationsDecisions({ leaves, reports, onPerson, reload }: {
   leaves: Leave[]; reports: PendingReport[]; onPerson(id: number): void; reload(): void
 }) {
   const [decision, setDecision] = useState<{ leave: Leave; action: 'approved' | 'rejected' } | null>(null)
+  const [showReports, setShowReports] = useState(false)
   const [report, setReport] = useState<PendingReport | null>(null)
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
@@ -205,21 +216,33 @@ export function OperationsDecisions({ leaves, reports, onPerson, reload }: {
       setSaving(false)
     }
   }
+  const generationReports = reports.filter(item => item.module === 'generation')
+  const distributionReports = reports.filter(item => item.module === 'distribution')
   return <NxCard title="الإجازات وتقارير الفروع" icon={<BadgeCheck size={18} />}>
     {leaves.length === 0 && reports.length === 0 && <NxEmpty icon={<BadgeCheck size={20} />} title="لا توجد طلبات محالة أو تقارير بانتظار الاعتماد" />}
     {leaves.map(leave => <section className="nx-gm-exception" key={leave.id}>
       <button className="nx-gm-person" type="button" onClick={() => onPerson(leave.user_id)}><NxAvatar name={leave.name} size={32} /> {leave.name}</button>
       <p>{leave.reason}</p>
-      <small>{leave.starts}{leave.ends !== leave.starts && ` – ${leave.ends}`}{leave.from_time && ` · ${clock12(leave.from_time.slice(0, 5))} – ${clock12(leave.to_time?.slice(0, 5))}`}</small>
+      <small>{friendlyDate(leave.starts)}{leave.ends !== leave.starts && ` – ${friendlyDate(leave.ends)}`}{leave.from_time && ` · ${clock12(leave.from_time.slice(0, 5))} – ${clock12(leave.to_time?.slice(0, 5))}`}</small>
       <div className="nx-gm-chips">
         {(['approved', 'rejected'] as const).map(action => <button type="button" className="nx-chip" data-hue={action === 'approved' ? 'mint' : 'rose'} key={action}
           onClick={() => { setDecision({ leave, action }); setNote(''); setError('') }}>{action === 'approved' ? 'موافقة' : 'رفض'}</button>)}
       </div>
     </section>)}
-    {reports.map(item => <div className="nx-gm-report" key={`${item.module}-${item.branch_id}-${item.date}`}>
-      <span>{reportTitle(item)} · {item.branch}<br /><small>{item.date}</small></span>
-      <button className="nx-chip" data-hue="sky" type="button" onClick={() => setReport(item)}>فتح</button>
-    </div>)}
+    {reports.length > 0 && <div className="nx-gm-report nx-gm-report-summary">
+      <span><b>تقارير بانتظار الاعتماد</b><br /><small>التوليد {generationReports.length} · التوزيع {distributionReports.length}</small></span>
+      <button className="nx-chip" data-hue="sky" type="button" onClick={() => setShowReports(true)}>عرض التقارير</button>
+    </div>}
+    {showReports && !report && <Dialog title="تقارير بانتظار الاعتماد" open onClose={() => setShowReports(false)}>
+      {([['تقارير التوليد', generationReports], ['كشوف التوزيع', distributionReports]] as const).map(([title, items]) => items.length > 0 &&
+        <section key={title}><h3>{title} <span className="nx-chip">{items.length}</span></h3>
+          {items.map(item => <div className="nx-gm-report" key={`${item.branch_id}-${item.date}`}>
+            <span>{item.branch} · {friendlyDate(item.date)}</span>
+            <button className="nx-chip" data-hue="sky" type="button" onClick={() => setReport(item)} aria-label={`فتح ${reportTitle(item)} · ${item.branch} · ${friendlyDate(item.date)}`}>فتح التقرير</button>
+          </div>)}
+        </section>
+      )}
+    </Dialog>}
     {decision && <Dialog title={decision.action === 'approved' ? 'تأكيد الموافقة' : 'تأكيد الرفض'} subtitle={decision.leave.name} open onClose={() => { if (!saving) setDecision(null) }}>
       <form className="nx-gm-decision" onSubmit={save}>
         <label>ملاحظة (اختياري)<textarea maxLength={500} value={note} onChange={event => setNote(event.target.value)} rows={3} /></label>
@@ -256,7 +279,7 @@ const maintenanceLabels: Record<string, string> = {
 function PendingReportDialog({ report, close }: { report: PendingReport; close(): void }) {
   const { data, loading, error } = useLoad<{ status: Status; figures: ReportFigures }>(`/command/operations/${report.branch_id}/${report.module}/${report.date}`)
   const figures = data?.figures
-  return <Dialog title={reportTitle(report)} subtitle={`${report.branch} · ${report.date}`} open onClose={close}>
+  return <Dialog title={reportTitle(report)} subtitle={`${report.branch} · ${friendlyDate(report.date)}`} open onClose={close}>
     <ReportStatus name={reportTitle(report)} status={data?.status ?? 'submitted'} />
     <dl>{Object.entries(report.metrics).map(([label, value]) => <div className="nx-gm-report" key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
     {loading && <p role="status">جارٍ تحميل تفاصيل التقرير…</p>}
