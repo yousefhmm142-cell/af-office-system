@@ -1,4 +1,4 @@
-import { ArrowUp, RotateCcw, Sparkles, X } from 'lucide-react'
+import { ArrowUp, BookOpen, CalendarClock, ClipboardList, Lock, RotateCcw, Users, Wallet, X, type LucideIcon } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
@@ -13,17 +13,22 @@ const load = (): Msg[] => { try { return JSON.parse(sessionStorage.getItem(KEY) 
 const keep = (m: Msg[]) => { try { sessionStorage.setItem(KEY, JSON.stringify(m.slice(-30))) } catch { /* private mode */ } }
 
 /** Questions to start with, matched to what this person can see. */
-function suggestions(u: User): string[] {
-  const out: string[] = []
-  if (can(u, 'attendance.view')) out.push('من تأخر أو غاب اليوم؟')
-  if (can(u, 'leaves.decide') || can(u, 'leaves.final')) out.push('ما طلبات الإجازة التي تنتظر القرار؟')
-  if (can(u, 'payroll.view') || can(u, 'payroll.manage')) out.push('لخّص لي رواتب هذا الشهر')
-  if (can(u, 'users.view')) out.push('كم موظفاً في كل فرع؟')
-  if (can(u, 'tasks.view')) out.push('ما المهام المتأخرة الآن؟')
-  if (u.branch) out.push('كم ساعة عملت هذا الشهر؟')
-  out.push('كيف أقدّم طلب إجازة؟')
-  if (can(u, 'users.manage')) out.push('كيف أضيف موظفاً جديداً؟')
-  return out.slice(0, 5)
+function suggestions(u: User): { q: string; icon: LucideIcon }[] {
+  const out: { q: string; icon: LucideIcon }[] = []
+  if (can(u, 'attendance.view')) out.push({ q: 'من تأخر أو غاب اليوم؟', icon: CalendarClock })
+  if (can(u, 'leaves.decide') || can(u, 'leaves.final')) out.push({ q: 'ما طلبات الإجازة التي تنتظر القرار؟', icon: ClipboardList })
+  if (can(u, 'payroll.view') || can(u, 'payroll.manage')) out.push({ q: 'لخّص لي رواتب هذا الشهر', icon: Wallet })
+  if (can(u, 'users.view')) out.push({ q: 'كم موظفاً في كل فرع؟', icon: Users })
+  if (can(u, 'tasks.view')) out.push({ q: 'ما المهام المتأخرة الآن؟', icon: ClipboardList })
+  if (u.branch) out.push({ q: 'كم ساعة عملت هذا الشهر؟', icon: CalendarClock })
+  out.push({ q: 'كيف أقدّم طلب إجازة؟', icon: BookOpen })
+  if (can(u, 'users.manage')) out.push({ q: 'كيف أضيف موظفاً جديداً؟', icon: BookOpen })
+  return out.slice(0, 6)
+}
+
+/** The assistant's face: a glowing ball with two blinking eyes. */
+export function AiOrb({ size = 36, look = false }: { size?: number; look?: boolean }) {
+  return <span className={`ai-ball${look ? ' look' : ''}`} style={{ width: size, height: size }} aria-hidden="true"><i /><i /></span>
 }
 
 export function AssistantButton() {
@@ -42,15 +47,25 @@ export function AssistantButton() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  // Closing plays the slide-out before the panel leaves the page.
+  const [leaving, setLeaving] = useState(false)
+  const close = () => { setLeaving(true); window.setTimeout(() => { setOpen(false); setLeaving(false) }, 320) }
+  // On wide screens the panel sits beside the page and the page makes room for it.
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('ai-docked', open && !leaving)
+    return () => root.classList.remove('ai-docked')
+  }, [open, leaving])
   return <>
-    <button type="button" className="ai-trigger" onClick={() => setOpen(true)} aria-label="المساعد الذكي (Ctrl+J)" title="المساعد الذكي (Ctrl+J)">
-      <Sparkles size={18} aria-hidden="true" /><span>المساعد</span>
+    <button type="button" className="ai-trigger" onClick={() => (open ? close() : setOpen(true))} aria-label="المساعد الذكي (Ctrl+J)" title="المساعد الذكي (Ctrl+J)" aria-expanded={open}>
+      <AiOrb size={26} /><span>اسأل المساعد</span>
     </button>
-    {open && createPortal(<AssistantPanel enabled={enabled} seed={seed} onSeeded={() => setSeed(null)} onClose={() => setOpen(false)} />, document.body)}
+    {!open && createPortal(<button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label="اسأل المساعد"><AiOrb size={30} /><span>اسأل المساعد</span></button>, document.body)}
+    {open && createPortal(<AssistantPanel enabled={enabled} seed={seed} leaving={leaving} onSeeded={() => setSeed(null)} onClose={close} />, document.body)}
   </>
 }
 
-function AssistantPanel({ enabled, seed, onSeeded, onClose }: { enabled: boolean | null; seed: string | null; onSeeded(): void; onClose(): void }) {
+function AssistantPanel({ enabled, seed, leaving, onSeeded, onClose }: { enabled: boolean | null; seed: string | null; leaving: boolean; onSeeded(): void; onClose(): void }) {
   const me = useUser()
   const [messages, setMessages] = useState<Msg[]>(load)
   const [text, setText] = useState('')
@@ -82,48 +97,51 @@ function AssistantPanel({ enabled, seed, onSeeded, onClose }: { enabled: boolean
 
   const first = me.name.split(' ')[0]
   return (
-    <div className="ai-layer" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <aside className="ai-panel" role="dialog" aria-modal="true" aria-label="المساعد الذكي">
+    <>
+    <div className="ai-layer" data-leaving={leaving || undefined} onMouseDown={onClose} />
+    <aside className="ai-panel" data-leaving={leaving || undefined} role="dialog" aria-label="المساعد الذكي">
         <header className="ai-head">
-          <span className="ai-mark"><Sparkles size={18} /></span>
-          <span className="ai-title"><b>المساعد الذكي</b><small>يجيب من بيانات النظام وبحسب صلاحياتك</small></span>
-          {messages.length > 0 && <button type="button" className="ai-icon" onClick={() => setMessages([])} aria-label="محادثة جديدة" title="محادثة جديدة"><RotateCcw size={17} /></button>}
-          <button type="button" className="ai-icon" onClick={onClose} aria-label="إغلاق"><X size={19} /></button>
+          <AiOrb size={38} />
+          <span className="ai-title"><b>المساعد الذكي</b><small><i className={`ai-dot${enabled === false ? ' off' : ''}`} />{enabled === false ? 'غير مفعّل بعد' : 'يجيب من بيانات النظام وبحسب صلاحياتك'}</small></span>
+          {messages.length > 0 && <button type="button" className="ai-icon" onClick={() => setMessages([])} aria-label="محادثة جديدة" title="محادثة جديدة"><RotateCcw size={16} /></button>}
+          <button type="button" className="ai-icon" onClick={onClose} aria-label="إغلاق" title="إغلاق (Esc)"><X size={18} /></button>
         </header>
 
         <div className="ai-body">
           {messages.length === 0 ? (
             <div className="ai-hello">
-              <span className="ai-orb"><Sparkles size={30} /></span>
-              <h2>أهلاً {first}، كيف أساعدك؟</h2>
+              <span className="ai-halo"><AiOrb size={92} look /></span>
+              <h2>أهلاً {first}، أنا <em>مساعدك</em></h2>
               <p>اسألني عن الموظفين، أو الحضور والغياب، أو الإجازات، أو الرواتب، أو المهام، أو كيف تعمل أي شيء في النظام.</p>
               {enabled === false ? <p className="ai-off">المساعد غير مفعّل بعد. يفعّله مدير النظام بإضافة مفتاح Anthropic إلى إعدادات الخادم.</p> : (
-                <div className="ai-chips">{suggestions(me).map((s) => <button key={s} type="button" onClick={() => void ask(s)}>{s}</button>)}</div>
+                <div className="ai-chips">{suggestions(me).map(({ q, icon: Icon }, i) => (
+                  <button key={q} type="button" style={{ animationDelay: `${120 + i * 60}ms` }} onClick={() => void ask(q)}><span><Icon size={15} /></span>{q}</button>
+                ))}</div>
               )}
             </div>
           ) : (
             <div className="ai-thread">
               {messages.map((m, i) => (
                 <div key={i} className="ai-msg" data-role={m.role} data-error={m.error || undefined}>
-                  {m.role === 'assistant' && <span className="ai-mark sm"><Sparkles size={14} /></span>}
+                  {m.role === 'assistant' && <AiOrb size={28} />}
                   <div className="ai-bubble">{m.role === 'assistant' ? <Markdown text={m.content} onNavigate={onClose} /> : m.content}</div>
                 </div>
               ))}
-              {busy && <div className="ai-msg" data-role="assistant"><span className="ai-mark sm"><Sparkles size={14} /></span><div className="ai-bubble ai-typing"><i /><i /><i /><span>يبحث في بيانات النظام…</span></div></div>}
+              {busy && <div className="ai-msg" data-role="assistant"><AiOrb size={28} look /><div className="ai-bubble ai-typing"><i /><i /><i /><span>يبحث في بيانات النظام…</span></div></div>}
               <div ref={end} />
             </div>
           )}
         </div>
 
         <form className="ai-input" onSubmit={(e) => { e.preventDefault(); void ask(text) }}>
-          <textarea ref={input} rows={1} value={text} maxLength={2000} placeholder="اكتب سؤالك…" aria-label="سؤالك" disabled={enabled === false}
+          <textarea ref={input} rows={1} value={text} maxLength={2000} placeholder="اسأل عن الحضور، الإجازات، الرواتب…" aria-label="سؤالك" disabled={enabled === false}
             onChange={(e) => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px` }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ask(text) } }} />
-          <button type="submit" className="ai-send" disabled={!text.trim() || busy || enabled === false} aria-label="إرسال"><ArrowUp size={19} /></button>
+          <button type="submit" className="ai-send" disabled={!text.trim() || busy || enabled === false} aria-label="إرسال"><ArrowUp size={18} /></button>
         </form>
-        <p className="ai-foot">قد يخطئ المساعد أحياناً؛ تحقق من الأرقام المهمة في صفحاتها.</p>
-      </aside>
-    </div>
+        <p className="ai-foot"><Lock size={11} /> يرى المساعد ما تسمح به صلاحياتك فقط. تحقق من الأرقام المهمة في صفحاتها.</p>
+    </aside>
+    </>
   )
 }
 
