@@ -173,4 +173,17 @@ class PayrollTest extends TestCase
         $this->postJson("/api/employees/{$emp->id}/status", ['status' => 'terminated', 'reason' => 'انتهى العقد'])->assertOk();
         $this->postJson('/api/payroll/batches', ['month' => '2026-10', 'percent' => 100, 'branch_id' => $this->branch->id])->assertJsonPath('batch.employees_count', 0);
     }
+
+    public function test_the_three_sheets_of_a_batch(): void
+    {
+        $worker = $this->employee();
+        $worker->employee->update(['payment_method' => 'wallet', 'provider' => 'PalPay', 'account_number' => '0599000000', 'account_holder_name' => 'أحمد']);
+        $this->actAs(\App\Models\Role::HR);
+        $id = $this->postJson('/api/payroll/batches', ['month' => '2026-10', 'percent' => 50, 'branch_id' => $this->branch->id])->assertCreated()->json('batch.id');
+        $res = $this->getJson("/api/payroll/batches/{$id}/sheets")->assertOk();
+        $res->assertJsonStructure(['batch', 'branches' => [['branch', 'rows', 'total']], 'totals' => ['by_branch', 'by_department', 'by_account', 'all'], 'transfers', 'missing_accounts']);
+        $this->assertEquals($res->json('totals.all.net'), collect($res->json('transfers'))->sum('total') + 0);
+        $this->assertSame('PalPay', $res->json('transfers.0.provider'));
+        $this->assertSame([], $res->json('missing_accounts'));
+    }
 }

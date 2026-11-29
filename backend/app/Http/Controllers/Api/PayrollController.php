@@ -313,6 +313,67 @@ class PayrollController extends Controller
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /**
+     * The three payroll sheets for one batch:
+     *  1. per branch: who is paid and how much (one sheet for each branch);
+     *  2. totals: per branch, per department, per payment account (wallet or bank);
+     *  3. transfers: what goes to each person's account, grouped by provider.
+     * Figures are the batch's own lines; the account details are the snapshot taken when the batch was worked out.
+     */
+    public function sheets(Request $request, PayrollBatch $batch): JsonResponse
+    {
+        $this->authorizeBranch($request, 'payroll.view', $batch->branch_id, true);
+        $items = $batch->items()->with('user:id,name,branch_id', 'user.employee:id,user_id,job_title,department_id', 'user.employee.department:id,name', 'branch:id,name')->get();
+        $money = fn ($v) => round((float) $v, 2);
+        $line = fn (PayrollItem $i) => [
+            'user_id' => $i->user_id, 'name' => $i->user?->name, 'job_title' => $i->user?->employee?->job_title,
+            'department' => $i->user?->employee?->department?->name, 'salary_type' => $i->salary_type, 'salary_amount' => $money($i->salary_amount),
+            'base' => $money($i->base), 'overtime' => $money($i->overtime), 'bonuses' => $money($i->bonuses),
+            'deductions' => $money($i->auto_deductions + $i->manual_deductions), 'advance' => $money($i->advance_deduction), 'net' => $money($i->net),
+        ];
+        $sum = fn ($rows) => [
+            'count' => $rows->count(),
+            'base' => $money($rows->sum('base')), 'overtime' => $money($rows->sum('overtime')), 'bonuses' => $money($rows->sum('bonuses')),
+            'deductions' => $money($rows->sum(fn ($i) => $i->auto_deductions + $i->manual_deductions)), 'advance' => $money($rows->sum('advance_deduction')), 'net' => $money($rows->sum('net')),
+        ];
+
+        // 1. one sheet per branch
+        $branches = $items->groupBy(fn ($i) => $i->branch_id ?? 0)->map(fn ($rows, $id) => [
+            'branch_id' => $id ?: null, 'branch' => $rows->first()->branch?->name ?? 'الإدارة العامة',
+            'rows' => $rows->sortBy(fn ($i) => $i->user?->name)->map($line)->values(), 'total' => $sum($rows),
+        ])->sortBy('branch')->values();
+
+        // 3. transfers
+        $account = function (PayrollItem $i) {
+            $p = $i->payment ?? [];
+            return [
+                'method' => $p['method'] ?? null, 'provider' => $p['provider'] ?? null, 'account_number' => $p['account_number'] ?? null,
+                'holder_name' => $p['holder_name'] ?? null, 'holder_national_id' => $p['holder_national_id'] ?? null, 'holder_phone' => $p['holder_phone'] ?? null,
+            ];
+        };
+        $payable = $items->filter(fn ($i) => (float) $i->net > 0);
+        $missing = $payable->filter(fn ($i) => empty(($i->payment ?? [])['account_number']) || empty(($i->payment ?? [])['provider']));
+        $transfers = $payable->groupBy(fn ($i) => trim((string) (($i->payment ?? [])['provider'] ?? '')) ?: 'بدون حساب مسجّل')->map(fn ($rows, $provider) => [
+            'provider' => $provider, 'method' => ($rows->first()->payment ?? [])['method'] ?? null,
+            'rows' => $rows->sortBy(fn ($i) => $i->user?->name)->map(fn ($i) => ['user_id' => $i->user_id, 'name' => $i->user?->name, 'branch' => $i->branch?->name, 'amount' => $money($i->net)] + $account($i))->values(),
+            'count' => $rows->count(), 'total' => $money($rows->sum('net')),
+        ])->sortByDesc('total')->values();
+
+        // 2. totals
+        $totals = [
+            'by_branch' => $branches->map(fn ($b) => ['branch' => $b['branch']] + $b['total'])->values(),
+            'by_department' => $items->groupBy(fn ($i) => $i->user?->employee?->department?->name ?? 'بدون قسم')->map(fn ($rows, $d) => ['department' => $d] + $sum($rows))->sortBy('department')->values(),
+            'by_account' => $transfers->map(fn ($t) => ['provider' => $t['provider'], 'method' => $t['method'], 'count' => $t['count'], 'total' => $t['total']])->values(),
+            'all' => $sum($items),
+        ];
+
+        return response()->json([
+            'batch' => $this->presentBatch($batch->load('branch:id,name')),
+            'branches' => $branches, 'totals' => $totals, 'transfers' => $transfers,
+            'missing_accounts' => $missing->map(fn ($i) => ['user_id' => $i->user_id, 'name' => $i->user?->name, 'branch' => $i->branch?->name])->values(),
+        ]);
+    }
+
     // ---------------- The employee's own pay ----------------
 
     public function mine(Request $request): JsonResponse

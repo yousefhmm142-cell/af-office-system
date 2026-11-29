@@ -9,6 +9,8 @@ import { ErrorBanner } from '../../ui/Field'
 import { Loading, PageHead } from '../../ui/PageHead'
 import { Crumbs } from '../../ui/Crumbs'
 import { Button, Pill } from '../../ui/primitives'
+import { Link } from 'react-router'
+import { FileSpreadsheet } from 'lucide-react'
 import { ScrollTable } from '../../ui/ScrollTable'
 import { useToast } from '../../ui/Toast'
 import { fmt, monthLabel, STATUS, type Batch, type Item } from './lib'
@@ -86,6 +88,7 @@ export function BatchPage() {
               تسجيل صرف الدفعة
             </Button>
           )}
+          <Link to={`/payroll/${batch.id}/sheets`} className="btn primary"><FileSpreadsheet size={18} /> الكشوف الثلاثة</Link>
           <Button icon={<Download size={18} />} onClick={() => void exportCsv()}>تنزيل كشف التحويل (CSV)</Button>
           <Button variant="utility" icon={<Printer size={18} />} onClick={() => window.print()}>طباعة كشف الصرف</Button>
           {batch.status === 'draft' && can.manage && (

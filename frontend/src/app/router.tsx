@@ -37,6 +37,7 @@ import { BranchDetail } from '../pages/BranchDetail'
 import { BranchSettings } from '../pages/BranchSettings'
 import { Branches } from '../pages/Branches'
 import { EmployeeFile } from '../pages/EmployeeFile'
+import { SheetsPage } from '../pages/payroll/SheetsPage'
 import { ForcedPasswordChange } from '../pages/ChangePassword'
 import { Home } from '../pages/Home'
 import { Login } from '../pages/Login'
@@ -115,6 +116,7 @@ export const router = createBrowserRouter([
           { path: 'payroll', element: <NeedAny permissions={['payroll.view', 'payroll.manage']}><PayrollHome /></NeedAny> },
           { path: 'payroll/extras', element: <Need permission="payroll.manage"><Extras /></Need> },
           { path: 'payroll/settings', element: <Need permission="payroll.manage"><PayrollSettings /></Need> },
+          { path: 'payroll/:id/sheets', element: <NeedAny permissions={['payroll.view', 'payroll.manage']}><SheetsPage /></NeedAny> },
           { path: 'payroll/:id', element: <NeedAny permissions={['payroll.view', 'payroll.manage']}><BatchPage /></NeedAny> },
           { path: 'distribution', element: <Need permission="distribution.view"><DistributionReportPage /></Need> },
           { path: 'distribution/history', element: <Need permission="distribution.view"><DistributionHistoryPage /></Need> },

@@ -1679,3 +1679,25 @@ html { scroll-behavior: smooth; }
 .cc[data-tv] .cc-clock b em { font-size: 1.1rem; }
 .cc[data-tv] .cx-decide .cx-btns { display: none; }
 @media (max-width: 860px) { .cc-tools > [aria-pressed] { display: none; } .cc-tools { margin-top: 0; } .cc-tool { flex: 1; justify-content: center; } }
+
+/* =========================== payroll sheets =========================== */
+.ps-warn { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 16px; background: var(--nx-amber-bg); color: var(--nx-amber); font-size: .875rem; line-height: 1.7; }
+.ps-sheet { background: var(--nx-card); border-radius: 22px; box-shadow: var(--nx-shadow); padding: 20px 22px; display: grid; gap: 14px; overflow-x: auto; }
+.ps-sheet > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ps-sheet h3 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.ps-sheet header small { color: var(--nx-mute); }
+.ps-tbl { width: 100%; border-collapse: collapse; font-size: .85rem; min-width: 640px; }
+.ps-tbl th { background: var(--nx-sunk); font-weight: 800; text-align: start; padding: 10px; white-space: nowrap; }
+.ps-tbl td { padding: 9px 10px; border-bottom: 1px solid var(--nx-hair); }
+.ps-tbl td.num { text-align: end; font-variant-numeric: tabular-nums; }
+.ps-tbl tfoot td { font-weight: 800; background: color-mix(in srgb, var(--nx-sunk) 60%, var(--nx-card)); border-top: 2px solid var(--nx-hair); }
+.ps-tbl tr[data-missing] td { background: var(--nx-amber-bg); }
+.ps-net { font-weight: 800; color: var(--nx-ink); }
+.ps-sign { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--nx-mute); font-size: .85rem; padding-top: 18px; }
+.ps-grand { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-radius: 16px; background: var(--nx-mint-bg); color: var(--nx-mint); font-weight: 800; }
+.ps-grand b { font-size: 1.4rem; }
+@media print {
+  .ps .nx-tabs, .ps .nx-crumbs, .ps .ph-actions, .ps-warn { display: none !important; }
+  .ps-sheet { box-shadow: none; border: 1px solid #ccc; break-after: page; padding: 12px; }
+  .ps-tbl { min-width: 0; font-size: 10pt; }
+}

@@ -26,6 +26,11 @@ class PayrollItem extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
     public function batch(): BelongsTo
     {
         return $this->belongsTo(PayrollBatch::class, 'batch_id');

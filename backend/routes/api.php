@@ -170,6 +170,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('payroll/batches/{batch}/approve', [PayrollController::class, 'approve'])->middleware('perm:payroll.approve');
         Route::post('payroll/batches/{batch}/paid', [PayrollController::class, 'markPaid'])->middleware('perm:payroll.manage');
         Route::delete('payroll/batches/{batch}', [PayrollController::class, 'destroyBatch'])->middleware('perm:payroll.manage');
+        Route::get('payroll/batches/{batch}/sheets', [PayrollController::class, 'sheets'])->middleware('perm:payroll.view,payroll.manage');
         Route::get('payroll/batches/{batch}/export', [PayrollController::class, 'export'])->middleware('perm:payroll.view,payroll.manage');
 
         // Field tasks: the office plans and follows; technicians start and finish their own.
