@@ -134,6 +134,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('attendance/me', [AttendanceController::class, 'me']);
         Route::get('attendance/days/{day}/history', [AttendanceController::class, 'history']);
         Route::get('command/attendance', [AttendanceController::class, 'command'])->middleware('perm:attendance.view');
+        Route::get('command/operations/{branch}/{module}/{date}', [\App\Http\Controllers\Api\OperationsReportController::class, 'show'])
+            ->whereIn('module', ['generation', 'distribution'])->where('date', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->middleware('perm:attendance.view');
         Route::get('command/center', [\App\Http\Controllers\Api\CommandController::class, 'center'])->middleware('perm:attendance.view');
         Route::get('employees/{user}/notes', [\App\Http\Controllers\Api\CommandController::class, 'notes']);
         Route::post('employees/{user}/notes', [\App\Http\Controllers\Api\CommandController::class, 'addNote'])->middleware('throttle:30,1');

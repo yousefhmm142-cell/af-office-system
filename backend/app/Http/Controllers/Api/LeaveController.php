@@ -155,7 +155,8 @@ class LeaveController extends Controller
     {
         $actor = $request->user();
         $action = $request->validate(['action' => ['required', Rule::in(['approved', 'rejected', 'cancelled', 'escalated'])]])['action'];
-        DB::transaction(function () use ($id, $actor, $action) {
+        $note = $request->validate(['note' => ['nullable', 'string', 'max:500']])['note'] ?? null;
+        DB::transaction(function () use ($id, $actor, $action, $note) {
             $row = DB::table('leave_requests')->where('id', $id)->lockForUpdate()->first();
             abort_unless($row, 404);
             $own = $row->user_id == $actor->id;
@@ -180,7 +181,7 @@ class LeaveController extends Controller
             }
             DB::table('leave_requests')->where('id', $id)->update(['status' => $action, 'updated_at' => now()]);
             DB::table('leave_request_reads')->where('leave_request_id', $id)->where('user_id', '!=', $actor->id)->delete();
-            Audit::log('leave.decision', $target, ['status' => $row->status], ['request_id' => $id, 'status' => $action]);
+            Audit::log('leave.decision', $target, ['status' => $row->status], ['request_id' => $id, 'status' => $action], $management && in_array($action, ['approved', 'rejected'], true) ? $note : null);
         });
 
         return response()->json(['ok' => true]);

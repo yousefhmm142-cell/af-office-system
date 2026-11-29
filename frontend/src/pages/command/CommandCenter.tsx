@@ -1,3 +1,4 @@
+import { Exceptions, GenerationPulse, HealthScore, OperationsDecisions, TasksBrief, Trends, type OperationsData } from './Operations'
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { clock12 } from '../../lib/format'
@@ -61,7 +62,8 @@ export function CommandCenter() {
   const from = period === 'week' ? iso(new Date(Date.now() - 6 * 864e5)) : period === 'month' ? `${today.slice(0, 8)}01` : null
   const board = useLoad<Board>(`/command/attendance${from ? `?from=${from}&to=${today}` : ''}`)
   const dash = useLoad<Dashboard>('/dashboard')
-  const center = useLoad<CenterData>('/command/center')
+  const center = useLoad<CenterData & { gm: OperationsData | null }>('/command/center')
+  const gm = me.role?.key === 'management' || me.role?.key === 'super_admin' ? center.data?.gm : null
   const boardRef = useRef<HTMLElement>(null)
   const [stamp, setStamp] = useState(() => Date.now())
   const [now, setNow] = useState(() => new Date())
@@ -155,6 +157,7 @@ export function CommandCenter() {
           <h1>{greeting(now)}، {firstName(me.name)}</h1>
           <p>{counts.in && period === 'today' ? `حضر ${counts.in} من ${expected} حتى الآن${counts.late ? `، وتأخر ${counts.late}` : ''}.` : 'نظرة واحدة على الشركة كلها.'}</p>
         </div>
+        {gm && <HealthScore health={gm.health} />}
         <div className="cc-clock" aria-label="الساعة الآن">
           <b className="num"><span dir="ltr">{clock12(now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit' })).replace(/ (ص|م)$/, '')}<small>:{now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', second: '2-digit' }).padStart(2, '0')}</small></span><em>{Number(now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit' })) < 12 ? 'صباحاً' : 'مساءً'}</em></b>
           <span>{board.loading && data ? 'جارٍ التحديث…' : `حُدّث قبل ${ago < 60 ? `${ago} ث` : `${Math.round(ago / 60)} د`}`}</span>
@@ -204,9 +207,12 @@ export function CommandCenter() {
         ))}
       </section>
 
-      <div className="cc-grid">
+      {gm && <GenerationPulse data={gm} />}
+      <div className="cc-grid" data-gm={gm ? true : undefined}>
       <div className="cc-main">
+      {gm ? <><TasksBrief data={gm.tasks} /><Exceptions data={gm.exceptions} onPerson={setPerson} /></> : <>
       {center.data && <BranchMap data={center.data} selected={branch} onPick={(id) => { setBranch(id); window.setTimeout(() => boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }} />}
+      </>}
       {/* ——— ② everyone's day ——— */}
       <section className="cc-board" ref={boardRef}>
         <header className="cc-board-head">
@@ -239,11 +245,21 @@ export function CommandCenter() {
       </div>
       <aside className="cc-side" aria-label="مركز القرارات">
         {center.data ? <>
+          {gm ? <>
+            <OperationsDecisions leaves={center.data.decisions.leaves.filter(leave => leave.status === 'escalated')} reports={gm.pending_reports}
+              onPerson={setPerson} reload={() => { void center.reload(); void board.reload() }} />
+            {(center.data.decisions.batches.length > 0 || center.data.decisions.attendance.length > 0) &&
+              <Decisions data={{ ...center.data, decisions: { ...center.data.decisions, leaves: [] } }}
+                reload={() => { void center.reload(); void board.reload() }} />}
+            <Trends data={gm.trends} />
+            <WeekBrief data={center.data} />
+          </> : <>
           <Decisions data={center.data} reload={() => { void center.reload(); void board.reload() }} />
           <Alerts data={center.data} onPerson={setPerson} />
           <HrFollow data={center.data} onPerson={setPerson} />
           <WeekBrief data={center.data} />
           <FieldNow data={center.data} onPerson={setPerson} />
+          </>}
           <TwoWeeks data={center.data} onPerson={setPerson} />
         </> : center.loading ? <div className="cc-skel">{Array.from({ length: 3 }, (_, i) => <i key={i} style={{ height: 160 }} />)}</div> : null}
       </aside>

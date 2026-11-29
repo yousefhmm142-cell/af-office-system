@@ -1701,3 +1701,39 @@ html { scroll-behavior: smooth; }
   .ps-sheet { box-shadow: none; border: 1px solid #ccc; break-after: page; padding: 12px; }
   .ps-tbl { min-width: 0; font-size: 10pt; }
 }
+
+/* General manager additions */
+.nx-gm-health { position: relative; text-align: center; margin-inline-start: auto; }
+.nx-gm-health summary { display: grid; justify-items: center; cursor: pointer; }
+.nx-gm-health > .nx-card { position: absolute; z-index: 3; inset-inline-end: 0; width: min(270px, 70vw); text-align: start; }
+.nx-gm-health ul { margin: 0; padding-inline-start: 20px; }
+.nx-gm-generation-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+.nx-gm-branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 12px; margin-block-start: 16px; }
+.nx-gm-branch { min-width: 0; display: grid; gap: 10px; }
+.nx-gm-branch[data-warning] { border-block-start: 3px solid var(--danger); }
+.nx-gm-branch h4, .nx-gm-exception h4 { margin: 0; }
+.nx-gm-branch-metrics { display: grid; grid-template-columns: minmax(0, 1fr) 95px; align-items: center; gap: 8px; }
+.nx-gm-branch-metrics p { margin-block: 5px; }
+.nx-gm-branch-metrics .fx-gauge { width: 100%; }
+.nx-gm-fuel { width: 100%; accent-color: var(--h-fill); }
+.nx-gm-fuel::-webkit-meter-optimum-value { background: var(--h-fill); }
+.nx-gm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.nx-gm-anomaly { display: flex; align-items: center; gap: 6px; color: var(--h); margin: 0; }
+.nx-gm-task-bars { display: grid; gap: 6px; margin-block: 12px; }
+.nx-gm-task-bars > div { display: grid; grid-template-columns: minmax(70px, 1fr) 2fr; align-items: center; gap: 8px; }
+.nx-gm-task-bar { display: flex; gap: 2px; height: 10px; background: var(--track); border-radius: 8px; overflow: hidden; }
+.nx-gm-task-bar > span { background: var(--h-fill); }
+.nx-gm-exception { padding-block: 8px; border-block-start: 1px solid var(--line); }
+.nx-gm-exception h4, .nx-gm-report { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-block: 6px; }
+.nx-gm-person { display: flex; align-items: center; text-align: start; gap: 8px; background: transparent; color: inherit; border: none; padding: 4px; }
+.nx-gm-trends > div { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)); gap: 6px; padding-block: 6px; border-block-end: 1px solid var(--line); }
+.nx-gm-trend-value { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nx-gm-trend-value > span, .nx-gm-decision [role=alert] { color: var(--h); }
+.nx-gm-decision, .nx-gm-decision label { display: grid; gap: 8px; }
+.nx-gm-decision textarea { width: 100%; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.cc-grid[data-gm] { grid-template-columns: minmax(0, 1.45fr) minmax(285px, 1fr); }
+.cc-grid[data-gm] .cc-side { order: 0; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 850px) {
+  .cc-grid[data-gm] { grid-template-columns: minmax(0, 1fr); }
+  .nx-gm-health > .nx-card { inset-inline-end: auto; inset-inline-start: 0; }
+}
