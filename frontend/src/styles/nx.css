@@ -1632,7 +1632,7 @@ html { scroll-behavior: smooth; }
   .cc-prow > .cc-branch { display: none; }
 }
 @container board (max-width: 720px) {
-  .cc-row { grid-template-columns: 1fr auto; grid-template-areas: 'who act' 'line line' 'times figs' 'state state'; row-gap: 10px; padding: 14px 10px; }
+  .cc-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'who state act' 'line line line' 'times figs figs'; row-gap: 8px; padding: 12px 10px; }
   .cc-row > .cc-who { grid-area: who; } .cc-row > .cc-act { grid-area: act; } .cc-row > .cc-line { grid-area: line; }
   .cc-row > .cc-times { grid-area: times; justify-content: flex-start; } .cc-row > .cc-figs { grid-area: figs; } .cc-row > .cc-state { grid-area: state; }
   .cc-prow { grid-template-columns: repeat(4, 1fr); grid-template-areas: 'who who who who' 'a b c d' 'state state state state'; }
@@ -1643,7 +1643,7 @@ html { scroll-behavior: smooth; }
 .cc-rows[data-grouped] .cc-row { grid-template-columns: minmax(190px, 1.4fr) 118px minmax(170px, 1.8fr) 120px minmax(120px, 1fr) 40px; }
 .cc-rows[data-grouped] .cc-prow { grid-template-columns: minmax(190px, 1.4fr) repeat(4, minmax(70px, .7fr)) minmax(120px, 1fr) 24px; }
 .cc-rows[data-grouped] .cc-branch { display: none; }
-@container board (max-width: 720px) { .cc-rows[data-grouped] .cc-row { grid-template-columns: 1fr auto; } .cc-rows[data-grouped] .cc-prow { grid-template-columns: repeat(4, 1fr); } }
+@container board (max-width: 720px) { .cc-rows[data-grouped] .cc-row { grid-template-columns: minmax(0, 1fr) auto auto; } .cc-rows[data-grouped] .cc-prow { grid-template-columns: repeat(4, 1fr); } }
 .cc-group-h { border-radius: 12px; background: color-mix(in srgb, var(--nx-sunk) 70%, var(--nx-card)); padding: 10px 12px; margin-top: 4px; }
 .cc-side { align-items: start; }
 .cx-card { align-content: start; }
@@ -1822,8 +1822,8 @@ html { scroll-behavior: smooth; }
 .cc:has(.nx-gm-nav) [id^='gm-']:target { outline: 2px solid var(--nx-rose-fill); outline-offset: 4px; border-radius: var(--nx-r); }
 .cc-grid[data-gm] .cc-side { position: static; max-block-size: none; overflow: visible; }
 
-.nx-gm-branches { display: flex; flex-wrap: wrap; }
-.nx-gm-branch { flex: 1 1 245px; padding: 12px; gap: 7px; align-content: start; }
+.nx-gm-branches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr)); }
+.nx-gm-branch { padding: 12px; gap: 7px; align-content: start; }
 .nx-gm-branch-link { display: inline-flex; align-items: center; gap: 4px; color: var(--nx-ink); text-decoration: none; font-weight: 800; }
 .nx-gm-branch-link svg { color: var(--nx-mute); }
 .nx-gm-branch-link:is(:hover, :focus-visible), .nx-gm-branch-link:is(:hover, :focus-visible) svg { color: var(--nx-rose); }
