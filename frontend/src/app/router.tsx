@@ -1,48 +1,55 @@
+import { Suspense, lazy } from 'react'
 import { Navigate, Outlet, createBrowserRouter, useLocation } from 'react-router'
-import { Guide } from '../pages/Guide'
+// Each page is loaded the first time it is opened, so the app starts light.
+// After a new version is published an old page file may be gone: reload once to get the new one.
+const retry = <T,>(load: () => Promise<T>) => load().catch((e: unknown) => {
+  try { if (!sessionStorage.getItem('af-reloaded')) { sessionStorage.setItem('af-reloaded', '1'); window.location.reload() } } catch { /* private mode */ }
+  throw e
+})
+const Guide = lazy(() => retry(() => import('../pages/Guide')).then((m) => ({ default: m.Guide })))
 import { RouteError } from '../pages/states'
-import { ReportsPage } from '../pages/reports/ReportsPage'
-import { More } from '../pages/More'
-import { Account } from '../pages/Account'
-import { Audit } from '../pages/Audit'
-import { Inbox } from '../pages/messages/Inbox'
-import { DailyTasks } from '../pages/tasks/DailyTasks'
-import { SubscriberTasks } from '../pages/tasks/SubscriberTasks'
-import { TasksBoard } from '../pages/tasks/Board'
-import { LinkPage } from '../pages/tasks/LinkPage'
-import { MyTasks } from '../pages/tasks/MyTasks'
-import { TaskSettings } from '../pages/tasks/Settings'
-import { BatchPage } from '../pages/payroll/BatchPage'
-import { Extras } from '../pages/payroll/Extras'
+const ReportsPage = lazy(() => retry(() => import('../pages/reports/ReportsPage')).then((m) => ({ default: m.ReportsPage })))
+const More = lazy(() => retry(() => import('../pages/More')).then((m) => ({ default: m.More })))
+const Account = lazy(() => retry(() => import('../pages/Account')).then((m) => ({ default: m.Account })))
+const Audit = lazy(() => retry(() => import('../pages/Audit')).then((m) => ({ default: m.Audit })))
+const Inbox = lazy(() => retry(() => import('../pages/messages/Inbox')).then((m) => ({ default: m.Inbox })))
+const DailyTasks = lazy(() => retry(() => import('../pages/tasks/DailyTasks')).then((m) => ({ default: m.DailyTasks })))
+const SubscriberTasks = lazy(() => retry(() => import('../pages/tasks/SubscriberTasks')).then((m) => ({ default: m.SubscriberTasks })))
+const TasksBoard = lazy(() => retry(() => import('../pages/tasks/Board')).then((m) => ({ default: m.TasksBoard })))
+const LinkPage = lazy(() => retry(() => import('../pages/tasks/LinkPage')).then((m) => ({ default: m.LinkPage })))
+const MyTasks = lazy(() => retry(() => import('../pages/tasks/MyTasks')).then((m) => ({ default: m.MyTasks })))
+const TaskSettings = lazy(() => retry(() => import('../pages/tasks/Settings')).then((m) => ({ default: m.TaskSettings })))
+const BatchPage = lazy(() => retry(() => import('../pages/payroll/BatchPage')).then((m) => ({ default: m.BatchPage })))
+const Extras = lazy(() => retry(() => import('../pages/payroll/Extras')).then((m) => ({ default: m.Extras })))
 
-import { MyPay } from '../pages/payroll/MyPay'
-import { PayrollHome } from '../pages/payroll/PayrollHome'
-import { PayrollSettings } from '../pages/payroll/SettingsPage'
-import { SealWorkPage } from '../pages/tasks/SealWorkPage'
-import { DistributionEntryPage } from '../pages/distribution/DistributionPage'
-import { DistributionReportPage } from '../pages/distribution/DistributionReportPage'
-import { DistributionHistoryPage } from '../pages/distribution/DistributionHistoryPage'
-import { SealIssuePage } from '../pages/seals/IssuePage'
-import { SealLogPage } from '../pages/seals/LogPage'
-import { SealRecentPage } from '../pages/seals/RecentPage'
-import { SealUnrecordedPage } from '../pages/seals/UnrecordedPage'
-import { SealLedger } from '../pages/seals/repo'
-import { Board } from '../pages/attendance/Board'
-import { GenerationEntryPage } from '../pages/generation/GenerationPage'
-import { GenerationReportPage } from '../pages/generation/GenerationReportPage'
-import { MyAttendance } from '../pages/attendance/MyAttendance'
-import { Points } from '../pages/attendance/Points'
-import { Scan } from '../pages/attendance/Scan'
-import { BranchDetail } from '../pages/BranchDetail'
-import { BranchSettings } from '../pages/BranchSettings'
-import { Branches } from '../pages/Branches'
-import { EmployeeFile } from '../pages/EmployeeFile'
-import { SheetsPage } from '../pages/payroll/SheetsPage'
+const MyPay = lazy(() => retry(() => import('../pages/payroll/MyPay')).then((m) => ({ default: m.MyPay })))
+const PayrollHome = lazy(() => retry(() => import('../pages/payroll/PayrollHome')).then((m) => ({ default: m.PayrollHome })))
+const PayrollSettings = lazy(() => retry(() => import('../pages/payroll/SettingsPage')).then((m) => ({ default: m.PayrollSettings })))
+const SealWorkPage = lazy(() => retry(() => import('../pages/tasks/SealWorkPage')).then((m) => ({ default: m.SealWorkPage })))
+const DistributionEntryPage = lazy(() => retry(() => import('../pages/distribution/DistributionPage')).then((m) => ({ default: m.DistributionEntryPage })))
+const DistributionReportPage = lazy(() => retry(() => import('../pages/distribution/DistributionReportPage')).then((m) => ({ default: m.DistributionReportPage })))
+const DistributionHistoryPage = lazy(() => retry(() => import('../pages/distribution/DistributionHistoryPage')).then((m) => ({ default: m.DistributionHistoryPage })))
+const SealIssuePage = lazy(() => retry(() => import('../pages/seals/IssuePage')).then((m) => ({ default: m.SealIssuePage })))
+const SealLogPage = lazy(() => retry(() => import('../pages/seals/LogPage')).then((m) => ({ default: m.SealLogPage })))
+const SealRecentPage = lazy(() => retry(() => import('../pages/seals/RecentPage')).then((m) => ({ default: m.SealRecentPage })))
+const SealUnrecordedPage = lazy(() => retry(() => import('../pages/seals/UnrecordedPage')).then((m) => ({ default: m.SealUnrecordedPage })))
+const SealLedger = lazy(() => retry(() => import('../pages/seals/repo')).then((m) => ({ default: m.SealLedger })))
+const Board = lazy(() => retry(() => import('../pages/attendance/Board')).then((m) => ({ default: m.Board })))
+const GenerationEntryPage = lazy(() => retry(() => import('../pages/generation/GenerationPage')).then((m) => ({ default: m.GenerationEntryPage })))
+const GenerationReportPage = lazy(() => retry(() => import('../pages/generation/GenerationReportPage')).then((m) => ({ default: m.GenerationReportPage })))
+const MyAttendance = lazy(() => retry(() => import('../pages/attendance/MyAttendance')).then((m) => ({ default: m.MyAttendance })))
+const Points = lazy(() => retry(() => import('../pages/attendance/Points')).then((m) => ({ default: m.Points })))
+const Scan = lazy(() => retry(() => import('../pages/attendance/Scan')).then((m) => ({ default: m.Scan })))
+const BranchDetail = lazy(() => retry(() => import('../pages/BranchDetail')).then((m) => ({ default: m.BranchDetail })))
+const BranchSettings = lazy(() => retry(() => import('../pages/BranchSettings')).then((m) => ({ default: m.BranchSettings })))
+const Branches = lazy(() => retry(() => import('../pages/Branches')).then((m) => ({ default: m.Branches })))
+const EmployeeFile = lazy(() => retry(() => import('../pages/EmployeeFile')).then((m) => ({ default: m.EmployeeFile })))
+const SheetsPage = lazy(() => retry(() => import('../pages/payroll/SheetsPage')).then((m) => ({ default: m.SheetsPage })))
 import { ForcedPasswordChange } from '../pages/ChangePassword'
-import { Home } from '../pages/Home'
+const Home = lazy(() => retry(() => import('../pages/Home')).then((m) => ({ default: m.Home })))
 import { Login } from '../pages/Login'
-import { Permissions } from '../pages/Permissions'
-import { Users } from '../pages/Users'
+const Permissions = lazy(() => retry(() => import('../pages/Permissions')).then((m) => ({ default: m.Permissions })))
+const Users = lazy(() => retry(() => import('../pages/Users')).then((m) => ({ default: m.Users })))
 import { AppShell } from './AppShell'
 import { can, useAuth, useUser } from './auth'
 
@@ -58,7 +65,7 @@ function Gate() {
   if (state.status !== 'signed_in') return <Login />
   if (state.user.must_change_password) return <ForcedPasswordChange />
   if (state.user.needs_profile_completion && pathname !== "/me") return <Navigate to="/me" replace />
-  return <Outlet />
+  return <Suspense fallback={<Splash />}><Outlet /></Suspense>
 }
 
 function Need({ permission, children }: { permission: string; children: React.ReactNode }) {
@@ -80,7 +87,7 @@ function BranchSettingsGate() {
 
 export const router = createBrowserRouter([
   // A technician's private task link: opens without signing in.
-  { path: 't/:token', element: <LinkPage />, errorElement: <RouteError /> },
+  { path: 't/:token', element: <Suspense fallback={<Splash />}><LinkPage /></Suspense>, errorElement: <RouteError /> },
   {
     element: <Gate />,
     errorElement: <RouteError />,

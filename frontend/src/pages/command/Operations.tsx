@@ -1,4 +1,4 @@
-import { Activity, AlarmClock, ArrowDown, ArrowUp, BadgeCheck, ClipboardList, ChevronLeft, Fuel, Gauge as GaugeIcon, Wrench, Zap } from 'lucide-react'
+import { Activity, AlarmClock, ArrowDown, ArrowUp, BadgeCheck, ChevronDown, ClipboardList, ChevronLeft, Fuel, Gauge as GaugeIcon, Wrench, Zap } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, ApiError } from '../../api/client'
@@ -65,6 +65,7 @@ export function HealthScore({ health }: { health: OperationsData['health'] }) {
 }
 
 export function GenerationPulse({ data }: { data: OperationsData }) {
+  const [open, setOpen] = useState(false)
   const branches = data.generation
   const counts = branches.reduce((total, branch) => ({
     running: total.running + (branch.generators.running ?? 0),
@@ -84,9 +85,13 @@ export function GenerationPulse({ data }: { data: OperationsData }) {
         <NxStat icon={<GaugeIcon size={17} />} label="حمل مرتفع" value={counts.load} hue="amber" />
         <NxStat icon={<ClipboardList size={17} />} label="تقارير اليوم" value={counts.reports} unit={`من ${branches.length}`} hue="sky" />
       </div>
-      <div className="nx-gm-branches">
+      {/* The branch cards are long: they open on request, so the page stays short. */}
+      <button type="button" className="nx-gm-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'إخفاء تفاصيل الفروع' : `تفاصيل الفروع (${branches.length})`}<ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {open && <div className="nx-gm-branches">
         {branches.map(branch => <BranchOperations key={branch.branch_id} branch={branch} thresholds={data.thresholds} />)}
-      </div>
+      </div>}
     </>}
   </NxCard>
 }

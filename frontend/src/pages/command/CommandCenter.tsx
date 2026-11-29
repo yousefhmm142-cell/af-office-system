@@ -1,6 +1,6 @@
 import { DashboardClock, DashboardNavigation } from './DashboardNavigation'
 import { Exceptions, GenerationPulse, OperationsDecisions, TasksBrief, Trends, type OperationsData } from './Operations'
-import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
+import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronDown, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { clock12 } from '../../lib/format'
 import { can, useUser } from '../../app/auth'
@@ -38,6 +38,8 @@ const toMin = (t: string | null | undefined) => { if (!t) return null; const [h,
 export function CommandCenter() {
   const me = useUser()
   const [period, setPeriod] = useState<Period>('today')
+  // For the general manager each branch's list opens on request, so the page stays short.
+  const [openGroups, setOpenGroups] = useState<Set<number>>(new Set())
   const [branch, setBranch] = useState('')
   const [dept, setDept] = useState('')
   const [shift, setShift] = useState('')
@@ -147,6 +149,8 @@ export function CommandCenter() {
     return out
   }
 
+  // A search or filter already narrows the list: show the people straight away.
+  const narrowed = !!(branch || dept || shift || q || pulse !== 'all')
   const groups = grouped ? [...new Set(sorted.map((r) => r.user.branch_id))].map((id) => ({ id, rows: sorted.filter((r) => r.user.branch_id === id) })) : [{ id: 0, rows: sorted }]
   const canManage = (r: Row) => !!data?.branches.find((b) => b.id === r.user.branch_id)?.can_manage && r.user.id !== me.id
 
@@ -198,6 +202,7 @@ export function CommandCenter() {
 
       {gm && !tv && <DashboardNavigation />}
 
+
       {/* ——— ① the pulse ——— */}
       <section className="cc-pulse" aria-label="نبض الشركة">
         {cards.map((c) => (
@@ -240,12 +245,17 @@ export function CommandCenter() {
           : sorted.length === 0 ? <div className="cc-empty"><Sparkles size={26} /><b>لا أحد هنا</b><span>جرّب فلترًا آخر.</span></div>
           : groups.map((g) => (
             <div key={g.id} className="cc-group">
-              {grouped && <div className="cc-group-h"><Building2 size={15} /> {branchName.get(g.id)} <small className="num">{g.rows.filter(isIn).length}/{g.rows.filter((r) => r.state !== 'off' && r.state !== 'leave').length} حاضر</small></div>}
-              <div className="cc-rows" role="list" data-grouped={grouped || undefined}>
+              {grouped && (() => {
+                const head = <><Building2 size={15} /> {branchName.get(g.id)} <small className="num">{g.rows.filter(isIn).length}/{g.rows.filter((r) => r.state !== 'off' && r.state !== 'leave').length} حاضر</small></>
+                return gm && !narrowed
+                  ? <button type="button" className="cc-group-h cc-group-btn" aria-expanded={openGroups.has(g.id)} onClick={() => setOpenGroups((s) => { const n = new Set(s); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n })}>{head}<ChevronDown size={16} aria-hidden="true" /></button>
+                  : <div className="cc-group-h">{head}</div>
+              })()}
+              {(!gm || !grouped || narrowed || openGroups.has(g.id)) && <div className="cc-rows" role="list" data-grouped={grouped || undefined}>
                 {g.rows.map((r) => period === 'today'
                   ? <TodayRow key={r.user.id} r={r} branch={branchName.get(r.user.branch_id) ?? ''} now={data!.now} manage={canManage(r)} onOpen={() => setPerson(r.user.id)} onEdit={() => setEditing(r)} />
                   : <PeriodRow key={r.user.id} r={r} t={totals?.[r.user.id]} branch={branchName.get(r.user.branch_id) ?? ''} onOpen={() => setPerson(r.user.id)} />)}
-              </div>
+              </div>}
             </div>
           ))}
       </section>

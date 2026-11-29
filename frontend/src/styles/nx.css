@@ -1079,7 +1079,7 @@ html { scroll-behavior: smooth; }
 .live-motion .page-enter { animation: lm-page .6s cubic-bezier(.16, 1, .3, 1) both; }
 .live-motion .page-enter > :first-child > :nth-child(-n+6) { animation: none; }
 @keyframes lm-page { from { opacity: 0; transform: translateY(16px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-.live-motion .rv { opacity: 0; transform: translateY(22px) scale(.985); filter: blur(3px); }
+.live-motion .rv { opacity: 0; transform: translateY(16px); }
 .live-motion .rv.rv-in {
   opacity: 1; transform: none; filter: none;
   transition: opacity .55s ease var(--rv-delay, 0ms), transform .8s cubic-bezier(.16, 1, .3, 1) var(--rv-delay, 0ms), filter .55s ease var(--rv-delay, 0ms);
@@ -1848,3 +1848,15 @@ html { scroll-behavior: smooth; }
   .nx-gm-generation-stats .nx-stat-ico { width: 30px; height: 30px; }
   .nx-gm-generation-stats .nx-stat:last-child { grid-column: 1 / -1; }
 }
+
+/* while a page's code arrives the first time it is opened */
+.page-loading { display: grid; place-items: center; min-height: 40vh; }
+
+/* general manager: long lists open on request */
+.nx-gm-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 14px; padding: 10px; border: 1px dashed var(--nx-hair); border-radius: 14px; background: transparent; color: var(--nx-ink-2); font: inherit; font-weight: 800; font-size: .85rem; cursor: pointer; transition: background .2s, border-color .2s; }
+.nx-gm-more:hover { background: var(--nx-sunk); border-color: color-mix(in srgb, var(--brand) 30%, transparent); }
+.nx-gm-more svg, .cc-group-btn svg:last-child { transition: transform .25s var(--ease); }
+.nx-gm-more[aria-expanded='true'] svg, .cc-group-btn[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
+.cc-group-btn { width: 100%; border: 0; font: inherit; text-align: start; cursor: pointer; position: static; margin-bottom: 6px; }
+.cc-group-btn:hover { background: var(--nx-sunk); }
+.cc-group-btn small { margin-inline-start: auto; }

@@ -1,5 +1,5 @@
 import { Ellipsis, Search, Settings, UserRound } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useUnread } from '../pages/messages/lib'
 import { useNewTasks } from '../pages/tasks/useNewTasks'
@@ -104,7 +104,7 @@ export function AppShell() {
         <UpdateBar />
 
         <main className="page stage glass" id="main" data-section={pathname.startsWith('/seals') ? 'seals' : undefined}>
-          <div key={pathname} className="page-enter"><Outlet /></div>
+          <div key={pathname} className="page-enter"><Suspense fallback={<div className="page-loading" role="status" aria-label="جارٍ التحميل"><span className="spinner" aria-hidden="true" /></div>}><Outlet /></Suspense></div>
         </main>
       </div>
 
