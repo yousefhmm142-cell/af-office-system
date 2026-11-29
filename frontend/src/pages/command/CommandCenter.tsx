@@ -1,3 +1,5 @@
+import { DashboardClock, DashboardNavigation } from './DashboardNavigation'
+import { Exceptions, GenerationPulse, OperationsDecisions, TasksBrief, Trends, type OperationsData } from './Operations'
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { clock12 } from '../../lib/format'
@@ -61,7 +63,9 @@ export function CommandCenter() {
   const from = period === 'week' ? iso(new Date(Date.now() - 6 * 864e5)) : period === 'month' ? `${today.slice(0, 8)}01` : null
   const board = useLoad<Board>(`/command/attendance${from ? `?from=${from}&to=${today}` : ''}`)
   const dash = useLoad<Dashboard>('/dashboard')
-  const center = useLoad<CenterData>('/command/center')
+  const center = useLoad<CenterData & { gm: OperationsData | null }>('/command/center')
+  const isExecutive = me.role?.key === 'management' || me.role?.key === 'super_admin'
+  const gm = isExecutive ? center.data?.gm : null
   const boardRef = useRef<HTMLElement>(null)
   const [stamp, setStamp] = useState(() => Date.now())
   const [now, setNow] = useState(() => new Date())
@@ -149,16 +153,17 @@ export function CommandCenter() {
   return (
     <div className="nx cc" ref={rootRef} data-tv={tv || undefined}>
       {/* ——— greeting, live clock, filters ——— */}
-      <header className="cc-top">
+      <header className="cc-top" id={isExecutive ? "gm-overview" : undefined}>
         <div className="cc-hello">
           <span className="cc-eyebrow"><i className="cc-live" /> لوحة القيادة · {formatWeekday(now)} {formatLongDate(now)}</span>
           <h1>{greeting(now)}، {firstName(me.name)}</h1>
           <p>{counts.in && period === 'today' ? `حضر ${counts.in} من ${expected} حتى الآن${counts.late ? `، وتأخر ${counts.late}` : ''}.` : 'نظرة واحدة على الشركة كلها.'}</p>
         </div>
+        {isExecutive ? <DashboardClock now={now} updating={board.loading && !!data} health={gm?.health} /> :
         <div className="cc-clock" aria-label="الساعة الآن">
           <b className="num"><span dir="ltr">{clock12(now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit' })).replace(/ (ص|م)$/, '')}<small>:{now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', second: '2-digit' }).padStart(2, '0')}</small></span><em>{Number(now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit' })) < 12 ? 'صباحاً' : 'مساءً'}</em></b>
           <span>{board.loading && data ? 'جارٍ التحديث…' : `حُدّث قبل ${ago < 60 ? `${ago} ث` : `${Math.round(ago / 60)} د`}`}</span>
-        </div>
+        </div>}
       </header>
       <div className="cc-tools">
         <button type="button" className="cc-tool cc-tool-ai" onClick={() => askAssistant('لخّص لي وضع الشركة اليوم في فقرة قصيرة: الحضور والتأخير والغياب، وما ينتظر قراري، وأي فرع يحتاج انتباهاً، وأهم ما يجب أن أفعله الآن.')}><Sparkles size={17} /> لخّص لي اليوم</button>
@@ -191,6 +196,8 @@ export function CommandCenter() {
         {(branch || dept || shift || q || pulse !== 'all') && <button type="button" className="cc-clear" onClick={() => { setBranch(''); setDept(''); setShift(''); setQ(''); setPulse('all') }}><X size={14} /> مسح الفلاتر</button>}
       </div>
 
+      {gm && !tv && <DashboardNavigation />}
+
       {/* ——— ① the pulse ——— */}
       <section className="cc-pulse" aria-label="نبض الشركة">
         {cards.map((c) => (
@@ -204,11 +211,17 @@ export function CommandCenter() {
         ))}
       </section>
 
-      <div className="cc-grid">
+      {gm && <div id="gm-generation"><GenerationPulse data={gm} /></div>}
+      <div className="cc-grid" data-gm={gm ? true : undefined}>
       <div className="cc-main">
+      {gm ? <>
+        <div id="gm-tasks"><TasksBrief data={gm.tasks} /></div>
+        <div id="gm-exceptions"><Exceptions data={gm.exceptions} onPerson={setPerson} /></div>
+      </> : <>
       {center.data && <BranchMap data={center.data} selected={branch} onPick={(id) => { setBranch(id); window.setTimeout(() => boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }} />}
+      </>}
       {/* ——— ② everyone's day ——— */}
-      <section className="cc-board" ref={boardRef}>
+      <section className="cc-board" id={gm ? "gm-attendance" : undefined} ref={boardRef}>
         <header className="cc-board-head">
           <div>
             <h2>{period === 'today' ? 'الحضور الآن' : period === 'week' ? 'حضور الأسبوع' : 'حضور الشهر'}</h2>
@@ -239,11 +252,21 @@ export function CommandCenter() {
       </div>
       <aside className="cc-side" aria-label="مركز القرارات">
         {center.data ? <>
+          {gm ? <>
+            <div id="gm-decisions"><OperationsDecisions leaves={center.data.decisions.leaves.filter(leave => leave.status === 'escalated')} reports={gm.pending_reports}
+              onPerson={setPerson} reload={() => { void center.reload(); void board.reload() }} /></div>
+            {(center.data.decisions.batches.length > 0 || center.data.decisions.attendance.length > 0) &&
+              <Decisions data={{ ...center.data, decisions: { ...center.data.decisions, leaves: [] } }}
+                reload={() => { void center.reload(); void board.reload() }} />}
+            <div id="gm-trends"><Trends data={gm.trends} /></div>
+            <WeekBrief data={center.data} />
+          </> : <>
           <Decisions data={center.data} reload={() => { void center.reload(); void board.reload() }} />
           <Alerts data={center.data} onPerson={setPerson} />
           <HrFollow data={center.data} onPerson={setPerson} />
           <WeekBrief data={center.data} />
           <FieldNow data={center.data} onPerson={setPerson} />
+          </>}
           <TwoWeeks data={center.data} onPerson={setPerson} />
         </> : center.loading ? <div className="cc-skel">{Array.from({ length: 3 }, (_, i) => <i key={i} style={{ height: 160 }} />)}</div> : null}
       </aside>

@@ -10,6 +10,7 @@ use App\Models\PayrollBatch;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AttendanceService;
+use App\Services\CommandOperations;
 use Carbon\CarbonImmutable;
 use App\Support\Access;
 use Illuminate\Http\JsonResponse;
@@ -111,9 +112,7 @@ class CommandController extends Controller
         $canTasks = $role !== 'management' && ($role === 'hr' || (bool) (Access::scope($actor, 'tasks.view') ?? Access::scope($actor, 'tasks.manage')));
         $open = $canTasks ? Task::whereIn('branch_id', $taskIds)->whereIn('status', Task::OPEN)->with('assignees:id,name', 'type:id,name')->get() : collect();
         $overdue = $open->map(function (Task $t) use ($now) {
-            $since = $t->started_at ?? $t->sent_at ?? $t->created_at;
-            $limit = $t->expected_minutes ?: 240;
-            $over = (int) $since->diffInMinutes($now) - $limit;
+            $over = CommandOperations::overdueMinutes($t, $now);
 
             return $over > 0 ? ['id' => $t->id, 'number' => $t->number, 'type' => $t->type?->name, 'status' => $t->status, 'branch_id' => $t->branch_id, 'over' => $over, 'who' => $t->assignees->pluck('name')->implode('، ')] : null;
         })->filter()->sortByDesc('over')->values();
@@ -202,6 +201,11 @@ class CommandController extends Controller
         }
 
         return response()->json([
+            'gm' => in_array($role, ['management', 'super_admin'], true)
+                ? app(CommandOperations::class)->build($now, $names, $off, $board,
+                    ['late_repeat' => $lateRepeat, 'absent_streak' => $absent],
+                    ['this' => $sum($thisWeek), 'last' => $sum($lastWeek)], $attendance)
+                : null,
             'calendar' => ['away' => $away, 'holidays' => $holidays],
             'hr' => $hr,
             'now' => $now->toIso8601String(),
