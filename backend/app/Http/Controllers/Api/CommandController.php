@@ -249,4 +249,29 @@ class CommandController extends Controller
 
         return response()->json(['ok' => true]);
     }
+
+    /** One branch's generation and distribution day by day, for the general manager's chart. */
+    public function branchOperations(Request $request, Branch $branch, AttendanceService $svc, CommandOperations $ops): JsonResponse
+    {
+        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin'], true), 403, 'ليست لديك صلاحية.');
+        $data = $request->validate(['days' => ['nullable', 'integer', 'between:7,90']]);
+        $today = $svc->now()->toDateString();
+        $from = $svc->now()->subDays(($data['days'] ?? 30) - 1)->toDateString();
+        $off = fn (string $module) => BranchModule::where('branch_id', $branch->id)->where('module', $module)->where('is_enabled', false)->exists();
+        $equipment = DB::table('generation_generators')->where('branch_id', $branch->id)->where('is_active', true)->get()->groupBy('branch_id');
+        $daily = $ops->daily($off('generation') ? [] : [$branch->id], $off('distribution') ? [] : [$branch->id], $equipment, $from, $today);
+        $days = collect($ops->days($daily->get($branch->id, []), $from, $today));
+        $peak = $days->whereNotNull('peak_load_pct')->avg('peak_load_pct');
+
+        return response()->json([
+            'branch' => ['id' => $branch->id, 'name' => $branch->name],
+            'units' => CommandOperations::UNITS,
+            'days' => $days->values(),
+            'totals' => [
+                'generation' => $days->sum('generation'), 'distribution' => $days->sum('distribution'),
+                'avg_peak_load_pct' => $peak === null ? null : round($peak, 1),
+                'reported_days' => $days->whereNotNull('generation')->count(),
+            ],
+        ]);
+    }
 }

@@ -33,10 +33,16 @@ class CommandOperations
         $equipment = DB::table('generation_generators')->whereIn('branch_id', $generationIds)->where('is_active', true)->get()->groupBy('branch_id');
         $zones = DB::table('distribution_zones')->whereIn('branch_id', $distributionIds)->where('is_active', true)
             ->selectRaw('branch_id, count(*) as total')->groupBy('branch_id')->pluck('total', 'branch_id');
+        $from = $now->subDays(13)->toDateString();
+        $daily = $this->daily($generationIds, $distributionIds, $equipment, $from, $today);
         $regional = collect($generationIds)->map(fn ($id) => $this->branchPulse(
             $id, $names[$id], $now, $generation->get($id, collect()), $distribution->get($id, collect()),
             $equipment->get($id, collect()), (int) ($zones[$id] ?? 0), in_array($id, $distributionIds, true)
-        ))->values();
+        ) + [
+            'series' => array_map(fn (array $day) => ['date' => $day['date'], 'generation' => $day['generation'], 'distribution' => $day['distribution']],
+                $this->days($daily->get($id, []), $from, $today)),
+            'units' => self::UNITS,
+        ])->values();
 
         $open = Task::whereIn('branch_id', $taskIds)->whereIn('status', Task::OPEN)->with('assignees:id,name', 'zone:id,name')->get();
         $finished = Task::whereIn('branch_id', $taskIds)->where('status', 'done')->whereBetween('completed_at', [
@@ -63,6 +69,74 @@ class CommandOperations
             'trends' => $this->trends($now, $generationIds, $generation, $distribution, $equipment, $finished, $week),
             'thresholds' => ['safe_load' => config('operations.safe_load_pct'), 'fuel_critical' => config('operations.fuel_critical_days'), 'fuel_watch' => config('operations.fuel_watch_days')],
         ];
+    }
+
+    /** Both lines are estimated energy: average recorded load × running hours × power factor. */
+    public const UNITS = ['generation' => 'ك.و.س', 'distribution' => 'ك.و.س'];
+
+    /**
+     * One row per branch and day from submitted or approved reports only: estimated energy generated
+     * and distributed, diesel used and the day's peak load. Two queries for every branch together.
+     *
+     * @return Collection<int, array<string, array>> branch_id => date => figures
+     */
+    public function daily(array $generationIds, array $distributionIds, Collection $equipment, string $from, string $to): Collection
+    {
+        $rows = fn (string $table, string $column, array $ids) => DB::table($table)->whereIn('branch_id', $ids)
+            ->whereBetween($column, [$from, $to])->whereIn('status', ['submitted', 'approved'])
+            ->get(['branch_id', "$column as date", 'figures'])
+            ->map(fn ($row) => ['branch_id' => (int) $row->branch_id, 'date' => (string) $row->date, 'figures' => json_decode($row->figures, true) ?? []]);
+        $out = [];
+        foreach ($rows('generation_reports', 'report_date', $generationIds) as $report) {
+            $energy = collect($report['figures']['generators'] ?? [])->sum(fn ($log) => ($log['didRun'] ?? false)
+                ? $this->energy($log['loads'] ?? [], $log['loadUnit'] ?? 'A', $log['runHours'] ?? $this->hours($log['runs'] ?? [])) : 0);
+            $out[$report['branch_id']][$report['date']] = [
+                'generation' => round($energy), 'fuel_liters' => round($this->fuel($report, 'consumption'), 1),
+                'peak_load_pct' => $this->peak($report, $equipment->get($report['branch_id'], collect()))['peak_pct'],
+            ];
+        }
+        foreach ($rows('distribution_sheets', 'sheet_date', $distributionIds) as $sheet) {
+            $energy = collect($sheet['figures']['zones'] ?? [])->sum(fn ($zone) => ($zone['supplied'] ?? false)
+                ? collect($zone['runs'] ?? [])->sum(fn ($run) => $this->energy($run['loads'] ?? [], $run['loadUnit'] ?? 'A', $this->hours([$run]))) : 0);
+            $out[$sheet['branch_id']][$sheet['date']]['distribution'] = round($energy);
+        }
+
+        return collect($out);
+    }
+
+    /** Fills every day from $from to $to, oldest first; a day without a report is null. */
+    public function days(array $byDate, string $from, string $to): array
+    {
+        $days = [];
+        for ($day = CarbonImmutable::parse($from); $day->toDateString() <= $to; $day = $day->addDay()) {
+            $date = $day->toDateString();
+            $days[] = ['date' => $date] + array_replace(
+                ['generation' => null, 'distribution' => null, 'fuel_liters' => null, 'peak_load_pct' => null], $byDate[$date] ?? []);
+        }
+
+        return $days;
+    }
+
+    /** kWh from three readings: amps on a 400 V three-phase line (or kW as written) × hours × power factor. */
+    private function energy(array $loads, string $unit, ?float $hours): float
+    {
+        $loads = array_filter($loads, 'is_numeric');
+        if (! $loads || ! $hours) {
+            return 0;
+        }
+        $avg = array_sum($loads) / count($loads);
+        $kw = $unit === 'kW' ? $avg : sqrt(3) * config('operations.volts') / 1000 * $avg * config('operations.power_factor');
+
+        return $kw * $hours;
+    }
+
+    private function hours(array $runs): ?float
+    {
+        $clock = fn (string $time) => (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
+        $minutes = collect($runs)->filter(fn ($run) => ($run['start'] ?? '') !== '' && ($run['end'] ?? '') !== '')
+            ->sum(fn ($run) => ($clock($run['end']) - $clock($run['start']) + 1440) % 1440);
+
+        return $minutes ? $minutes / 60 : null;
     }
 
     private function reports(string $table, string $dateColumn, array $ids, string $today): Collection

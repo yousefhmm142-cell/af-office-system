@@ -47,9 +47,11 @@ class DemoOperations extends Command
             $closing = 3200.0;
             for ($i = $days; $i >= 1; $i--) {
                 $date = $today->subDays($i)->toDateString();
+                // A weekly swing and a slow drift, so the general manager's chart has a believable shape.
+                $swing = 1 + 0.14 * sin(($i + $branch->id) / 1.15) + 0.06 * cos($i / 4.3) + mt_rand(-6, 6) / 100;
                 // Generation: diesel in, used and left; who ran and when; loads; sometimes a maintenance.
                 $received = $i % 3 === 0 ? 3000.0 : 0.0;
-                $used = (float) mt_rand(930, 1060);
+                $used = (float) round(mt_rand(930, 1060) * $swing);
                 $left = max(150.0, $closing + $received - $used);
                 $fuel = [['id' => (string) Str::uuid(), 'fuelTypeId' => $fuels[0], 'openingBalance' => $i === $days ? $closing : null, 'receivedQty' => $received ?: null,
                     'closingBalance' => $left, 'shipmentNo' => $received ? 'SH-'.mt_rand(1000, 9999) : null, 'supplier' => $received ? 'مورّد الوقود' : null, 'unitPrice' => null, 'notes' => null]];
@@ -58,7 +60,7 @@ class DemoOperations extends Command
                 $generators = [];
                 foreach ($gens as $k => $g) {
                     $runs = $plans[$k] ?? [];
-                    $amp = (int) round(((float) $g->capacity_kva ?: 300) * (mt_rand(40, 62) / 100));
+                    $amp = (int) round(((float) $g->capacity_kva ?: 300) * (mt_rand(40, 62) / 100) * $swing);
                     $ran = $runs !== [];
                     $generators[] = ['id' => (string) Str::uuid(), 'generatorId' => $g->id, 'didRun' => $ran,
                         'runs' => array_map(fn ($r, $n) => ['id' => (string) Str::uuid(), 'runNo' => $n + 1, 'start' => $r[0], 'end' => $r[1]], $runs, array_keys($runs)),
@@ -73,10 +75,13 @@ class DemoOperations extends Command
                     $this->call_($manager, fn (Request $r) => app(GenerationController::class)->transition($r, $date, 'approve'), 'POST', ['version' => 2]);
                 }
 
-                // Distribution: every zone fed in two runs, three phase readings per band.
+                // Distribution: every zone fed in two runs, three phase readings per band. One branch skips a day.
+                if ($branch->id % 2 === 0 && $i === 4) {
+                    continue;
+                }
                 $sheetZones = [];
                 foreach ($zones as $z => $zoneId) {
-                    $base = mt_rand(70, 140);
+                    $base = (int) round(mt_rand(42, 72) * $swing);
                     $supplied = ! ($i % 7 === 0 && $z === 5);
                     $sheetZones[] = ['id' => (string) Str::uuid(), 'zoneId' => $zoneId, 'supplied' => $supplied,
                         'runs' => [

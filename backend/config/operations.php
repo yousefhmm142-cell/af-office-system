@@ -2,6 +2,7 @@
 
 return [
     'volts' => 400,
+    'power_factor' => 0.8,
     'safe_load_pct' => 85,
     'fuel_critical_days' => 2,
     'fuel_watch_days' => 4,
