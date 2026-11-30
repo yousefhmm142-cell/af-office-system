@@ -154,8 +154,12 @@ export function CommandCenter() {
   const groups = grouped ? [...new Set(sorted.map((r) => r.user.branch_id))].map((id) => ({ id, rows: sorted.filter((r) => r.user.branch_id === id) })) : [{ id: 0, rows: sorted }]
   const canManage = (r: Row) => !!data?.branches.find((b) => b.id === r.user.branch_id)?.can_manage && r.user.id !== me.id
 
+  // The page waits for all its data and then appears at once, instead of jumping in pieces.
+  const ready = !!(board.data || board.error) && !!(dash.data || dash.error) && !!(center.data || center.error)
+  if (!ready) return <CommandSkeleton />
+
   return (
-    <div className="nx cc" ref={rootRef} data-tv={tv || undefined}>
+    <div className="nx cc cc-in" ref={rootRef} data-tv={tv || undefined}>
       {/* ——— greeting, live clock, filters ——— */}
       <header className="cc-top" id={isExecutive ? "gm-overview" : undefined}>
         <div className="cc-hello">
@@ -353,6 +357,18 @@ function PeriodRow({ r, t, branch, onOpen }: { r: Row; t: Totals | undefined; br
       <span className="cc-stat num"><b>{Math.round((t?.overtime_minutes ?? 0) / 6) / 10}</b><small>ساعة إضافي</small></span>
       <span className="cc-state">{(t?.pending ?? 0) > 0 ? <span className="nx-chip" data-hue="amber">{t!.pending} بانتظار الاعتماد</span> : <span className="nx-chip nx-chip-dot" data-hue={STATE[r.state].hue}>اليوم: {STATE[r.state].label}</span>}</span>
       <ChevronLeft size={17} className="cc-go" />
+    </div>
+  )
+}
+
+/** The board's outline while its data arrives: same places, softly shimmering. */
+function CommandSkeleton() {
+  return (
+    <div className="nx cc cc-ghost" role="status" aria-label="جارٍ تحميل لوحة القيادة" data-no-motion>
+      <div className="cc-ghost-top"><span><i style={{ width: '38%' }} /><i style={{ width: '62%', height: 34 }} /><i style={{ width: '46%' }} /></span><b /></div>
+      <i className="cc-ghost-bar" />
+      <div className="cc-ghost-cards">{Array.from({ length: 6 }, (_, k) => <b key={k} style={{ animationDelay: `${k * 70}ms` }} />)}</div>
+      <div className="cc-ghost-cols"><b /><b /></div>
     </div>
   )
 }

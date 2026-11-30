@@ -27,8 +27,33 @@ function suggestions(u: User): { q: string; icon: LucideIcon }[] {
 }
 
 /** The assistant's face: a glowing ball with two blinking eyes. */
-export function AiOrb({ size = 36, look = false }: { size?: number; look?: boolean }) {
-  return <span className={`ai-ball${look ? ' look' : ''}`} style={{ width: size, height: size }} aria-hidden="true"><i /><i /></span>
+export function AiOrb({ size = 36 }: { size?: number; look?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => { const el = ref.current; if (el) { balls.add(el); follow() } return () => { if (el) balls.delete(el) } }, [])
+  return <span ref={ref} className="ai-ball" style={{ width: size, height: size }} aria-hidden="true"><i /><i /></span>
+}
+
+// Every face on screen looks toward the mouse: one listener for all, updated once per frame.
+const balls = new Set<HTMLElement>()
+let pointer: { x: number; y: number } | null = null
+let frame = 0
+let listening = false
+function aim() {
+  frame = 0
+  if (!pointer) return
+  for (const el of balls) {
+    const r = el.getBoundingClientRect()
+    const dx = pointer.x - (r.left + r.width / 2), dy = pointer.y - (r.top + r.height / 2)
+    const d = Math.hypot(dx, dy) || 1
+    const reach = Math.min(1, d / 220) * r.width * 0.13
+    el.style.setProperty('--ex', `${((dx / d) * reach).toFixed(2)}px`)
+    el.style.setProperty('--ey', `${((dy / d) * reach * 0.8).toFixed(2)}px`)
+  }
+}
+function follow() {
+  if (listening || typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  listening = true
+  window.addEventListener('pointermove', (e) => { pointer = { x: e.clientX, y: e.clientY }; if (!frame) frame = requestAnimationFrame(aim) }, { passive: true })
 }
 
 export function AssistantButton() {
@@ -58,9 +83,9 @@ export function AssistantButton() {
   }, [open, leaving])
   return <>
     <button type="button" className="ai-trigger" onClick={() => (open ? close() : setOpen(true))} aria-label="المساعد الذكي (Ctrl+J)" title="المساعد الذكي (Ctrl+J)" aria-expanded={open}>
-      <AiOrb size={26} /><span>اسأل المساعد</span>
+      <AiOrb size={26} /><span>المساعد الذكي</span>
     </button>
-    {!open && createPortal(<button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label="اسأل المساعد"><AiOrb size={30} /><span>اسأل المساعد</span></button>, document.body)}
+    {!open && createPortal(<button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label="اسأل المساعد الذكي" title="اسأل المساعد الذكي"><AiOrb size={54} /></button>, document.body)}
     {open && createPortal(<AssistantPanel enabled={enabled} seed={seed} leaving={leaving} onSeeded={() => setSeed(null)} onClose={close} />, document.body)}
   </>
 }

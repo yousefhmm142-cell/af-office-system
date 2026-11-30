@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, ApiError, getToken, onApiStatus, setToken } from '../api/client'
 import type { Scope, User } from '../api/types'
+import { clearLoadCache } from '../lib/useLoad'
 
 type State =
   | { status: 'loading' }
@@ -82,12 +83,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async signIn(username, password, hold) {
       const res = await api<{ token: string; user: User }>('/auth/login', { method: 'POST', body: { username, password, device_name: navigator.userAgent.slice(0, 80) } })
       if (hold) await hold()
+      clearLoadCache()
       setToken(res.token)
       cacheUser(res.user)
       setState({ status: 'signed_in', user: res.user })
     },
     async setup(body) {
       const res = await api<{ token: string; user: User }>('/setup', { method: 'POST', body })
+      clearLoadCache()
       setToken(res.token)
       setState({ status: 'signed_in', user: res.user })
     },
@@ -95,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api('/auth/logout', { method: 'POST' }).catch(() => undefined)
       setToken(null)
       cacheUser(null)
+      clearLoadCache()
       await signedOut()
     },
     setUser(user) {
