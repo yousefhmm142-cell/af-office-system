@@ -58,11 +58,18 @@ export function BranchSettings() {
 
 interface BranchPagesData {
   pages: Array<{ key: string; label: string }>
-  people: Array<{ id: number; name: string; username: string; pages: string[]; locked: Array<{ key: string; enabled: boolean }> }>
+  people: Array<{ is_active: boolean; department: string | null; job_title: string | null; id: number; name: string; username: string; pages: string[]; locked: Array<{ key: string; enabled: boolean }> }>
 }
 
-function BranchPages() {
-  const { data, error, loading, setData } = useLoad<BranchPagesData>('/settings/branch/pages')
+export function BranchStaff() {
+  const me = useUser()
+  return me.role?.key === 'branch_manager' && can(me, 'permissions.branch_manage') ? <div className="nx nx-stack"><h1>إدارة موظفي الفرع</h1><BranchPages organization /></div> : null
+}
+
+function BranchPages({ organization = false }: {organization?: boolean}) {
+  const { data, error, loading, setData } = useLoad<BranchPagesData>(organization ? '/settings/branch/pages?include_inactive=1' : '/settings/branch/pages')
+  const me = useUser()
+  const [department, setDepartment] = useState<string | null>(null)
   const [saving, setSaving] = useState<number | null>(null)
   const toast = useToast()
 
@@ -90,19 +97,27 @@ function BranchPages() {
         <div className="card-h"><span className="ico-round brand"><ShieldCheck size={16} /></span><h2>الصفحات المفتوحة لكل موظف</h2></div>
         <p className="card-empty">اضغط على اسم الصفحة لفتحها للاطلاع في هذا الفرع أو لإغلاقها. يُحفظ التغيير فورًا.</p>
       </section>
+      {organization && data && <section className="nx-card nx-org"><h2>هيكلة فرع {me.branch?.name}</h2>
+        <div className="nx-org-root"><Avatar name={me.name} size={40} /><span><b>{me.name}</b><small>مدير الفرع</small></span></div>
+        <div className="nx-gm-chips"><button className="nx-chip" aria-pressed={!department} onClick={() => setDepartment(null)}>كل الأقسام ({data.people.length})</button>
+        {[...new Set(data.people.map(p => p.department || 'دون قسم'))].map(name => <button className="nx-chip" data-hue={department === name ? 'sky' : undefined} key={name}
+          aria-pressed={department === name} onClick={() => setDepartment(name)}>{name} ({data.people.filter(p => (p.department || 'دون قسم') === name).length})</button>)}</div>
+        {department && <ul className="nx-org-members">{data.people.filter(p => (p.department || 'دون قسم') === department).map(p =>
+          <li key={p.id}><a href={'#staff-' + p.id}>{p.name}</a><small>{p.job_title || 'موظف'}</small></li>)}</ul>}
+      </section>}
       <ErrorBanner text={error} />
       {loading && <Loading />}
       {data && !data.pages.length && <p className="card af-pad">لا توجد صفحات متاحة للتفويض.</p>}
       {data && <ul className="perm-cards">
-        {data.people.map((person) => <li className="perm-card card" key={person.id}>
-          <div className="perm-who"><Avatar name={person.name} size={40} /><span><b>{person.name}</b><small className="af-sub" dir="auto">@{person.username}</small></span></div>
+        {data.people.filter(p => !organization || !department || (p.department || 'دون قسم') === department).map((person) => <li className="perm-card card" id={organization ? "staff-" + person.id : undefined} key={person.id}>
+          <div className="perm-who"><Avatar name={person.name} size={40} /><span><b>{person.name}</b>{organization && <small>{!person.is_active && 'حساب موقوف · '}{person.job_title || 'موظف'} · {person.department || 'دون قسم'}</small>}<small className="af-sub" dir="auto">@{person.username}</small></span></div>
           <div className="perm-pages" role="group" aria-label={`الصفحات المفتوحة لـ${person.name}`}>
             {data.pages.map((page) => {
               const locked = person.locked.find((override) => override.key === page.key)
               const enabled = locked?.enabled ?? person.pages.includes(page.key)
-              return <button key={page.key} type="button" className="perm-chip" aria-pressed={enabled}
-                disabled={saving !== null || !!locked} title={locked ? 'محددة من إعدادات الشركة' : undefined}
-                onClick={() => void toggle(person.id, page.key, !enabled)}>{page.label}{locked && ' · من الإدارة'}</button>
+              return <button key={page.key} type="button" className={organization ? "perm-switch" : "perm-chip"} role={organization ? "switch" : undefined} aria-checked={organization ? enabled : undefined} data-on={enabled || undefined} aria-pressed={organization ? undefined : enabled}
+                disabled={saving !== null || !!locked || !person.is_active} title={locked ? 'محددة من إعدادات الشركة' : undefined}
+                onClick={() => void toggle(person.id, page.key, !enabled)}>{organization && <i aria-hidden="true" />}{page.label}{locked && ' · من الإدارة'}</button>
             })}
           </div>
         </li>)}

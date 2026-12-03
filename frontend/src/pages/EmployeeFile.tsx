@@ -1,9 +1,11 @@
 import { clock12 } from '../lib/format'
-import { salaryLabel } from '../api/types'
+import { ProfilePhoto } from './ProfilePhoto'
+import { StaffActivity } from './StaffActivity'
+import { SCOPE_LABEL, salaryLabel } from '../api/types'
 import { ChoiceField } from '../ui/ChoiceField'
 import { EmployeeBody, type EmpTab } from './EmployeeOverview'
 import { Crumbs } from '../ui/Crumbs'
-import { NxAvatar, NxCard, NxEmpty, NxTabs, type Hue } from '../ui/nx'
+import { NxCard, NxEmpty, NxTabs, type Hue } from '../ui/nx'
 import { Briefcase, Building2, CalendarDays, Clock3, FileText, Gauge, GraduationCap, History, IdCard, MapPin, Phone, Image as ImageIcon, LayoutGrid, Palmtree, Paperclip, Pencil, Trash2, Upload, UserRound, Wallet } from 'lucide-react'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
@@ -47,12 +49,14 @@ export function EmployeeFile() {
   const p = f.personal
   const mine = f.user.id === me.id
 
+  const photo = <ProfilePhoto id={f.user.id} name={f.user.name} edit={f.can.edit_personal} version={f.avatar_version} saved={version => setData(current => current && { ...current, avatar_version: version })} />
   if (mine && f.user.needs_profile_completion) {
     return (
       <>
         <PageHead title="استكمال الملف الشخصي" eyebrow="أدخل بياناتك الشخصية للبدء في استخدام النظام." />
         <div className="af-onboard-layout">
-          <PersonalDialog file={f} part="personal" onClose={() => {}} onSaved={(updated) => { setData(updated); navigate('/', { replace: true }) }} onboarding uploading={uploading} documents={<Attachments file={f} onboarding onBusy={setUploading} onChange={attachments=>setData({...f,attachments})}/>}/>
+          {photo}
+          <PersonalDialog file={f} part="personal" onClose={() => {}} onSaved={(updated) => { setData(updated); navigate('/', { replace: true }) }} onboarding uploading={uploading} documents={<Attachments file={f} onboarding onBusy={setUploading} onChange={attachments=>setData(current => current && {...current,attachments})}/>}/>
         </div>
       </>
     )
@@ -76,7 +80,8 @@ export function EmployeeFile() {
     { key: 'pay', label: 'الراتب', icon: <Wallet size={16} /> },
     { key: 'profile', label: 'البيانات', icon: <UserRound size={16} /> },
     { key: 'documents', label: 'المرفقات', icon: <Paperclip size={16} />, count: f.attachments.length },
-    ...(f.job.tracks_attendance ? [{ key: 'performance' as const, label: 'الأداء الميداني', icon: <Gauge size={16} /> }] : []),
+    { key: 'performance', label: 'تقييم الأداء', icon: <Gauge size={16} /> },
+    { key: 'description', label: 'الوصف الوظيفي', icon: <Briefcase size={16} /> },
   ]
   const editBtn = (what: 'personal' | 'wallet' | 'job', text: string) => <button type="button" className="nx-edit" onClick={() => setEdit(what)} aria-label={text}><Pencil size={15} /> تعديل</button>
 
@@ -151,7 +156,7 @@ export function EmployeeFile() {
       <section className="nx-hero">
         <div className="nx-hero-cover"><span>{mine ? 'ملفي' : 'ملف الموظف'}</span></div>
         <div className="nx-hero-main">
-          <div className="nx-hero-photo"><NxAvatar name={f.user.name} size={96} hue="rose" /></div>
+          {photo}
           <div className="nx-hero-id">
             <h1>{f.user.name}</h1>
             <p>{[f.job.job_title ?? f.user.role?.name, f.job.department?.name].filter(Boolean).join(' · ') || '—'}</p>
@@ -173,8 +178,16 @@ export function EmployeeFile() {
         <NxTabs label="أقسام الملف" tabs={tabs} value={tab} onChange={setTab} />
       </section>
       {f.status === 'terminated' && f.termination_reason && <div className="banner danger"><p>سبب الفصل: {f.termination_reason}</p></div>}
-      <EmployeeBody key={f.user.id} file={f} tab={tab} profile={profile} leave={leaveCard} personal={personalCard}
-        documents={<Attachments file={f} onChange={(attachments) => setData({ ...f, attachments })} />} />
+      {mine && tab === 'overview' && <PersonalDialog key={id} file={f} inline part="wallet" onClose={() => {}} onSaved={setData} />}
+      {tab === 'performance' && <StaffActivity employee={f.user.id} />}
+      {tab === 'description' ? <div className="nx-split nx-split-even">
+        <NxCard title={f.job.job_title || 'الوصف الوظيفي'} action={f.can.edit_job && editBtn('job', 'تعديل الوصف الوظيفي')}>
+          <h3>مهام الوظيفة</h3><p className="nx-preserve">{f.job.job_duties || 'لم تحدد شؤون الموظفين مهام الوظيفة بعد.'}</p>
+          <h3>المسؤوليات المسندة للموظف</h3><p className="nx-preserve">{f.job.personal_responsibilities || 'لم تُسند مسؤوليات إضافية.'}</p>
+        </NxCard>
+        <NxCard title="صلاحيات النظام"><dl className="nx-info">{f.granted_permissions.map(item => <Info key={item.name} k={item.name} v={SCOPE_LABEL[item.scope]} />)}</dl>{!f.granted_permissions.length && <p>لا توجد صلاحيات إضافية.</p>}</NxCard>
+      </div> : <EmployeeBody key={f.user.id} file={f} tab={tab} profile={profile} leave={leaveCard} personal={personalCard}
+        documents={<Attachments file={f} onChange={(attachments) => setData({ ...f, attachments })} />} />}
 
       {(edit === 'personal' || edit === 'wallet') && <PersonalDialog file={f} part={edit} onClose={() => setEdit(null)} onSaved={(nf) => { setData(nf); setEdit(null) }} />}
       {edit === 'job' && <JobDialog file={f} onClose={() => setEdit(null)} onSaved={(nf) => { setData(nf); setEdit(null) }} />}
@@ -219,7 +232,7 @@ function useSave(onSaved: (f: File_) => void) {
   return { busy, fields, error, run }
 }
 
-function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uploading = false, documents }: { documents?: ReactNode; file: File_; uploading?: boolean; onboarding?: boolean; part: 'personal' | 'wallet'; onClose(): void; onSaved(f: File_): void }) {
+function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, inline = false, uploading = false, documents }: { inline?: boolean; documents?: ReactNode; file: File_; uploading?: boolean; onboarding?: boolean; part: 'personal' | 'wallet'; onClose(): void; onSaved(f: File_): void }) {
   const { setUser, state } = useAuth()
   const p = file.personal
   const [form, setForm] = useState({
@@ -236,12 +249,19 @@ function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uplo
   })
   const nul = (v: string) => (v.trim() === '' ? null : v.trim())
 
+  const walletStarted = [form.provider, form.account_number, form.account_holder_name, form.account_holder_national_id, form.account_holder_phone].some(Boolean)
+  const includeWallet = part === 'wallet' || (onboarding && walletStarted)
+  const wallet = { payment_method: form.payment_method, provider: nul(form.provider), account_number: nul(form.account_number), account_holder_name: nul(form.account_holder_name), account_holder_national_id: form.account_holder_national_id, account_holder_phone: nul(form.account_holder_phone) }
+  const progressFields = [form.name, form.phone, form.address, form.education_level, form.gender, form.national_id.length === 9, form.provider, form.account_number, form.account_holder_name, form.account_holder_national_id.length === 9, file.avatar_version]
+  const percent = Math.round(100 * progressFields.filter(Boolean).length / progressFields.length)
+  const [attempted, setAttempted] = useState(false)
   function save(e?: FormEvent) {
     e?.preventDefault()
-    if (uploading) return
+    setAttempted(true)
+    if (uploading || (part === 'personal' && form.national_id.length !== 9) || (includeWallet && form.account_holder_national_id.length !== 9)) return
     const body = part === 'personal'
-      ? { name: form.name, national_id: nul(form.national_id), phone: nul(form.phone), address: nul(form.address), education_level: nul(form.education_level), specialty: nul(form.specialty), gender: nul(form.gender) }
-      : { payment_method: form.payment_method, provider: nul(form.provider), account_number: nul(form.account_number), account_holder_name: nul(form.account_holder_name), account_holder_national_id: nul(form.account_holder_national_id), account_holder_phone: nul(form.account_holder_phone) }
+      ? { name: form.name, national_id: nul(form.national_id), phone: nul(form.phone), address: nul(form.address), education_level: nul(form.education_level), specialty: nul(form.specialty), gender: nul(form.gender), ...(includeWallet ? wallet : {}) }
+      : wallet
     void run(`/employees/${file.user.id}/personal`, 'PATCH', body)
   }
 
@@ -250,12 +270,22 @@ function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uplo
   )
   const digits = { inputMode: 'numeric' as const, dir: 'ltr', className: 'input num' }
 
+  function identity(k: 'national_id' | 'account_holder_national_id', title: string) {
+    const invalid = form[k].length !== 9 && (form[k].length > 0 || attempted)
+    return <Field label={title}>{id => <>
+      <input {...digits} id={id} value={form[k]} maxLength={9} aria-invalid={invalid} aria-describedby={id + '-hint'}
+        onChange={e => set(k, e.target.value.replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) % 16)).replace(/[^0-9]/g, ''))} />
+      <small id={id + '-hint'} aria-live="polite" className={invalid || fields[k] ? 'field-error' : 'field-hint'}>{fields[k] || (invalid ? 'يجب أن يتكون رقم الهوية من 9 أرقام' : form[k].length === 9 ? 'مكتمل · 9 أرقام' : '9 أرقام')}</small>
+    </>}</Field>
+  }
+
   const formContent = (
     <form id={onboarding ? "employee-personal-onboarding" : undefined} className="form-grid" onSubmit={save}>
-      {part === 'personal' ? (
+      {(onboarding || inline) && <div><b>اكتمال الملف · {percent}%</b><progress className="nx-profile-progress" max={100} value={percent} aria-label="نسبة اكتمال الملف" /></div>}
+      {part === 'personal' && (
         <>
           {input('name', 'الاسم الرباعي')}
-          <div className="af-row2">{input('national_id', 'رقم الهوية', digits)}{input('phone', 'رقم الجوال', { ...digits, inputMode: 'tel', placeholder: '05xxxxxxxx' })}</div>
+          <div className="af-row2">{identity('national_id', 'رقم الهوية')}{input('phone', 'رقم الجوال', { ...digits, inputMode: 'tel', placeholder: '05xxxxxxxx' })}</div>
           {input('address', 'مكان السكن')}
           <div className="af-row2">
             <Field label="آخر مؤهل" error={fields.education_level}>{(id) => (
@@ -273,8 +303,10 @@ function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uplo
             {fields.gender && <ErrorBanner text={fields.gender} />}
           </div>
         </>
-      ) : (
+      )}
+      {(onboarding || part === 'wallet') && (
         <>
+          {onboarding && <h3>بيانات المحفظة أو الحساب البنكي</h3>}
           <div className="field">
             <label>النوع</label>
             <div className="segmented" role="radiogroup" aria-label="النوع">
@@ -285,7 +317,7 @@ function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uplo
           {input('provider', form.payment_method === 'bank' ? 'اسم البنك' : 'اسم المحفظة', { placeholder: form.payment_method === 'bank' ? 'مثال: بنك فلسطين' : 'مثال: PalPay' })}
           {input('account_number', 'رقم الحساب', digits)}
           {input('account_holder_name', 'اسم صاحب الحساب')}
-          <div className="af-row2">{input('account_holder_national_id', 'هوية صاحب الحساب', digits)}{input('account_holder_phone', 'جوال صاحب الحساب', { ...digits, inputMode: 'tel' })}</div>
+          <div className="af-row2">{identity('account_holder_national_id', 'هوية صاحب الحساب')}{input('account_holder_phone', 'جوال صاحب الحساب', { ...digits, inputMode: 'tel' })}</div>
         </>
       )}
       <ErrorBanner text={error} />
@@ -293,6 +325,7 @@ function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uplo
     </form>
   )
 
+  if (inline) return <NxCard title="بيانات المحفظة وصرف المستحقات">{formContent}<Button variant="primary" busy={busy} onClick={() => save()}>حفظ بيانات الصرف</Button></NxCard>
   if (onboarding) return <>
     <section className="card glass af-pad af-onboarding">{formContent}</section>
     {documents}
@@ -313,7 +346,7 @@ function JobDialog({ file, onClose, onSaved }: { file: File_; onClose(): void; o
   const deps = useLoad<{ departments: Array<{ id: number; name: string; is_active: boolean }> }>(file.user.branch ? `/departments?branch_id=${file.user.branch.id}` : '/departments')
   const schedules = useLoad<{ schedules: Schedule[] }>(file.user.branch ? `/schedules?branch_id=${file.user.branch.id}` : null)
   const [form, setForm] = useState({
-    job_title: j.job_title ?? '', department_id: String(j.department_id ?? ''), work_schedule_id: String(j.work_schedule_id ?? ''),
+    job_duties: j.job_duties ?? '', personal_responsibilities: j.personal_responsibilities ?? '', job_title: j.job_title ?? '', department_id: String(j.department_id ?? ''), work_schedule_id: String(j.work_schedule_id ?? ''),
     salary_type: j.salary_type ?? 'monthly', salary_amount: j.salary_amount ? String(Number(j.salary_amount)) : '',
     daily_hours: String(Number(j.daily_hours)), hire_date: j.hire_date ?? '', tracks_attendance: j.tracks_attendance, punch_anywhere: j.punch_anywhere,
   })
@@ -323,7 +356,7 @@ function JobDialog({ file, onClose, onSaved }: { file: File_; onClose(): void; o
   function save(e?: FormEvent) {
     e?.preventDefault()
     void run(`/employees/${file.user.id}/job`, 'PATCH', {
-      job_title: form.job_title.trim() || null, department_id: form.department_id ? Number(form.department_id) : null,
+      job_duties: form.job_duties, personal_responsibilities: form.personal_responsibilities, job_title: form.job_title.trim() || null, department_id: form.department_id ? Number(form.department_id) : null,
       work_schedule_id: form.work_schedule_id ? Number(form.work_schedule_id) : null, salary_type: form.salary_type,
       salary_amount: form.salary_amount === '' ? null : Number(form.salary_amount), daily_hours: Number(form.daily_hours),
       hire_date: form.hire_date || null, tracks_attendance: form.tracks_attendance, punch_anywhere: form.punch_anywhere,
@@ -342,6 +375,8 @@ function JobDialog({ file, onClose, onSaved }: { file: File_; onClose(): void; o
             </ChoiceField>)}</Field>
         </div>
         <div className="field">
+          <Field label="مهام الوظيفة">{id => <textarea id={id} className="input" maxLength={3000} value={form.job_duties} onChange={e => set('job_duties', e.target.value)} />}</Field>
+          <Field label="المسؤوليات المسندة للموظف">{id => <textarea id={id} className="input" maxLength={3000} value={form.personal_responsibilities} onChange={e => set('personal_responsibilities', e.target.value)} />}</Field>
           <label>نوع الراتب</label>
           <div className="segmented" role="radiogroup" aria-label="نوع الراتب">
             {SALARY_TYPES.map(([k, v]) => <button key={k} type="button" role="radio" aria-checked={form.salary_type === k} onClick={() => set('salary_type', k)}>{v}</button>)}

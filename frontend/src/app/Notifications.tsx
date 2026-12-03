@@ -1,6 +1,7 @@
 import { AlertTriangle, Bell, Info, Radio, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { senderName, type Sender } from '../pages/messages/lib'
+import { Link, useNavigate } from 'react-router'
 import { useLoad } from '../lib/useLoad'
 import { useNow } from '../lib/useNow'
 
@@ -9,6 +10,13 @@ import { useNow } from '../lib/useNow'
 // · the bell: what needs attention now, and the movements not read yet («read» is kept on this device).
 
 interface FeedEvent { id: string; kind: string; at: string; who: string; text: string; route: string; reference?: string; tone?: string | null }
+function UnreadMessages() {
+  const { data } = useLoad<{ messages: { id: number; subject: string; sender: Sender | null }[] }>('/messages/unread')
+  return <>{data?.messages.map(message => <Link key={message.id} className="notif-i" to={`/messages/${message.id}`}>
+    <span className="nt"><b>{senderName(message.sender)}</b><small>{message.subject}</small></span>
+  </Link>)}</>
+}
+
 interface Attention { kind: string; count: number; link: string }
 
 const SEEN_KEY = 'af-notif-seen'
@@ -193,6 +201,7 @@ export function NotificationsBell({ withFeed }: { withFeed: boolean }) {
                 </ul>
               </>
             )}
+            {attention.some(item => item.kind === 'messages') && <div onClick={close}><UnreadMessages /></div>}
             {withFeed && (
               <>
                 <small className="notif-sec">جديد لم تقرأه {unread.length > 0 && <span className="num">({unread.length})</span>}</small>

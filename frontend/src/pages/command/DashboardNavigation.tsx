@@ -28,7 +28,7 @@ export function DashboardClock({ now, updating, health }: { now: Date; updating:
 
 const sections = [
   ['gm-overview', 'النظرة العامة', ArrowUp],
-  ['gm-generation', 'التوليد', Zap],
+  ['gm-generation', 'التوليد والتوزيع', Zap],
   ['gm-tasks', 'المهام', ListTodo],
   ['gm-exceptions', 'الاستثناءات', AlarmClock],
   ['gm-attendance', 'الحضور', CalendarCheck],

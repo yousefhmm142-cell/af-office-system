@@ -36,22 +36,27 @@ class PermissionController extends Controller
         abort_unless($branch && Access::allowsBranch($actor, 'permissions.branch_manage', $branch), 403);
         $pages = $this->editableBranchPages($actor);
         $people = User::where('branch_id', $branch)->whereHas('role', fn ($query) => $query->where('key', Role::EMPLOYEE))
-            ->where('is_active', true)->orderBy('name')->get(['id', 'name', 'username']);
+            ->with('employee.department:id,name')->when(! $request->boolean('include_inactive'), fn ($q) => $q->where('is_active', true))
+            ->orderBy('name')->get(['id', 'name', 'username', 'is_active']);
         $grants = DB::table('branch_page_grants')->join('permissions', 'permissions.id', '=', 'branch_page_grants.permission_id')
             ->where('branch_page_grants.branch_id', $branch)->whereIn('user_id', $people->modelKeys())
             ->get(['user_id', 'permissions.key'])->groupBy('user_id');
+        $rolePages = DB::table('role_permissions')->join('permissions', 'permissions.id', '=', 'permission_id')
+            ->where('role_id', Role::where('key', Role::EMPLOYEE)->value('id'))->whereIn('permissions.key', array_keys($pages))
+            ->whereIn('scope', ['branch', 'all'])->pluck('permissions.key');
         $companyOverrides = DB::table('user_permissions')->join('permissions', 'permissions.id', '=', 'user_permissions.permission_id')
             ->whereIn('user_id', $people->modelKeys())->whereIn('permissions.key', array_keys($pages))
             ->get(['user_id', 'permissions.key', 'effect', 'scope'])->groupBy('user_id');
 
         return response()->json([
             'pages' => collect($pages)->map(fn ($label, $key) => compact('key', 'label'))->values(),
-            'people' => $people->map(fn (User $user) => $user->only('id', 'name', 'username') + [
+            'people' => $people->map(fn (User $user) => $user->only('id', 'name', 'username', 'is_active') + [
+                'department' => $user->employee?->department?->name, 'job_title' => $user->employee?->job_title,
                 'pages' => $grants->get($user->id, collect())->pluck('key')->values(),
                 'locked' => $companyOverrides->get($user->id, collect())->map(fn ($override) => [
                     'key' => $override->key,
                     'enabled' => $override->effect === 'allow' && in_array($override->scope ?? 'branch', ['branch', 'all'], true),
-                ])->values(),
+                ])->concat($rolePages->diff($companyOverrides->get($user->id, collect())->pluck('key'))->map(fn ($key) => ['key' => $key, 'enabled' => true]))->values(),
             ]),
         ]);
     }
@@ -74,7 +79,8 @@ class PermissionController extends Controller
             abort_unless($account->branch_id === $branch && $account->is_active && $account->role?->key === Role::EMPLOYEE, 403);
             $controlledByCompany = DB::table('user_permissions')->where('user_id', $account->id)
                 ->where('permission_id', $grant['permission_id'])->exists();
-            abort_if($controlledByCompany, 403, 'هذه الصلاحية محددة من إعدادات الشركة.');
+            $roleGrant = DB::table('role_permissions')->where('role_id', $account->role_id)->where('permission_id', $grant['permission_id'])->whereIn('scope', ['branch', 'all'])->exists();
+            abort_if($controlledByCompany || $roleGrant, 403, 'هذه الصلاحية محددة من إعدادات الشركة.');
 
             $changed = $data['enabled']
                 ? DB::table('branch_page_grants')->insertOrIgnore($grant)

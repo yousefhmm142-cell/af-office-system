@@ -1,3 +1,4 @@
+import { senderName } from './lib'
 import { AccountHandoff } from '../AccountHandoff'
 import { LeaveRequestForm } from './LeaveRequestForm'
 import { Dialog } from '../../ui/Dialog'
@@ -115,7 +116,7 @@ export function Inbox() {
                     onClick={() => { setLeaveId(r.id); if (!r.read) void api(`/leaves/${r.id}/read`, { method: 'POST' }).then(() => leaves.reload()).catch(() => undefined) }}>
                     <NxAvatar name={r.name} size={42} />
                     <span className="nxm-text">
-                      <span className="nxm-top"><b>{r.user_id === me.id ? 'طلبي' : r.name}</b><span className="nx-chip" data-hue={st.hue}>{st.label}</span></span>
+                      <span className="nxm-top"><b>{senderName(r)}</b><span className="nx-chip" data-hue={st.hue}>{st.label}</span></span>
                       <span className="nxm-subject">{r.kind === 'permission' ? <Clock size={14} /> : <CalendarDays size={14} />}{LEAVE_KIND[r.kind]}</span>
                       <span className="nxm-preview">{range(r)}</span>
                     </span>
@@ -134,7 +135,7 @@ export function Inbox() {
                     onClick={() => navigate(`/messages/${m.id}${tab === 'inbox' ? '' : `?folder=${tab}`}`)}>
                     <NxAvatar name={who} size={42} />
                     <span className="nxm-text">
-                      <span className="nxm-top"><b>{tab === 'sent' ? `إلى: ${m.to}${m.recipients_count > 3 ? ` و${m.recipients_count - 3} آخرين` : ''}` : m.sender?.name}</b><small className="num">{when(m.created_at)}</small></span>
+                      <span className="nxm-top"><b>{tab === 'sent' ? `إلى: ${m.to}${m.recipients_count > 3 ? ` و${m.recipients_count - 3} آخرين` : ''}` : senderName(m.sender)}</b><small className="num">{when(m.created_at)}</small></span>
                       <span className="nxm-subject">{m.subject}{m.has_attachments && <Paperclip size={13} />}</span>
                       <span className="nxm-preview">{m.preview}</span>
                       {m.kind !== 'message' && <span className="nx-chip nxm-kind" data-hue={KIND_HUE[m.kind]}>{KIND[m.kind].label}</span>}
@@ -259,7 +260,7 @@ function MessageCard({ m, mine }: { m: Full; mine: boolean }) {
     <article className="nxm-msg" data-mine={mine || undefined}>
       <header>
         <NxAvatar name={m.sender?.name ?? '؟'} size={40} />
-        <span><b>{mine ? 'أنت' : m.sender?.name}</b><small>إلى: {m.groups_label ?? m.recipients.map((r) => r.name).join('، ')}{m.recipients_count > m.recipients.length ? ` و${m.recipients_count - m.recipients.length} آخرين` : ''}</small></span>
+        <span><b>{senderName(m.sender)}</b><small>إلى: {m.groups_label ?? m.recipients.map((r) => r.name).join('، ')}{m.recipients_count > m.recipients.length ? ` و${m.recipients_count - m.recipients.length} آخرين` : ''}</small></span>
         <time className="num">{fullWhen(m.created_at)}</time>
       </header>
       {(m.kind === 'leave_request' || m.kind === 'permission_request') && (
@@ -282,7 +283,7 @@ function MessageCard({ m, mine }: { m: Full; mine: boolean }) {
       )}
       {m.forwarded && (
         <div className="af-quote">
-          <small>رسالة مرفوعة من {m.forwarded.sender?.name} · {fullWhen(m.forwarded.created_at)}</small>
+          <small>رسالة مرفوعة من {senderName(m.forwarded.sender)} · {fullWhen(m.forwarded.created_at)}</small>
           <MessageCard m={m.forwarded} mine={false} />
         </div>
       )}
@@ -297,7 +298,7 @@ const LEAVE_STATUS: Record<string, { label: string; hue: Hue }> = {
   rejected: { label: 'مرفوض', hue: 'rose' }, cancelled: { label: 'ملغى', hue: 'slate' },
 }
 const KIND_HUE: Record<Kind, Hue> = { message: 'slate', fault: 'amber', collection: 'mint', circular: 'sky', leave_request: 'violet', permission_request: 'violet' }
-type Leave = { id: number; read: number; user_id: number; branch_id: number; name: string; reason: string; starts: string; ends: string; kind: keyof typeof LEAVE_KIND; status: string; days: number; from_time: string | null; to_time: string | null }
+type Leave = { role: string | null; id: number; read: number; user_id: number; branch_id: number; name: string; reason: string; starts: string; ends: string; kind: keyof typeof LEAVE_KIND; status: string; days: number; from_time: string | null; to_time: string | null }
 
 const day = (iso: string) => { const d = describeDay(iso); return `${d.weekday} ${d.date}` }
 /** Short, for the list: «السبت 28 نوفمبر», no year. */
@@ -331,11 +332,11 @@ function LeaveCard({ leave, back, reload }: { leave: Leave; back(): void; reload
     <div className="nxm-conv">
       <header className="nxm-head">
         <button type="button" className="nx-icon-btn nxm-back" aria-label="رجوع إلى القائمة" onClick={back}><ArrowRight size={18} /></button>
-        <div className="nxm-head-title"><h2>{LEAVE_KIND[leave.kind]}</h2><small>{mine ? 'طلبك' : leave.name}</small></div>
+        <div className="nxm-head-title"><h2>{LEAVE_KIND[leave.kind]}</h2><small>{senderName(leave)}</small></div>
         <span className="nx-chip nx-chip-dot" data-hue={LEAVE_STATUS[leave.status]!.hue}>{LEAVE_STATUS[leave.status]!.label}</span>
       </header>
       <div className="nxm-leave">
-        <div className="nxm-leave-who"><NxAvatar name={leave.name} size={56} /><span><b>{leave.name}</b><small>{LEAVE_KIND[leave.kind]}</small></span></div>
+        <div className="nxm-leave-who"><NxAvatar name={leave.name} size={56} /><span><b>{senderName(leave)}</b><small>{LEAVE_KIND[leave.kind]}</small></span></div>
         <dl className="nxm-facts">
           <div><dt>{leave.kind === 'permission' ? 'اليوم' : 'من'}</dt><dd>{day(leave.starts)}</dd></div>
           {leave.kind === 'permission'

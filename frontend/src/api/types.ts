@@ -68,12 +68,15 @@ export interface Personal {
   account_number: string | null; account_holder_name: string | null; account_holder_national_id: string | null; account_holder_phone: string | null
 }
 export interface Job {
+  job_duties: string | null; personal_responsibilities: string | null
   department_id: number | null; job_title: string | null; work_schedule_id: number | null; tracks_attendance: boolean; punch_anywhere: boolean
   salary_type: string | null; salary_amount: string | null; daily_hours: string; hire_date: string | null
   department: { id: number; name: string } | null; schedule: { id: number; name: string } | null
 }
 export interface Attachment { id: number; type: string; name: string; mime: string; size: number; created_at: string }
 export interface EmployeeFile {
+  avatar_version: string | null
+  granted_permissions: {name: string; scope: Scope}[]
   annual_leave: { year: number; days: number | null; used: number }
   attendance: { month: string; late_minutes: number; absent_days: number }
   user: User; personal: Personal; job: Job; status: EmployeeStatus; termination_reason: string | null

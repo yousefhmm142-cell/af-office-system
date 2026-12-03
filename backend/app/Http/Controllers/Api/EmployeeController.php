@@ -53,7 +53,7 @@ class EmployeeController extends Controller
 
         $data = $request->validate([
             'name' => [$completing ? 'required' : 'sometimes', 'string', 'min:2', 'max:120'],
-            'national_id' => [...$required, 'string', 'regex:/^[0-9]{9}$/', Rule::unique('employees', 'national_id')->ignore($emp->id)],
+            'national_id' => [...($completing ? ['required'] : ['sometimes', 'required']), 'string', 'regex:/^[0-9]{9}$/', Rule::unique('employees', 'national_id')->ignore($emp->id)],
             'phone' => [...$required, 'string', 'regex:/^05[0-9]{8}$/'],
             'wa_code' => ['sometimes', Rule::in([970, 972])],
             'address' => [...$required, 'string', 'max:200'],
@@ -64,7 +64,7 @@ class EmployeeController extends Controller
             'provider' => ['sometimes', 'nullable', 'string', 'max:60'],
             'account_number' => ['sometimes', 'nullable', 'string', 'max:40'],
             'account_holder_name' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'account_holder_national_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]{9}$/'],
+            'account_holder_national_id' => ['sometimes', 'required', 'string', 'regex:/^[0-9]{9}$/'],
             'account_holder_phone' => ['sometimes', 'nullable', 'string', 'regex:/^05[0-9]{8}$/'],
         ]);
 
@@ -103,6 +103,8 @@ class EmployeeController extends Controller
 
         $data = $request->validate([
             'department_id' => ['sometimes', 'nullable', 'integer', Rule::exists('departments', 'id')->whereNull('deleted_at')],
+            'job_duties' => ['sometimes', 'nullable', 'string', 'max:3000'],
+            'personal_responsibilities' => ['sometimes', 'nullable', 'string', 'max:3000'],
             'job_title' => ['sometimes', 'nullable', 'string', 'max:60'],
             'work_schedule_id' => ['sometimes', 'nullable', 'integer'],
             'tracks_attendance' => ['sometimes', 'boolean'],
@@ -216,6 +218,45 @@ class EmployeeController extends Controller
         Audit::log('employee.attachment_deleted', $user, ['type' => $attachment->type, 'name' => $attachment->original_name]);
 
         return response()->json(['ok' => true]);
+    }
+
+    public function avatar(Request $request, User $user): StreamedResponse
+    {
+        $this->authorizeProfileStep($request->user(), $user);
+        $this->authorizeView($request->user(), $user);
+        $path = $user->employee?->avatar_path;
+        abort_unless($path, 404);
+
+        return Storage::disk(self::DISK)->response($path, null, ['Cache-Control' => 'private, no-store']);
+    }
+
+    public function setAvatar(Request $request, User $user): JsonResponse
+    {
+        $this->authorizeProfileStep($request->user(), $user);
+        $this->authorizeEdit($request->user(), $user);
+        $file = $request->validate(['avatar' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:3072', 'dimensions:max_width=6000,max_height=6000']])['avatar'];
+        $employee = $this->fileOf($user);
+        $disk = Storage::disk(self::DISK);
+        $path = $file->store("employees/{$employee->id}/avatar", self::DISK);
+        abort_unless($path, 500);
+        try {
+            $old = DB::transaction(function () use ($employee, $path, $user) {
+                $locked = Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail();
+                $old = $locked->avatar_path;
+                $locked->forceFill(['avatar_path' => $path])->save();
+                Audit::log('employee.avatar', $user);
+
+                return $old;
+            });
+        } catch (\Throwable $error) {
+            $disk->delete($path);
+            throw $error;
+        }
+        if ($old) {
+            $disk->delete($old);
+        }
+
+        return response()->json(['version' => basename($path)]);
     }
 
     private function authorizeProfileStep(User $actor, User $target): void
@@ -332,6 +373,7 @@ class EmployeeController extends Controller
         $manage = $actor->id !== $user->id || $actor->isSuperAdmin() ? $this->canManage($actor, $user) : false;
 
         $month = now(config('app.business_timezone'))->format('Y-m');
+        $permissions = Access::effective($user);
         $summary = app(PayrollService::class)->attendanceSummary($user, $month);
 
         return [
@@ -339,6 +381,9 @@ class EmployeeController extends Controller
             'attendance' => ['month' => $month, 'late_minutes' => $summary['late_minutes'], 'absent_days' => $summary['absent_days']],
             'user' => Present::user($user),
             'personal' => $emp->only(Employee::PERSONAL),
+            'avatar_version' => $emp->avatar_path ? basename($emp->avatar_path) : null,
+            'granted_permissions' => DB::table('permissions')->whereIn('key', array_keys($permissions))
+                ->orderBy('group')->orderBy('name')->get(['key', 'name'])->map(fn ($p) => ['name' => $p->name, 'scope' => $permissions[$p->key]]),
             'job' => ['salary_amount' => ($actor->id === $user->id || $manage || Access::allowsBranch($actor, 'payroll.view', $user->branch_id)) ? $emp->salary_amount : null, 'hire_date' => $emp->hire_date?->format('Y-m-d')] + $emp->only(Employee::JOB) + [
                 'department' => $emp->department?->only('id', 'name'),
                 'schedule' => $emp->schedule ? ['id' => $emp->schedule->id, 'name' => $emp->schedule->name] : null,

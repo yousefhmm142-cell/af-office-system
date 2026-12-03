@@ -58,6 +58,11 @@ class CommandOperations
         )->sortByDesc('date')->values();
 
         return [
+            'distribution_comparison' => collect($distributionIds)->map(function ($id) use ($distribution, $zones, $names) {
+                $sheet = $this->submitted($distribution->get($id, collect()))->first();
+                return ['id' => $id, 'name' => $names[$id], 'date' => $sheet['date'] ?? null,
+                    'total' => (int) ($zones[$id] ?? 0), 'value' => $sheet ? collect($sheet['figures']['zones'] ?? [])->whereStrict('supplied', true)->count() : null];
+            })->values(),
             'generation' => $regional, 'tasks' => $tasks, 'exceptions' => $exceptions,
             'pending_reports' => $pending, 'health' => $this->health($regional, $late->count(), $board->except($off['attendance'])->flatten(1)),
             'trends' => $this->trends($now, $generationIds, $generation, $distribution, $equipment, $finished, $week),

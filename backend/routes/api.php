@@ -41,6 +41,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout']);
 
     Route::middleware('password.changed:profile')->group(function () {
+        Route::get('employees/{user}/avatar', [EmployeeController::class, 'avatar']);
+        Route::post('employees/{user}/avatar', [EmployeeController::class, 'setAvatar'])->middleware('throttle:20,1');
         Route::get('employees/{user}', [EmployeeController::class, 'show']);
         Route::patch('employees/{user}/personal', [EmployeeController::class, 'updatePersonal']);
         Route::post('employees/{user}/attachments', [EmployeeController::class, 'uploadAttachment'])->middleware('throttle:30,1');
@@ -54,6 +56,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('leaves', [LeaveController::class, 'store']);
         Route::post('leaves/{id}/read', [LeaveController::class, 'read'])->whereNumber('id');
         Route::patch('leaves/{id}', [LeaveController::class, 'decide'])->whereNumber('id');
+        Route::get('staff-activity', \App\Http\Controllers\Api\StaffActivityController::class);
         Route::get('employees/{user}/overview', [EmployeeController::class, 'overview']);
         Route::put('employees/{user}/field-report', [EmployeeController::class, 'saveFieldReport']);
         Route::get('dashboard', [DashboardController::class, 'show']);

@@ -1812,3 +1812,30 @@ html { scroll-behavior: smooth; }
   .nx-gm-generation-stats .nx-stat-ico { width: 30px; height: 30px; }
   .nx-gm-generation-stats .nx-stat:last-child { grid-column: 1 / -1; }
 }
+
+.nx-activity-scroll { max-block-size: 21rem; overflow-y: auto; }
+.nx-profile-photo { display: grid; justify-items: center; gap: .4rem; align-self: start; }
+.nx-profile-photo img { border-radius: 50%; object-fit: cover; }
+.nx-profile-photo label { position: relative; cursor: pointer; overflow: hidden; }
+.nx-profile-photo input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.nx-profile-photo label:focus-within { outline: 2px solid currentColor; }
+.nx-profile-progress { display: block; width: 100%; margin-block: .5rem; accent-color: var(--brand); }
+.nx-preserve { white-space: pre-line; overflow-wrap: anywhere; }
+.nx-report-compare { display: grid; gap: .45rem; margin-block-end: 1rem; }
+.nx-chart-row { display: grid; width: 100%; grid-template-columns: minmax(5rem, 1fr) 2fr minmax(5rem, auto); align-items: center; gap: .75rem; padding: .5rem; text-align: start; border: 0; border-radius: .5rem; background: transparent; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.nx-chart-row:hover, .nx-chart-row:focus-visible { background: var(--surface); outline: 1px solid currentColor; }
+.nx-chart-row progress { width: 100%; accent-color: var(--brand); }
+.nx-stat-link { border: 0; background: transparent; padding: 0; font: inherit; text-align: start; color: inherit; cursor: pointer; }
+.nx-stat-link > * { height: 100%; }
+.af-onboard-layout > .nx-profile-photo { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 1rem; }
+.nx-hero-main > .nx-profile-photo { align-self: center; }
+.nx .perm-who small { display: block; }
+.nx-org { padding: clamp(1rem, 2vw, 1.75rem); }
+.nx-org-root { display: inline-flex; align-items: center; gap: .75rem; padding-block: .6rem; }
+.nx-org small { display: block; color: var(--nx-mute); }
+.nx-org .nx-gm-chips, .nx-org-members { margin-inline-start: 1.2rem; padding: .8rem 1rem; border-inline-start: 2px solid var(--line); }
+.nx-org-members { list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(10rem,1fr)); gap: .7rem; }
+.nx-org-members a, .nx-trend-detail { color: var(--brand-text); font-weight: 700; }
+.nx-trend-detail { display: inline-flex; align-items: center; gap: .25rem; }
+.nx-gm-branch { position: relative; }
+.nx-gm-branch h4 a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }

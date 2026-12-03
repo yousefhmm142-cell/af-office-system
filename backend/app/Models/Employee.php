@@ -14,7 +14,7 @@ class Employee extends Model
     ];
 
     public const JOB = [
-        'department_id', 'job_title', 'work_schedule_id', 'tracks_attendance', 'punch_anywhere',
+        'department_id', 'job_title', 'job_duties', 'personal_responsibilities', 'work_schedule_id', 'tracks_attendance', 'punch_anywhere',
         'salary_type', 'salary_amount', 'daily_hours', 'hire_date',
     ];
 

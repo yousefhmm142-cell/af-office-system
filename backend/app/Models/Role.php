@@ -21,6 +21,15 @@ class Role extends Model
         return ['level' => 'integer', 'is_system' => 'boolean'];
     }
 
+    public static function correspondenceLabel(?string $key, ?string $name): ?string
+    {
+        return match ($key) {
+            self::MANAGEMENT => 'المدير العام',
+            self::BRANCH_MANAGER => 'مدير الفرع',
+            default => $name,
+        };
+    }
+
     public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(Permission::class, 'role_permissions')->withPivot('scope')->withTimestamps();
