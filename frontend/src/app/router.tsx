@@ -34,7 +34,7 @@ import { MyAttendance } from '../pages/attendance/MyAttendance'
 import { Points } from '../pages/attendance/Points'
 import { Scan } from '../pages/attendance/Scan'
 import { BranchDetail } from '../pages/BranchDetail'
-import { BranchSettings, BranchStaff } from '../pages/BranchSettings'
+import { BranchSettings } from '../pages/BranchSettings'
 import { Branches } from '../pages/Branches'
 import { EmployeeFile } from '../pages/EmployeeFile'
 import { SheetsPage } from '../pages/payroll/SheetsPage'
@@ -93,7 +93,6 @@ export const router = createBrowserRouter([
           { path: 'branches', element: <Need permission="branches.view"><Branches /></Need> },
           { path: 'branches/:id', element: <Need permission="branches.view"><BranchDetail /></Need> },
           { path: 'users', element: <Need permission="users.view"><Users /></Need> },
-          { path: 'branch-staff', element: <Need permission="permissions.branch_manage"><BranchStaff /></Need> },
           { path: 'settings', element: <BranchSettingsGate /> },
           { path: 'permissions', element: <Need permission="permissions.manage"><Permissions /></Need> },
           { path: 'audit', element: <Need permission="audit.view"><Audit /></Need> },

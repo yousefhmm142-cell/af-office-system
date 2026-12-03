@@ -24,7 +24,6 @@ type TrendPeriod = { attendance_on_time: number | null; task_close_minutes: numb
 type PendingReport = { module: 'generation' | 'distribution'; branch_id: number; branch: string; date: string; metrics: Record<string, number | null> }
 
 export type OperationsData = {
-  distribution_comparison: Array<{ id: number; name: string; date: string | null; value: number | null; total: number }>
   generation: BranchPulse[]
   tasks: {
     totals: Counts
@@ -65,21 +64,8 @@ export function HealthScore({ health }: { health: OperationsData['health'] }) {
   </details>
 }
 
-export function GenerationPulse({ data, branchFilter }: { data: OperationsData; branchFilter: string }) {
-  const [module, setModule] = useState<'generation' | 'distribution'>('generation')
-  const [detail, setDetail] = useState<PendingReport | null>(null)
-  const branches = data.generation.filter(b => !branchFilter || b.branch_id === Number(branchFilter))
-  const gen = module === 'generation'
-  const comparison = gen ? branches.map(b => ({ id: b.branch_id, name: b.branch, value: b.generators.running, total: b.generators.total, date: b.fuel.as_of }))
-    : data.distribution_comparison.filter(b => !branchFilter || b.id === Number(branchFilter))
-  const [metric, setMetric] = useState<string | null>(null)
-  const metricValue = (b: BranchPulse, key: string) => {
-    if (key === 'مولدات تعمل') return b.generators.running ?? '—'
-    if (key === 'مولدات للصيانة') return b.generators.maintenance_due
-    if (key === 'وقود حرج') return b.fuel.days_left === null ? 'غير متاح' : b.fuel.days_left + ' يوم'
-    if (key === 'حمل مرتفع') return b.load.peak_pct === null ? 'غير متاح' : b.load.peak_pct + '%'
-    return reportStatus[b.report][0]
-  }
+export function GenerationPulse({ data }: { data: OperationsData }) {
+  const branches = data.generation
   const counts = branches.reduce((total, branch) => ({
     running: total.running + (branch.generators.running ?? 0),
     reported: total.reported + Number(branch.generators.running !== null),
@@ -90,30 +76,18 @@ export function GenerationPulse({ data, branchFilter }: { data: OperationsData; 
     reports: total.reports + Number(branch.report === 'submitted' || branch.report === 'approved'),
   }), { running: 0, reported: 0, generators: 0, due: 0, fuel: 0, load: 0, reports: 0 })
   return <NxCard title="نبض التوليد والتوزيع" icon={<Zap size={18} />}>
-    <>
-      <div className="nx-report-compare">
-        <div className="nx-gm-chips" role="group" aria-label="تقارير الفروع">{(['generation', 'distribution'] as const).map(key =>
-          <button key={key} type="button" className="nx-chip" data-hue={module === key ? 'sky' : undefined} aria-pressed={module === key} onClick={() => setModule(key)}>{key === 'generation' ? 'تشغيل المولدات' : 'تغذية المناطق'}</button>)}</div>
-        {comparison.map(({ id, name, value, total, date }) => {
-          const chart = <><b>{name}</b><progress value={value ?? 0} max={total || 1} aria-label={gen ? 'المولدات العاملة' : 'المناطق المغذاة'} /><span>{value === null ? 'لم يصل تقرير' : value + ' من ' + total}{date && <small className="af-sub">{friendlyDate(date)}</small>}</span></>
-          return date ? <button className="nx-chart-row" key={id} title="فتح تفاصيل التقرير" onClick={() => setDetail({ branch: name, branch_id: id, date, module, metrics: {} })}>{chart}</button>
-            : <Link className="nx-chart-row" key={id} to={`/branches/${id}`}>{chart}</Link>
-        })}
-        {!comparison.length && <p>لا توجد فروع مفعّلة لهذا التقرير ضمن الاختيار.</p>}
-      </div>
-      {detail && <PendingReportDialog report={detail} close={() => setDetail(null)} />}
+    {branches.length === 0 ? <NxEmpty icon={<Zap size={22} />} title="لا توجد فروع مفعّلة للتوليد" /> : <>
       <div className="nx-stats nx-gm-generation-stats">
-        <button className="nx-stat-link" type="button" onClick={() => setMetric('مولدات تعمل')}> <NxStat icon={<Zap size={17} />} label="مولدات تعمل" value={counts.reported ? counts.running : '—'} unit={`من ${counts.generators}`} hue="mint" /></button>
-        <button className="nx-stat-link" type="button" onClick={() => setMetric('مولدات للصيانة')}> <NxStat icon={<Wrench size={17} />} label="مولدات للصيانة" value={counts.due} hue="amber" /></button>
-        <button className="nx-stat-link" type="button" onClick={() => setMetric('وقود حرج')}> <NxStat icon={<Fuel size={17} />} label="وقود حرج" value={counts.fuel} hue="rose" /></button>
-        <button className="nx-stat-link" type="button" onClick={() => setMetric('حمل مرتفع')}> <NxStat icon={<GaugeIcon size={17} />} label="حمل مرتفع" value={counts.load} hue="amber" /></button>
-        <button className="nx-stat-link" type="button" onClick={() => setMetric('تقارير اليوم')}> <NxStat icon={<ClipboardList size={17} />} label="تقارير اليوم" value={counts.reports} unit={`من ${branches.length}`} hue="sky" /></button>
+        <NxStat icon={<Zap size={17} />} label="مولدات تعمل" value={counts.reported ? counts.running : '—'} unit={`من ${counts.generators}`} hue="mint" />
+        <NxStat icon={<Wrench size={17} />} label="مولدات للصيانة" value={counts.due} hue="amber" />
+        <NxStat icon={<Fuel size={17} />} label="وقود حرج" value={counts.fuel} hue="rose" />
+        <NxStat icon={<GaugeIcon size={17} />} label="حمل مرتفع" value={counts.load} hue="amber" />
+        <NxStat icon={<ClipboardList size={17} />} label="تقارير اليوم" value={counts.reports} unit={`من ${branches.length}`} hue="sky" />
       </div>
-      {metric && <Dialog title={metric} open onClose={() => setMetric(null)}><ul className="nx-timeline">{branches.map(b => <li key={b.branch_id}><BranchLink id={b.branch_id} name={b.branch} /><b>{metricValue(b, metric)}</b></li>)}</ul></Dialog>}
       <div className="nx-gm-branches">
         {branches.map(branch => <BranchOperations key={branch.branch_id} branch={branch} thresholds={data.thresholds} />)}
       </div>
-    </>
+    </>}
   </NxCard>
 }
 
@@ -166,9 +140,9 @@ export function TasksBrief({ data }: { data: OperationsData['tasks'] }) {
     <div className="nx-gm-task-bars">
       {branches.map(branch => <div key={branch.branch_id}>
         <BranchLink id={branch.branch_id} name={branch.branch} />
-        <Link to={`/branches/${branch.branch_id}`} className="nx-gm-task-bar" aria-label={segments.map(([key, label]) => `${label} ${branch.segments[key]}`).join('، ')}>
+        <div className="nx-gm-task-bar" role="img" aria-label={segments.map(([key, label]) => `${label} ${branch.segments[key]}`).join('، ')}>
           {segments.map(([key, label, hue]) => branch.segments[key] > 0 && <span key={key} data-hue={hue} style={{ width: `${(branch.segments[key] / maxTasks) * 100}%` }} title={`${label} ${branch.segments[key]}`} />)}
-        </Link>
+        </div>
         <b className="num" aria-label={`${taskCount(branch)} مهام`}>{taskCount(branch)}</b>
       </div>)}
     </div>
@@ -203,7 +177,7 @@ export function Trends({ data }: { data: OperationsData['trends'] }) {
         const previous = data.last[key]
         const delta = current !== null && previous !== null ? (current - previous) * (key === 'task_close_minutes' ? -1 : 1) : 0
         return <div key={key}>
-          <a className="nx-trend-detail" href={key === 'attendance_on_time' ? '#gm-attendance' : key === 'task_close_minutes' ? '#gm-tasks' : '#gm-generation'}>{label}<ChevronLeft size={14}/></a>
+          <span>{label}</span>
           <span className="nx-gm-trend-value">{current === null ? '—' : current + unit}
             {delta !== 0 && <span data-hue={delta > 0 ? 'mint' : 'rose'} aria-label={delta > 0 ? 'تحسّن' : 'تراجع'}>{delta > 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}</span>}
           </span>

@@ -46,13 +46,7 @@ class LeaveController extends Controller
         $query = $this->visibleRequests($actor)
             ->selectSub(DB::table('leave_request_reads')->selectRaw('count(*)')->whereColumn('leave_request_id', 'l.id')->where('user_id', $actor->id), 'read');
 
-        $requests = $query->leftJoin('roles as r', 'r.id', '=', 'u.role_id')->addSelect('r.key as role_key', 'r.name as role')
-            ->orderByDesc('l.id')->get();
-        foreach ($requests as $row) {
-            $row->role = \App\Models\Role::correspondenceLabel($row->role_key, $row->role);
-        }
-
-        return response()->json(['requests' => $requests]);
+        return response()->json(['requests' => $query->orderByDesc('l.id')->get()]);
     }
 
     public function read(Request $request, int $id): JsonResponse

@@ -1,4 +1,3 @@
-import { senderName } from './lib'
 import { ChoiceField } from '../../ui/ChoiceField'
 import { CalendarDays, Clock, Paperclip, Send, Users, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
@@ -126,7 +125,7 @@ export function Compose({ draft, onClose, onSent }: { draft: Draft; onClose(): v
         <Field label={draft.kind === 'message' ? 'نص الرسالة' : 'السبب أو التفاصيل'}>
           {(id) => <textarea id={id} className="input textarea af-body" rows={6} value={body} onChange={(e) => setBody(e.target.value)} placeholder={draft.kind === 'leave_request' ? 'مثال: ظرف عائلي' : draft.kind === 'permission_request' ? 'مثال: موعد طبيب' : 'اكتب رسالتك…'} />}
         </Field>
-        {draft.forwardOf && <div className="af-quote"><small>الرسالة المرفوعة من {senderName(draft.forwardOf.sender)}:</small><b>{draft.forwardOf.subject}</b><p>{draft.forwardOf.body.slice(0, 300)}</p></div>}
+        {draft.forwardOf && <div className="af-quote"><small>الرسالة المرفوعة من {draft.forwardOf.sender?.name}:</small><b>{draft.forwardOf.subject}</b><p>{draft.forwardOf.body.slice(0, 300)}</p></div>}
 
         <div className="af-files">
           <Button icon={<Paperclip size={16} />} onClick={() => fileRef.current?.click()} disabled={files.length >= 5}>إرفاق ملف</Button>

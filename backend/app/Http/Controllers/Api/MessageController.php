@@ -8,7 +8,6 @@ use App\Models\Department;
 use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\MessageRecipient;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\MessagingRules;
 use App\Support\Audit;
@@ -41,7 +40,7 @@ class MessageController extends Controller
         $folder = $data['folder'] ?? 'inbox';
         $search = trim($data['search'] ?? '');
 
-        $q = Message::query()->with('sender:id,name,role_id', 'sender.role:id,key,name', 'attachments:id,message_id')->withCount('recipients');
+        $q = Message::query()->with('sender:id,name', 'attachments:id,message_id')->withCount('recipients');
         if ($folder === 'sent') {
             $q->where('sender_id', $me->id);
         } else {
@@ -68,7 +67,7 @@ class MessageController extends Controller
             'messages' => $page->getCollection()->map(fn (Message $m) => [
                 'id' => $m->id, 'subject' => $m->subject, 'kind' => $m->kind,
                 'preview' => mb_substr(preg_replace('/\s+/u', ' ', $m->body), 0, 120),
-                'sender' => $this->sender($m->sender),
+                'sender' => $m->sender?->only('id', 'name'),
                 'to' => $m->groups_label ?: ($firstTo[$m->id] ?? collect())->take(3)->map(fn ($r) => $r->user?->name)->filter()->implode('، '),
                 'recipients_count' => $m->recipients_count,
                 'has_attachments' => $m->attachments->isNotEmpty(),
@@ -82,12 +81,7 @@ class MessageController extends Controller
 
     public function unread(Request $request): JsonResponse
     {
-        $id = $request->user()->id;
-        $messages = Message::whereHas('recipients', fn ($q) => $q->where('user_id', $id)->whereNull('read_at')->whereNull('archived_at'))
-            ->with('sender:id,name,role_id', 'sender.role:id,key,name')->latest('id')->limit(5)->get()
-            ->map(fn ($m) => ['id' => $m->id, 'subject' => $m->subject, 'sender' => $this->sender($m->sender)]);
-
-        return response()->json(['unread' => $this->unreadCount($id), 'messages' => $messages]);
+        return response()->json(['unread' => $this->unreadCount($request->user()->id)]);
     }
 
     /** One message with its whole conversation. Opening it marks it read. */
@@ -325,18 +319,13 @@ class MessageController extends Controller
         return MessageRecipient::where('user_id', $userId)->whereNull('read_at')->whereNull('archived_at')->count();
     }
 
-    private function sender(?User $user): ?array
-    {
-        return $user ? $user->only('id', 'name') + ['role' => Role::correspondenceLabel($user->role?->key, $user->role?->name)] : null;
-    }
-
     private function present(Message $m, int $depth = 0): array
     {
-        $m->loadMissing('sender:id,name,role_id', 'sender.role:id,key,name', 'attachments', 'recipients.user:id,name');
+        $m->loadMissing('sender:id,name', 'attachments', 'recipients.user:id,name');
 
         return [
             'id' => $m->id, 'thread_id' => $m->thread_id ?? $m->id, 'kind' => $m->kind, 'subject' => $m->subject, 'body' => $m->body,
-            'has_account_handoff' => $m->account_handoff !== null, 'meta' => $m->meta, 'sender' => $this->sender($m->sender),
+            'has_account_handoff' => $m->account_handoff !== null, 'meta' => $m->meta, 'sender' => $m->sender?->only('id', 'name'),
             'groups_label' => $m->groups_label,
             'recipients' => $m->recipients->take(50)->map(fn ($r) => ['id' => $r->user_id, 'name' => $r->user?->name, 'read' => $r->read_at !== null])->values(),
             'recipients_count' => $m->recipients->count(),

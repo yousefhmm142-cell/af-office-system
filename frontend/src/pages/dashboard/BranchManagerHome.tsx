@@ -1,4 +1,3 @@
-import { StaffActivity } from '../StaffActivity'
 import { ArrowLeft, Database, Wifi, WifiOff } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
@@ -102,7 +101,6 @@ export function BranchManagerHome({ user, data, error, loading }: { user: User; 
         </div>
       </div>
 
-      {can(user, 'employees.view') && <StaffActivity />}
       {modules.some((item) => item.to === "/tasks") && <TechniciansToday />}
       <div className="home-row">
         <TeamCard />

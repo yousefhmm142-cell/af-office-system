@@ -1,4 +1,3 @@
-import { StaffActivity } from '../StaffActivity'
 import { DashboardClock, DashboardNavigation } from './DashboardNavigation'
 import { Exceptions, GenerationPulse, OperationsDecisions, TasksBrief, Trends, type OperationsData } from './Operations'
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
@@ -198,18 +197,12 @@ export function CommandCenter() {
       </div>
 
       {gm && !tv && <DashboardNavigation />}
-      {gm && <div id="gm-generation"><GenerationPulse data={gm} branchFilter={branch} /></div>}
-      {gm && can(me, 'employees.view') && <StaffActivity branch={branch} />}
 
       {/* ——— ① the pulse ——— */}
       <section className="cc-pulse" aria-label="نبض الشركة">
         {cards.map((c) => (
           <button key={c.key} type="button" className="cc-card" data-hue={c.hue} aria-pressed={pulse === c.key && c.key !== 'all'}
-            onClick={() => {
-              if (gm && c.key === 'pending' && followsTasks && period === 'today') { document.getElementById('gm-tasks')?.scrollIntoView({ block: 'start' }); return }
-              setPulse(pulse === c.key ? 'all' : c.key)
-              if (gm) boardRef.current?.scrollIntoView({ block: 'start' })
-            }} disabled={!gm && period === 'today' && c.key === 'pending' && followsTasks}>
+            onClick={() => setPulse(pulse === c.key ? 'all' : c.key)} disabled={period === 'today' && c.key === 'pending' && followsTasks}>
             <span className="cc-card-top"><span className="cc-card-ico">{c.icon}</span><span className="cc-card-l">{c.label}</span></span>
             <b className="cc-card-n num">{board.loading && !data ? '—' : c.value}{c.unit && <small>{c.unit}</small>}</b>
             <span className="cc-card-s">{c.sub}</span>
@@ -218,7 +211,7 @@ export function CommandCenter() {
         ))}
       </section>
 
-
+      {gm && <div id="gm-generation"><GenerationPulse data={gm} /></div>}
       <div className="cc-grid" data-gm={gm ? true : undefined}>
       <div className="cc-main">
       {gm ? <>
