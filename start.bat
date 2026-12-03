@@ -18,9 +18,21 @@ echo (everything is also written to start-log.txt)
 echo.
 
 echo [1/7] Getting the latest updates from GitHub...
-git checkout -- frontend/package-lock.json >> "%LOG%" 2>&1
-git pull --ff-only >> "%LOG%" 2>&1
+set "BRANCH=codex/gm-dashboard"
+git fetch origin "refs/heads/%BRANCH%:refs/remotes/origin/%BRANCH%" >> "%LOG%" 2>&1
 if errorlevel 1 goto pullfailed
+git show-ref --verify --quiet "refs/heads/%BRANCH%"
+if errorlevel 1 (
+  git switch -c "%BRANCH%" --track "origin/%BRANCH%" >> "%LOG%" 2>&1
+) else (
+  git switch "%BRANCH%" >> "%LOG%" 2>&1
+)
+if errorlevel 1 goto pullfailed
+git merge --ff-only "origin/%BRANCH%" >> "%LOG%" 2>&1
+if errorlevel 1 goto pullfailed
+
+cmd /c php "%~dp0tools\local-services.php" check >> "%LOG%" 2>&1
+if errorlevel 1 goto failed
 
 echo [2/7] Settings and MySQL...
 cmd /c php tools\prepare.php >> "%LOG%" 2>&1
@@ -32,7 +44,10 @@ cd /d "%~dp0backend"
 cmd /c composer install --no-interaction >> "%LOG%" 2>&1
 if errorlevel 1 goto failed
 findstr /r /c:"^APP_KEY=base64" .env >nul
-if errorlevel 1 cmd /c php artisan key:generate --force >> "%LOG%" 2>&1
+if errorlevel 1 (
+  cmd /c php artisan key:generate --force >> "%LOG%" 2>&1
+  if errorlevel 1 goto failed
+)
 
 echo [4/7] Database tables...
 cmd /c php artisan migrate --force >> "%LOG%" 2>&1
@@ -40,15 +55,16 @@ if errorlevel 1 goto failed
 
 echo [5/7] Interface libraries (npm), this can take a few minutes...
 cd /d "%~dp0frontend"
-cmd /c npm install --no-audit --no-fund >> "%LOG%" 2>&1
+cmd /c npm ci --no-audit --no-fund >> "%LOG%" 2>&1
 if errorlevel 1 goto failed
 
 echo [6/7] Starting the server and the interface...
-start "AF Office - server - keep open" /d "%~dp0backend" cmd /k php artisan serve
-start "AF Office - interface - keep open" /d "%~dp0frontend" cmd /k npm run dev
+start "AF Office - server - keep open" /d "%~dp0backend" cmd /k php artisan serve --host=127.0.0.1 --port=8000 --tries=1
+start "AF Office - interface - keep open" /d "%~dp0frontend" cmd /k npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 echo [7/7] Opening the browser...
-timeout /t 8 /nobreak >nul
+cmd /c php "%~dp0tools\local-services.php" wait >> "%LOG%" 2>&1
+if errorlevel 1 goto failed
 start "" http://localhost:5173
 
 echo.
