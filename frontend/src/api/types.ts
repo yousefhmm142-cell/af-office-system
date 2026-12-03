@@ -69,14 +69,25 @@ export interface Personal {
 }
 export interface Job {
   department_id: number | null; job_title: string | null; work_schedule_id: number | null; tracks_attendance: boolean; punch_anywhere: boolean
-  salary_type: string | null; salary_amount: string | null; daily_hours: string; hire_date: string | null
+  salary_type: string | null; salary_amount: string | null; daily_hours: string; hire_date: string | null; job_description: string | null
   department: { id: number; name: string } | null; schedule: { id: number; name: string } | null
 }
 export interface Attachment { id: number; type: string; name: string; mime: string; size: number; created_at: string }
+export interface JobProfile {
+  summary: string; duties: string[]; responsibilities: string[]; role: string | null; title: string | null; custom: string | null
+  permissions: Array<{ group: string; items: Array<{ label: string; scope: string | null }> }>
+}
+export interface TaskLog {
+  total: number; done: number; open: number; cancelled: number
+  recent: Array<{ id: number; number: number; type: string | null; zone: string | null; status: string; priority: string; at: string | null; minutes: number | null }>
+}
 export interface EmployeeFile {
   annual_leave: { year: number; days: number | null; used: number }
   attendance: { month: string; late_minutes: number; absent_days: number }
   user: User; personal: Personal; job: Job; status: EmployeeStatus; termination_reason: string | null
+  has_avatar: boolean
+  job_profile: JobProfile
+  tasks: TaskLog
   attachments: Attachment[]
   status_log: Array<{ from: string | null; to: EmployeeStatus; reason: string | null; by: string | null; at: string }>
   can: { edit_personal: boolean; edit_job: boolean; set_status: boolean }

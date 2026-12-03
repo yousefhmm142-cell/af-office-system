@@ -128,13 +128,13 @@ export function Inbox() {
             <div className="nxm-items">
               <ErrorBanner text={error} />
               {loading && !data ? <Loading /> : data?.messages.map((m) => {
-                const who = tab === 'sent' ? (m.to || '؟') : (m.sender?.name ?? '؟')
+                const who = tab === 'sent' ? (m.to || '؟') : (m.sender?.label ?? m.sender?.name ?? '؟')
                 return (
                   <button key={m.id} type="button" className="nxm-item" data-unread={!m.read || undefined} data-active={String(m.id) === id || undefined}
                     onClick={() => navigate(`/messages/${m.id}${tab === 'inbox' ? '' : `?folder=${tab}`}`)}>
                     <NxAvatar name={who} size={42} />
                     <span className="nxm-text">
-                      <span className="nxm-top"><b>{tab === 'sent' ? `إلى: ${m.to}${m.recipients_count > 3 ? ` و${m.recipients_count - 3} آخرين` : ''}` : m.sender?.name}</b><small className="num">{when(m.created_at)}</small></span>
+                      <span className="nxm-top"><b>{tab === 'sent' ? `إلى: ${m.to}${m.recipients_count > 3 ? ` و${m.recipients_count - 3} آخرين` : ''}` : m.sender?.label ?? m.sender?.name}</b><small className="num">{when(m.created_at)}</small></span>
                       <span className="nxm-subject">{m.subject}{m.has_attachments && <Paperclip size={13} />}</span>
                       <span className="nxm-preview">{m.preview}</span>
                       {m.kind !== 'message' && <span className="nx-chip nxm-kind" data-hue={KIND_HUE[m.kind]}>{KIND[m.kind].label}</span>}
@@ -259,7 +259,7 @@ function MessageCard({ m, mine }: { m: Full; mine: boolean }) {
     <article className="nxm-msg" data-mine={mine || undefined}>
       <header>
         <NxAvatar name={m.sender?.name ?? '؟'} size={40} />
-        <span><b>{mine ? 'أنت' : m.sender?.name}</b><small>إلى: {m.groups_label ?? m.recipients.map((r) => r.name).join('، ')}{m.recipients_count > m.recipients.length ? ` و${m.recipients_count - m.recipients.length} آخرين` : ''}</small></span>
+        <span><b>{mine ? 'أنت' : (m.sender?.label ?? m.sender?.name)}</b><small>إلى: {m.groups_label ?? m.recipients.map((r) => r.name).join('، ')}{m.recipients_count > m.recipients.length ? ` و${m.recipients_count - m.recipients.length} آخرين` : ''}</small></span>
         <time className="num">{fullWhen(m.created_at)}</time>
       </header>
       {(m.kind === 'leave_request' || m.kind === 'permission_request') && (
@@ -282,7 +282,7 @@ function MessageCard({ m, mine }: { m: Full; mine: boolean }) {
       )}
       {m.forwarded && (
         <div className="af-quote">
-          <small>رسالة مرفوعة من {m.forwarded.sender?.name} · {fullWhen(m.forwarded.created_at)}</small>
+          <small>رسالة مرفوعة من {m.forwarded.sender?.label ?? m.forwarded.sender?.name} · {fullWhen(m.forwarded.created_at)}</small>
           <MessageCard m={m.forwarded} mine={false} />
         </div>
       )}

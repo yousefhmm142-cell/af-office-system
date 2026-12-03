@@ -44,6 +44,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('employees/{user}', [EmployeeController::class, 'show']);
         Route::patch('employees/{user}/personal', [EmployeeController::class, 'updatePersonal']);
         Route::post('employees/{user}/attachments', [EmployeeController::class, 'uploadAttachment'])->middleware('throttle:30,1');
+        Route::post('employees/{user}/avatar', [EmployeeController::class, 'uploadAvatar'])->middleware('throttle:20,1');
+        Route::get('employees/{user}/avatar', [EmployeeController::class, 'avatar']);
+        Route::delete('employees/{user}/avatar', [EmployeeController::class, 'deleteAvatar']);
         Route::get('employees/{user}/attachments/{attachment}', [EmployeeController::class, 'downloadAttachment']);
         Route::delete('employees/{user}/attachments/{attachment}', [EmployeeController::class, 'deleteAttachment']);
     });
@@ -92,6 +95,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->middleware('perm:users.manage');
         Route::delete('users/{user}', [UserController::class, 'destroy'])->middleware('perm:users.manage');
 
+        Route::get('branch/team', [\App\Http\Controllers\Api\BranchTeamController::class, 'show']);
         Route::get('settings/branch/pages', [PermissionController::class, 'branchPages'])->middleware('perm:permissions.branch_manage');
         Route::put('settings/branch/users/{user}/page', [PermissionController::class, 'updateBranchPage'])->middleware('perm:permissions.branch_manage');
         Route::get('permissions', [PermissionController::class, 'index'])->middleware('perm:permissions.manage');
@@ -137,6 +141,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('command/operations/{branch}/{module}/{date}', [\App\Http\Controllers\Api\OperationsReportController::class, 'show'])
             ->whereIn('module', ['generation', 'distribution'])->where('date', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->middleware('perm:attendance.view');
         Route::get('command/branches/{branch}/operations', [\App\Http\Controllers\Api\CommandController::class, 'branchOperations'])->whereNumber('branch');
+        Route::get('command/staff-performance', \App\Http\Controllers\Api\StaffPerformanceController::class);
         Route::get('command/center', [\App\Http\Controllers\Api\CommandController::class, 'center'])->middleware('perm:attendance.view');
         Route::get('employees/{user}/notes', [\App\Http\Controllers\Api\CommandController::class, 'notes']);
         Route::post('employees/{user}/notes', [\App\Http\Controllers\Api\CommandController::class, 'addNote'])->middleware('throttle:30,1');

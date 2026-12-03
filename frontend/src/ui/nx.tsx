@@ -71,9 +71,9 @@ export function NxTabs<T extends string>({ tabs, value, onChange, label }: { tab
   )
 }
 
-export function NxCard({ title, icon, action, children, className = '' }: { title?: ReactNode; icon?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+export function NxCard({ title, icon, action, children, className = '', id }: { title?: ReactNode; icon?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`nx-card ${className}`}>
+    <section id={id} className={`nx-card ${className}`}>
       {(title || action) && <header className="nx-card-head">
         {title && <h3>{icon && <span className="nx-card-ico">{icon}</span>}{title}</h3>}
         {action}

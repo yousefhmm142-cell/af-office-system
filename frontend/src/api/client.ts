@@ -83,3 +83,9 @@ export async function openFile(path: string) {
   else window.location.href = url
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
+
+/** A protected image as a temporary object URL (null when there is none). */
+export async function fetchBlobUrl(path: string): Promise<string | null> {
+  const res = await fetch(config.apiBase + path, { headers: { Authorization: `Bearer ${getToken() ?? ''}` } })
+  return res.ok ? URL.createObjectURL(await res.blob()) : null
+}

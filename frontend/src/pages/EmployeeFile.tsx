@@ -1,10 +1,11 @@
 import { clock12 } from '../lib/format'
 import { salaryLabel } from '../api/types'
 import { ChoiceField } from '../ui/ChoiceField'
+import { idError, JobDescription, onlyDigits, ProfilePhoto, TaskLogCard, WalletInline } from './EmployeeExtras'
 import { EmployeeBody, type EmpTab } from './EmployeeOverview'
 import { Crumbs } from '../ui/Crumbs'
-import { NxAvatar, NxCard, NxEmpty, NxTabs, type Hue } from '../ui/nx'
-import { Briefcase, Building2, CalendarDays, Clock3, FileText, Gauge, GraduationCap, History, IdCard, MapPin, Phone, Image as ImageIcon, LayoutGrid, Palmtree, Paperclip, Pencil, Trash2, Upload, UserRound, Wallet } from 'lucide-react'
+import { NxCard, NxEmpty, NxTabs, type Hue } from '../ui/nx'
+import { Briefcase, BriefcaseBusiness, Building2, CalendarDays, Clock3, FileText, ClipboardList, Gauge, GraduationCap, History, IdCard, MapPin, Phone, Image as ImageIcon, LayoutGrid, Palmtree, Paperclip, Pencil, Trash2, Upload, UserRound, Wallet } from 'lucide-react'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, ApiError, openFile } from '../api/client'
@@ -75,8 +76,10 @@ export function EmployeeFile() {
     { key: 'attendance', label: 'الحضور', icon: <CalendarDays size={16} /> },
     { key: 'pay', label: 'الراتب', icon: <Wallet size={16} /> },
     { key: 'profile', label: 'البيانات', icon: <UserRound size={16} /> },
+    { key: 'jobdesc', label: 'الوصف الوظيفي', icon: <BriefcaseBusiness size={16} /> },
+    { key: 'tasks', label: 'سجل المهام', icon: <ClipboardList size={16} />, count: f.tasks.total },
     { key: 'documents', label: 'المرفقات', icon: <Paperclip size={16} />, count: f.attachments.length },
-    ...(f.job.tracks_attendance ? [{ key: 'performance' as const, label: 'الأداء الميداني', icon: <Gauge size={16} /> }] : []),
+    ...(f.job.tracks_attendance ? [{ key: 'performance' as const, label: 'تقييم الأداء', icon: <Gauge size={16} /> }] : []),
   ]
   const editBtn = (what: 'personal' | 'wallet' | 'job', text: string) => <button type="button" className="nx-edit" onClick={() => setEdit(what)} aria-label={text}><Pencil size={15} /> تعديل</button>
 
@@ -151,7 +154,7 @@ export function EmployeeFile() {
       <section className="nx-hero">
         <div className="nx-hero-cover"><span>{mine ? 'ملفي' : 'ملف الموظف'}</span></div>
         <div className="nx-hero-main">
-          <div className="nx-hero-photo"><NxAvatar name={f.user.name} size={96} hue="rose" /></div>
+          <div className="nx-hero-photo"><ProfilePhoto file={f} size={96} hue="rose" onChange={f.can.edit_personal ? setData : undefined} /></div>
           <div className="nx-hero-id">
             <h1>{f.user.name}</h1>
             <p>{[f.job.job_title ?? f.user.role?.name, f.job.department?.name].filter(Boolean).join(' · ') || '—'}</p>
@@ -173,7 +176,7 @@ export function EmployeeFile() {
         <NxTabs label="أقسام الملف" tabs={tabs} value={tab} onChange={setTab} />
       </section>
       {f.status === 'terminated' && f.termination_reason && <div className="banner danger"><p>سبب الفصل: {f.termination_reason}</p></div>}
-      <EmployeeBody key={f.user.id} file={f} tab={tab} profile={profile} leave={leaveCard} personal={personalCard}
+      <EmployeeBody key={f.user.id} file={f} tab={tab} profile={profile} leave={leaveCard} personal={<>{f.can.edit_personal && <WalletInline key={JSON.stringify(f.personal)} file={f} onSaved={setData} />}{personalCard}</>} jobdesc={<JobDescription file={f} />} tasks={<TaskLogCard file={f} />}
         documents={<Attachments file={f} onChange={(attachments) => setData({ ...f, attachments })} />} />
 
       {(edit === 'personal' || edit === 'wallet') && <PersonalDialog file={f} part={edit} onClose={() => setEdit(null)} onSaved={(nf) => { setData(nf); setEdit(null) }} />}
@@ -236,15 +239,24 @@ function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uplo
   })
   const nul = (v: string) => (v.trim() === '' ? null : v.trim())
 
+  const [tried, setTried] = useState(false)
+  const idMsg = idError(form.national_id, onboarding)
+  const holderMsg = idError(form.account_holder_national_id)
+
   function save(e?: FormEvent) {
     e?.preventDefault()
     if (uploading) return
+    setTried(true)
+    if (part === 'personal' ? idMsg : holderMsg) return
     const body = part === 'personal'
       ? { name: form.name, national_id: nul(form.national_id), phone: nul(form.phone), address: nul(form.address), education_level: nul(form.education_level), specialty: nul(form.specialty), gender: nul(form.gender) }
       : { payment_method: form.payment_method, provider: nul(form.provider), account_number: nul(form.account_number), account_holder_name: nul(form.account_holder_name), account_holder_national_id: nul(form.account_holder_national_id), account_holder_phone: nul(form.account_holder_phone) }
     void run(`/employees/${file.user.id}/personal`, 'PATCH', body)
   }
 
+  const idField = (k: 'national_id' | 'account_holder_national_id', lbl: string, msg: string | null) => (
+    <Field label={lbl} error={(form[k] || tried ? msg : null) ?? fields[k]}>{(id) => <input id={id} className="input num" dir="ltr" inputMode="numeric" maxLength={9} placeholder="9 أرقام" value={form[k]} onChange={(e) => set(k, onlyDigits(e.target.value))} />}</Field>
+  )
   const input = (k: keyof typeof form, lbl: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <Field label={lbl} error={fields[k]}>{(id) => <input id={id} className="input" value={form[k]} onChange={(e) => set(k, e.target.value)} {...props} />}</Field>
   )
@@ -255,7 +267,7 @@ function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uplo
       {part === 'personal' ? (
         <>
           {input('name', 'الاسم الرباعي')}
-          <div className="af-row2">{input('national_id', 'رقم الهوية', digits)}{input('phone', 'رقم الجوال', { ...digits, inputMode: 'tel', placeholder: '05xxxxxxxx' })}</div>
+          <div className="af-row2">{idField('national_id', 'رقم الهوية (9 أرقام)', idMsg)}{input('phone', 'رقم الجوال', { ...digits, inputMode: 'tel', placeholder: '05xxxxxxxx' })}</div>
           {input('address', 'مكان السكن')}
           <div className="af-row2">
             <Field label="آخر مؤهل" error={fields.education_level}>{(id) => (
@@ -285,7 +297,7 @@ function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uplo
           {input('provider', form.payment_method === 'bank' ? 'اسم البنك' : 'اسم المحفظة', { placeholder: form.payment_method === 'bank' ? 'مثال: بنك فلسطين' : 'مثال: PalPay' })}
           {input('account_number', 'رقم الحساب', digits)}
           {input('account_holder_name', 'اسم صاحب الحساب')}
-          <div className="af-row2">{input('account_holder_national_id', 'هوية صاحب الحساب', digits)}{input('account_holder_phone', 'جوال صاحب الحساب', { ...digits, inputMode: 'tel' })}</div>
+          <div className="af-row2">{idField('account_holder_national_id', 'هوية صاحب الحساب (9 أرقام)', holderMsg)}{input('account_holder_phone', 'جوال صاحب الحساب', { ...digits, inputMode: 'tel' })}</div>
         </>
       )}
       <ErrorBanner text={error} />
@@ -315,7 +327,7 @@ function JobDialog({ file, onClose, onSaved }: { file: File_; onClose(): void; o
   const [form, setForm] = useState({
     job_title: j.job_title ?? '', department_id: String(j.department_id ?? ''), work_schedule_id: String(j.work_schedule_id ?? ''),
     salary_type: j.salary_type ?? 'monthly', salary_amount: j.salary_amount ? String(Number(j.salary_amount)) : '',
-    daily_hours: String(Number(j.daily_hours)), hire_date: j.hire_date ?? '', tracks_attendance: j.tracks_attendance, punch_anywhere: j.punch_anywhere,
+    daily_hours: String(Number(j.daily_hours)), hire_date: j.hire_date ?? '', tracks_attendance: j.tracks_attendance, punch_anywhere: j.punch_anywhere, job_description: j.job_description ?? '',
   })
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }))
   const { busy, fields, error, run } = useSave(onSaved)
@@ -326,7 +338,7 @@ function JobDialog({ file, onClose, onSaved }: { file: File_; onClose(): void; o
       job_title: form.job_title.trim() || null, department_id: form.department_id ? Number(form.department_id) : null,
       work_schedule_id: form.work_schedule_id ? Number(form.work_schedule_id) : null, salary_type: form.salary_type,
       salary_amount: form.salary_amount === '' ? null : Number(form.salary_amount), daily_hours: Number(form.daily_hours),
-      hire_date: form.hire_date || null, tracks_attendance: form.tracks_attendance, punch_anywhere: form.punch_anywhere,
+      hire_date: form.hire_date || null, tracks_attendance: form.tracks_attendance, punch_anywhere: form.punch_anywhere, job_description: form.job_description.trim() || null,
     })
   }
 
@@ -358,6 +370,7 @@ function JobDialog({ file, onClose, onSaved }: { file: File_; onClose(): void; o
               <option value="">الأساسي للفرع</option>{schedules.data?.schedules.map((s) => <option key={s.id} value={s.id}>{s.name} ({clock12(s.start_time)} – {clock12(s.end_time)})</option>)}
             </ChoiceField>)}</Field>
         </div>
+        <Field label="الوصف الوظيفي الخاص بالموظف (اختياري)" error={fields.job_description}>{(id) => <textarea id={id} className="input textarea" rows={3} maxLength={2000} value={form.job_description} onChange={(e) => set('job_description', e.target.value)} placeholder="مهام ومسؤوليات إضافية تخص هذا الموظف" />}</Field>
         <div className="af-switches">
           <Switch label="يسجّل الحضور" on={form.tracks_attendance} onChange={(v) => set('tracks_attendance', v)} />
           <Switch label="الـQR من أي مكان" on={form.punch_anywhere} onChange={(v) => set('punch_anywhere', v)} />

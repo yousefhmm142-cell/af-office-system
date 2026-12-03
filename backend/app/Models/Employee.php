@@ -15,12 +15,12 @@ class Employee extends Model
 
     public const JOB = [
         'department_id', 'job_title', 'work_schedule_id', 'tracks_attendance', 'punch_anywhere',
-        'salary_type', 'salary_amount', 'daily_hours', 'hire_date',
+        'salary_type', 'salary_amount', 'daily_hours', 'hire_date', 'job_description',
     ];
 
     public const STATUSES = ['active', 'trainee', 'suspended', 'terminated'];
 
-    protected $fillable = ['user_id', ...self::PERSONAL, ...self::JOB, 'status', 'termination_reason'];
+    protected $fillable = ['user_id', ...self::PERSONAL, ...self::JOB, 'status', 'termination_reason', 'avatar_path'];
 
     protected function casts(): array
     {

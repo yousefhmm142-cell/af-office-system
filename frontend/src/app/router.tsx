@@ -50,6 +50,7 @@ const Points = lazy(page(() => import('../pages/attendance/Points'), (m) => m.Po
 const Scan = lazy(page(() => import('../pages/attendance/Scan'), (m) => m.Scan))
 const BranchDetail = lazy(page(() => import('../pages/BranchDetail'), (m) => m.BranchDetail))
 const BranchSettings = lazy(page(() => import('../pages/BranchSettings'), (m) => m.BranchSettings))
+const BranchTeam = lazy(page(() => import('../pages/BranchTeam'), (m) => m.BranchTeam))
 const Branches = lazy(page(() => import('../pages/Branches'), (m) => m.Branches))
 const EmployeeFile = lazy(page(() => import('../pages/EmployeeFile'), (m) => m.EmployeeFile))
 const SheetsPage = lazy(page(() => import('../pages/payroll/SheetsPage'), (m) => m.SheetsPage))
@@ -93,6 +94,11 @@ function BranchSettingsGate() {
     : <Navigate to="/" replace />
 }
 
+function BranchTeamGate() {
+  const user = useUser()
+  return user.role?.key === 'branch_manager' && user.branch ? <BranchTeam /> : <Navigate to="/" replace />
+}
+
 export const router = createBrowserRouter([
   // A technician's private task link: opens without signing in.
   { path: 't/:token', element: <Suspense fallback={<Splash />}><LinkPage /></Suspense>, errorElement: <RouteError /> },
@@ -109,6 +115,7 @@ export const router = createBrowserRouter([
           { path: 'branches/:id', element: <Need permission="branches.view"><BranchDetail /></Need> },
           { path: 'users', element: <Need permission="users.view"><Users /></Need> },
           { path: 'settings', element: <BranchSettingsGate /> },
+          { path: 'team', element: <BranchTeamGate /> },
           { path: 'permissions', element: <Need permission="permissions.manage"><Permissions /></Need> },
           { path: 'audit', element: <Need permission="audit.view"><Audit /></Need> },
           { path: 'account', element: <Account /> },

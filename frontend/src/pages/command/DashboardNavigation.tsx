@@ -1,4 +1,4 @@
-import { AlarmClock, ArrowUp, BadgeCheck, CalendarCheck, Clock3, ListTodo, TrendingUp, Zap } from 'lucide-react'
+import { AlarmClock, ArrowUp, BadgeCheck, CalendarCheck, Clock3, ListTodo, TrendingUp, Trophy, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { HealthScore, type OperationsData } from './Operations'
 
@@ -31,6 +31,7 @@ const sections = [
   ['gm-generation', 'التوليد', Zap],
   ['gm-tasks', 'المهام', ListTodo],
   ['gm-exceptions', 'الاستثناءات', AlarmClock],
+  ['gm-staff', 'الأداء', Trophy],
   ['gm-attendance', 'الحضور', CalendarCheck],
   ['gm-decisions', 'القرارات', BadgeCheck],
   ['gm-trends', 'الاتجاهات', TrendingUp],

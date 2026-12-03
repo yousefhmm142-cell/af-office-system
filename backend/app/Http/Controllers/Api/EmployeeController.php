@@ -111,6 +111,7 @@ class EmployeeController extends Controller
             'salary_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999'],
             'daily_hours' => ['sometimes', 'numeric', 'min:1', 'max:16'],
             'hire_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'job_description' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
         if ($user->branch_id && ! empty($data['department_id']) && $data['department_id'] != $emp->department_id) {
             if (! DB::table('branch_department')->where('branch_id', $user->branch_id)->where('department_id', $data['department_id'])->exists()) {
@@ -192,6 +193,50 @@ class EmployeeController extends Controller
         Audit::log('employee.attachment_added', $user, null, ['type' => $att->type, 'name' => $att->original_name]);
 
         return response()->json(['attachment' => $this->attachment($att)], 201);
+    }
+
+    public function uploadAvatar(Request $request, User $user): JsonResponse
+    {
+        $actor = $request->user();
+        $this->authorizeProfileStep($actor, $user);
+        $this->authorizeEdit($actor, $user);
+        $data = $request->validate(['avatar' => ['required', 'file', 'max:4096', 'mimes:jpg,jpeg,png,webp']], [
+            'avatar.max' => 'الصورة كبيرة، الحد الأقصى ٤ ميغابايت.', 'avatar.mimes' => 'اختر صورة بصيغة JPG أو PNG أو WEBP.',
+        ]);
+        $emp = $this->fileOf($user);
+        $old = $emp->avatar_path;
+        $emp->forceFill(['avatar_path' => $data['avatar']->store("avatars/{$emp->id}", self::DISK)])->save();
+        if ($old) {
+            Storage::disk(self::DISK)->delete($old);
+        }
+        Audit::log('employee.avatar', $user, null, ['avatar' => 'updated']);
+
+        return response()->json($this->payload($actor, $user->fresh()));
+    }
+
+    public function avatar(Request $request, User $user): StreamedResponse
+    {
+        $this->authorizeProfileStep($request->user(), $user);
+        $this->authorizeView($request->user(), $user);
+        $path = $user->employee?->avatar_path;
+        abort_unless($path && Storage::disk(self::DISK)->exists($path), 404);
+
+        return Storage::disk(self::DISK)->response($path, null, ['Cache-Control' => 'private, max-age=300']);
+    }
+
+    public function deleteAvatar(Request $request, User $user): JsonResponse
+    {
+        $actor = $request->user();
+        $this->authorizeProfileStep($actor, $user);
+        $this->authorizeEdit($actor, $user);
+        $emp = $this->fileOf($user);
+        if ($emp->avatar_path) {
+            Storage::disk(self::DISK)->delete($emp->avatar_path);
+            $emp->forceFill(['avatar_path' => null])->save();
+            Audit::log('employee.avatar', $user, null, ['avatar' => 'removed']);
+        }
+
+        return response()->json($this->payload($actor, $user->fresh()));
     }
 
     public function downloadAttachment(Request $request, User $user, EmployeeAttachment $attachment): StreamedResponse
@@ -343,6 +388,9 @@ class EmployeeController extends Controller
                 'department' => $emp->department?->only('id', 'name'),
                 'schedule' => $emp->schedule ? ['id' => $emp->schedule->id, 'name' => $emp->schedule->name] : null,
             ],
+            'has_avatar' => $emp->avatar_path !== null,
+            'job_profile' => $this->jobProfile($user, $emp),
+            'tasks' => $this->taskLog($user),
             'status' => $emp->status,
             'termination_reason' => $emp->termination_reason,
             'attachments' => $emp->attachments->sortByDesc('id')->values()->map(fn ($a) => $this->attachment($a)),
@@ -356,6 +404,35 @@ class EmployeeController extends Controller
                 'set_status' => $manage && $actor->id !== $user->id,
             ],
         ];
+    }
+
+    /** Role defaults from config plus the person's own description, and what the role is allowed to do. */
+    private function jobProfile(User $user, Employee $emp): array
+    {
+        $base = config('job_profiles.'.($user->role?->key ?? 'employee')) ?? config('job_profiles.employee');
+        $labels = config('access.permissions');
+        $scopes = ['own' => 'ما يخصه', 'branch' => 'فرعه', 'all' => 'كل الفروع'];
+        $perms = collect(Access::effective($user))->map(fn ($scope, $key) => isset($labels[$key]) ? [
+            'label' => $labels[$key][0], 'group' => $labels[$key][1], 'scope' => $scopes[$scope] ?? null,
+        ] : null)->filter()->values();
+
+        return $base + ['role' => $user->role?->name, 'title' => $emp->job_title, 'custom' => $emp->job_description,
+            'permissions' => $perms->groupBy('group')->map(fn ($g, $name) => ['group' => $name, 'items' => $g->map(fn ($i) => ['label' => $i['label'], 'scope' => $i['scope']])->values()])->values()];
+    }
+
+    /** Everything the person did on field tasks: counts and the latest items, newest first. */
+    private function taskLog(User $user): array
+    {
+        $q = \App\Models\Task::query()->whereHas('assignees', fn ($a) => $a->where('users.id', $user->id));
+        $counts = (clone $q)->selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
+        $recent = (clone $q)->with('type:id,name', 'zone:id,name')->orderByDesc('id')->limit(15)->get()->map(fn ($t) => [
+            'id' => $t->id, 'number' => $t->number, 'type' => $t->type?->name, 'zone' => $t->zone?->name, 'status' => $t->status,
+            'priority' => $t->priority, 'at' => ($t->completed_at ?? $t->started_at ?? $t->created_at)?->toIso8601String(),
+            'minutes' => $t->completed_at && $t->started_at ? (int) $t->started_at->diffInMinutes($t->completed_at) : null,
+        ]);
+
+        return ['total' => (int) $counts->sum(), 'done' => (int) ($counts['done'] ?? 0), 'open' => (int) $counts->only(['new', 'sent', 'seen', 'in_progress'])->sum(),
+            'cancelled' => (int) ($counts['cancelled'] ?? 0), 'recent' => $recent];
     }
 
     private function attachment(EmployeeAttachment $a): array

@@ -31,10 +31,10 @@ const weekday = (iso: string) => new Intl.DateTimeFormat('ar-EG', { weekday: 'lo
 const hrs = (m: number) => m ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : '—'
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
 
-export type EmpTab = 'overview' | 'attendance' | 'pay' | 'profile' | 'documents' | 'performance'
+export type EmpTab = 'overview' | 'attendance' | 'pay' | 'profile' | 'documents' | 'performance' | 'jobdesc' | 'tasks'
 
 /** Everything in the employee file that depends on the chosen month. */
-export function EmployeeBody({ file, tab, profile, documents, leave, personal }: { file: EmployeeFile; tab: EmpTab; profile: ReactNode; documents: ReactNode; leave: ReactNode; personal: ReactNode }) {
+export function EmployeeBody({ file, tab, profile, documents, leave, personal, jobdesc, tasks }: { file: EmployeeFile; tab: EmpTab; profile: ReactNode; documents: ReactNode; leave: ReactNode; personal: ReactNode; jobdesc: ReactNode; tasks: ReactNode }) {
   const [month, setMonth] = useState(() => todayISO().slice(0, 7))
   const [date, setDate] = useState('')
   const { data, error, loading, reload } = useLoad<Overview>(`/employees/${file.user.id}/overview?month=${month}`)
@@ -42,6 +42,8 @@ export function EmployeeBody({ file, tab, profile, documents, leave, personal }:
 
   if (tab === 'profile') return <>{profile}</>
   if (tab === 'documents') return <>{documents}</>
+  if (tab === 'jobdesc') return <>{jobdesc}</>
+  if (tab === 'tasks') return <>{tasks}</>
 
   const days = data?.calendar ?? []
   const count = (s: State) => days.filter((d) => d.state === s).length

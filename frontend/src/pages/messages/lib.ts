@@ -3,14 +3,14 @@ import { api } from '../../api/client'
 
 export type Kind = 'message' | 'leave_request' | 'permission_request' | 'fault' | 'collection' | 'circular'
 export interface Summary {
-  id: number; subject: string; kind: Kind; preview: string; sender: { id: number; name: string } | null
+  id: number; subject: string; kind: Kind; preview: string; sender: { id: number; name: string; role?: string | null; label?: string } | null
   to: string; recipients_count: number; has_attachments: boolean; read: boolean; created_at: string
 }
 export interface Full {
   has_account_handoff?: boolean
   id: number; thread_id: number; kind: Kind; subject: string; body: string
   meta: { from?: string; to?: string; date?: string; from_time?: string; to_time?: string } | null
-  sender: { id: number; name: string } | null; groups_label: string | null
+  sender: { id: number; name: string; role?: string | null; label?: string } | null; groups_label: string | null
   recipients: Array<{ id: number; name: string; read: boolean }>; recipients_count: number
   attachments: Array<{ id: number; name: string; mime: string; size: number }>
   forwarded: Full | null; created_at: string

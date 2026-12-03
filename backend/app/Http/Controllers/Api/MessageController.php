@@ -40,7 +40,7 @@ class MessageController extends Controller
         $folder = $data['folder'] ?? 'inbox';
         $search = trim($data['search'] ?? '');
 
-        $q = Message::query()->with('sender:id,name', 'attachments:id,message_id')->withCount('recipients');
+        $q = Message::query()->with('sender:id,name,role_id', 'sender.role:id,name,key', 'attachments:id,message_id')->withCount('recipients');
         if ($folder === 'sent') {
             $q->where('sender_id', $me->id);
         } else {
@@ -67,7 +67,7 @@ class MessageController extends Controller
             'messages' => $page->getCollection()->map(fn (Message $m) => [
                 'id' => $m->id, 'subject' => $m->subject, 'kind' => $m->kind,
                 'preview' => mb_substr(preg_replace('/\s+/u', ' ', $m->body), 0, 120),
-                'sender' => $m->sender?->only('id', 'name'),
+                'sender' => $this->who($m->sender),
                 'to' => $m->groups_label ?: ($firstTo[$m->id] ?? collect())->take(3)->map(fn ($r) => $r->user?->name)->filter()->implode('، '),
                 'recipients_count' => $m->recipients_count,
                 'has_attachments' => $m->attachments->isNotEmpty(),
@@ -319,13 +319,24 @@ class MessageController extends Controller
         return MessageRecipient::where('user_id', $userId)->whereNull('read_at')->whereNull('archived_at')->count();
     }
 
+    /** The sender with the job role in brackets, e.g. «اسم (مدير الفرع)». */
+    private function who(?User $u): ?array
+    {
+        if (! $u) {
+            return null;
+        }
+        $role = ['management' => 'المدير العام', 'branch_manager' => 'مدير الفرع'][$u->role?->key] ?? $u->role?->name;
+
+        return ['id' => $u->id, 'name' => $u->name, 'role' => $role, 'label' => $role ? "{$u->name} ({$role})" : $u->name];
+    }
+
     private function present(Message $m, int $depth = 0): array
     {
-        $m->loadMissing('sender:id,name', 'attachments', 'recipients.user:id,name');
+        $m->loadMissing('sender:id,name,role_id', 'sender.role:id,name,key', 'attachments', 'recipients.user:id,name');
 
         return [
             'id' => $m->id, 'thread_id' => $m->thread_id ?? $m->id, 'kind' => $m->kind, 'subject' => $m->subject, 'body' => $m->body,
-            'has_account_handoff' => $m->account_handoff !== null, 'meta' => $m->meta, 'sender' => $m->sender?->only('id', 'name'),
+            'has_account_handoff' => $m->account_handoff !== null, 'meta' => $m->meta, 'sender' => $this->who($m->sender),
             'groups_label' => $m->groups_label,
             'recipients' => $m->recipients->take(50)->map(fn ($r) => ['id' => $r->user_id, 'name' => $r->user?->name, 'read' => $r->read_at !== null])->values(),
             'recipients_count' => $m->recipients->count(),

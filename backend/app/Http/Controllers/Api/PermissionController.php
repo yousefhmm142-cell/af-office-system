@@ -22,7 +22,7 @@ class PermissionController extends Controller
 {
     private const RANK = ['own' => 1, 'branch' => 2, 'all' => 3];
 
-    private const BRANCH_PAGES = [
+    public const BRANCH_PAGES = [
         'attendance.view' => 'الحضور والانصراف',
         'tasks.view' => 'المهام الميدانية',
         'generation.view' => 'التوليد',

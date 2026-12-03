@@ -15,6 +15,7 @@ import { HrFollow, TwoWeeks } from './Extras'
 import { ReportDialog } from './ReportDialog'
 import { askAssistant } from '../../app/Assistant'
 import { DayDialog } from './DayDialog'
+import { StaffPerformance } from './StaffPerformance'
 import { PersonDrawer } from './PersonDrawer'
 
 export type State = 'present' | 'late' | 'left' | 'absent' | 'leave' | 'off' | 'not_yet'
@@ -226,6 +227,7 @@ export function CommandCenter() {
       {gm ? <>
         <div id="gm-tasks"><TasksBrief data={gm.tasks} /></div>
         <div id="gm-exceptions"><Exceptions data={gm.exceptions} onPerson={setPerson} /></div>
+        <StaffPerformance />
       </> : <>
       {center.data && <BranchMap data={center.data} selected={branch} onPick={(id) => { setBranch(id); window.setTimeout(() => boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }} />}
       </>}
