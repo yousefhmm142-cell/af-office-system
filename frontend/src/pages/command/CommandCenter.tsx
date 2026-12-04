@@ -15,6 +15,7 @@ import { HrFollow, TwoWeeks } from './Extras'
 import { ReportDialog } from './ReportDialog'
 import { askAssistant } from '../../app/Assistant'
 import { DayDialog } from './DayDialog'
+import { AttendanceTable } from './AttendanceTable'
 import { StaffPerformance } from './StaffPerformance'
 import { PersonDrawer } from './PersonDrawer'
 
@@ -243,9 +244,11 @@ export function CommandCenter() {
           </div>
         </header>
         <ErrorBanner text={board.error} />
-        {period === 'today' && <div className="cc-legend" aria-hidden="true"><span><i data-k="shift" /> وقت الدوام</span><span><i data-k="work" /> وقت العمل</span><span><i data-k="late" /> تأخير</span><span><i data-k="now" /> الآن</span></div>}
+        {period === 'today' && !gm && <div className="cc-legend" aria-hidden="true"><span><i data-k="shift" /> وقت الدوام</span><span><i data-k="work" /> وقت العمل</span><span><i data-k="late" /> تأخير</span><span><i data-k="now" /> الآن</span></div>}
         {board.loading && !data ? <div className="cc-skel">{Array.from({ length: 6 }, (_, i) => <i key={i} />)}</div>
           : sorted.length === 0 ? <div className="cc-empty"><Sparkles size={26} /><b>لا أحد هنا</b><span>جرّب فلترًا آخر.</span></div>
+          : gm ? <AttendanceTable groups={groups} grouped={grouped && !narrowed} branchName={branchName} period={period} totals={totals}
+              canManage={canManage} onOpen={setPerson} onEdit={setEditing} />
           : groups.map((g) => (
             <div key={g.id} className="cc-group">
               {grouped && (() => {

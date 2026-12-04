@@ -227,16 +227,19 @@ export function TasksBrief({ data }: { data: OperationsData['tasks'] }) {
 }
 
 export function Exceptions({ data, onPerson }: { data: OperationsData['exceptions']; onPerson(id: number): void }) {
-  const groups = [['late_repeat', 'تأخر متكرر'], ['early', 'خروج مبكر'], ['incomplete', 'سجلات غير مكتملة'], ['absent_streak', 'غياب متتالٍ']] as const
-  return <NxCard title="استثناءات الحضور" icon={<AlarmClock size={18} />}>
-    <p>في مهمة خارجية الآن · {data.in_field}</p>
-    {groups.map(([key, title]) => <section className="nx-gm-exception" key={key}>
-      <h4>{title} <span className="nx-chip">{data[key].total}</span></h4>
-      {data[key].people.map(person => <button className="nx-gm-person" type="button" key={person.user_id} onClick={() => onPerson(person.user_id)}>
-        <NxAvatar name={person.name} size={28} /> <span>{person.name}</span>{person.times !== undefined && <span className="nx-chip">{person.times}</span>}
-      </button>)}
-      {data[key].total > data[key].people.length && <small>و {data[key].total - data[key].people.length} آخرون</small>}
-    </section>)}
+  const groups = [['late_repeat', 'تأخر متكرر', 'amber'], ['early', 'خروج مبكر', 'violet'], ['incomplete', 'سجلات غير مكتملة', 'sky'], ['absent_streak', 'غياب متتالٍ', 'rose']] as const
+  return <NxCard title="استثناءات الحضور" icon={<AlarmClock size={18} />} action={<span className="nx-chip" data-hue="sky">في مهمة خارجية الآن · <b className="num">{data.in_field}</b></span>}>
+    <div className="nx-exc-grid">
+      {groups.map(([key, title, hue]) => <section className="nx-exc" data-hue={hue} data-empty={data[key].total === 0 || undefined} key={key}>
+        <header><span>{title}</span><b className="num">{data[key].total}</b></header>
+        {data[key].total === 0 ? <small>لا أحد</small> : <div className="nx-exc-people">
+          {data[key].people.slice(0, 4).map(person => <button type="button" key={person.user_id} onClick={() => onPerson(person.user_id)} title={person.name}>
+            <NxAvatar name={person.name} size={24} /><span>{person.name}</span>{person.times !== undefined && <small className="num">{person.times}</small>}
+          </button>)}
+          {data[key].total > Math.min(4, data[key].people.length) && <small>و{data[key].total - Math.min(4, data[key].people.length)} آخرون</small>}
+        </div>}
+      </section>)}
+    </div>
   </NxCard>
 }
 
