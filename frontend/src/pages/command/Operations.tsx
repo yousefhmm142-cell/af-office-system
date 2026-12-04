@@ -1,13 +1,14 @@
-import { Activity, AlarmClock, ArrowDown, ArrowUp, BadgeCheck, ChevronDown, ClipboardList, ChevronLeft, Fuel, Gauge as GaugeIcon, Wrench, Zap } from 'lucide-react'
+import { Activity, AlarmClock, ArrowDown, ArrowUp, BadgeCheck, ClipboardList, ChevronLeft, Fuel, Gauge as GaugeIcon, Wrench, Zap } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, ApiError } from '../../api/client'
 import { Dialog } from '../../ui/Dialog'
-import { Gauge } from '../../ui/fx/Gauge'
+import { ErrorBanner } from '../../ui/Field'
 import { NxAvatar, NxCard, NxDonut, NxEmpty, NxStat, type Hue } from '../../ui/nx'
 import { useLoad } from '../../lib/useLoad'
 import { clock12 } from '../../lib/format'
 import type { CenterData } from './Center'
+import { ChartLegend, OpsChart, chartNumber, type ChartPoint, type ChartUnits } from './OpsChart'
 
 type Status = 'none' | 'draft' | 'submitted' | 'approved' | 'returned'
 type BranchPulse = {
@@ -17,6 +18,16 @@ type BranchPulse = {
   load: { peak_pct: number | null; worst_generator: string | null; over_safe: boolean }
   distribution: { enabled: boolean; report: Status; zones_total: number; zones_supplied: number | null; supply_hours_avg: number | null }
   anomalies: Array<{ kind: string; text: string }>
+  /** Last 14 days, oldest first. Optional until the server sends it. */
+  series?: ChartPoint[]
+  units?: ChartUnits
+}
+/** GET /command/branches/{id}/operations?days=N */
+type BranchOperations = {
+  branch: { id: number; name: string }
+  units: ChartUnits
+  days: Array<ChartPoint & { fuel_liters: number | null; peak_load_pct: number | null }>
+  totals: { generation: number | null; distribution: number | null; avg_peak_load_pct: number | null; reported_days: number }
 }
 type Counts = { open: number; in_progress: number; done_today: number; overdue: number; segments: Record<'done' | 'active' | 'waiting' | 'late', number> }
 type PersonGroup = { total: number; people: Array<{ user_id: number; name: string; times?: number }> }
@@ -65,7 +76,7 @@ export function HealthScore({ health }: { health: OperationsData['health'] }) {
 }
 
 export function GenerationPulse({ data }: { data: OperationsData }) {
-  const [open, setOpen] = useState(false)
+  const [opened, setOpened] = useState<BranchPulse | null>(null)
   const branches = data.generation
   const counts = branches.reduce((total, branch) => ({
     running: total.running + (branch.generators.running ?? 0),
@@ -76,7 +87,8 @@ export function GenerationPulse({ data }: { data: OperationsData }) {
     load: total.load + Number(branch.load.over_safe),
     reports: total.reports + Number(branch.report === 'submitted' || branch.report === 'approved'),
   }), { running: 0, reported: 0, generators: 0, due: 0, fuel: 0, load: 0, reports: 0 })
-  return <NxCard title="نبض التوليد والتوزيع" icon={<Zap size={18} />}>
+  const drawn = branches.some(branch => branch.series?.length)
+  return <NxCard title="نبض التوليد والتوزيع" icon={<Zap size={18} />} action={drawn && <span className="nx-gm-pulse-note">آخر 14 يوماً <ChartLegend units={{ generation: '', distribution: '' }} /></span>}>
     {branches.length === 0 ? <NxEmpty icon={<Zap size={22} />} title="لا توجد فروع مفعّلة للتوليد" /> : <>
       <div className="nx-stats nx-gm-generation-stats">
         <NxStat icon={<Zap size={17} />} label="مولدات تعمل" value={counts.reported ? counts.running : '—'} unit={`من ${counts.generators}`} hue="mint" />
@@ -85,45 +97,102 @@ export function GenerationPulse({ data }: { data: OperationsData }) {
         <NxStat icon={<GaugeIcon size={17} />} label="حمل مرتفع" value={counts.load} hue="amber" />
         <NxStat icon={<ClipboardList size={17} />} label="تقارير اليوم" value={counts.reports} unit={`من ${branches.length}`} hue="sky" />
       </div>
-      {/* The branch cards are long: they open on request, so the page stays short. */}
-      <button type="button" className="nx-gm-more" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? 'إخفاء تفاصيل الفروع' : `تفاصيل الفروع (${branches.length})`}<ChevronDown size={16} aria-hidden="true" />
-      </button>
-      {open && <div className="nx-gm-branches">
-        {branches.map(branch => <BranchOperations key={branch.branch_id} branch={branch} thresholds={data.thresholds} />)}
-      </div>}
+      <div className="nx-gm-branches">
+        {branches.map(branch => <BranchCard key={branch.branch_id} branch={branch} thresholds={data.thresholds} onOpen={() => setOpened(branch)} />)}
+      </div>
     </>}
+    {opened && <BranchOperationsDialog branch={opened} thresholds={data.thresholds} onClose={() => setOpened(null)} />}
   </NxCard>
 }
 
-function BranchOperations({ branch, thresholds }: { branch: BranchPulse; thresholds: OperationsData['thresholds'] }) {
-  const { generators, fuel, load, distribution } = branch
+const lastValue = (series: ChartPoint[] | undefined, key: 'generation' | 'distribution') => series?.findLast(point => point[key] !== null)?.[key] ?? null
+const loadHue = (pct: number | null, safe: number): Hue => pct === null ? 'slate' : pct >= safe ? 'rose' : pct >= safe * .85 ? 'amber' : 'mint'
+
+/** One branch, short: today's figures over a soft drawing of the last two weeks. The whole card opens the details. */
+function BranchCard({ branch, thresholds, onOpen }: { branch: BranchPulse; thresholds: OperationsData['thresholds']; onOpen(): void }) {
+  const { fuel, load, distribution } = branch
   const warning = fuel.critical || load.over_safe || branch.anomalies.length > 0
+  const series = branch.series?.length ? branch.series : null
+  const units = branch.units ?? { generation: '', distribution: '' }
+  const generation = lastValue(series ?? undefined, 'generation')
+  const supplied = lastValue(series ?? undefined, 'distribution')
+  return <button type="button" className="nx-card nx-gm-spark-card" data-warning={warning || undefined} onClick={onOpen}
+    aria-label={`تفاصيل التوليد والتوزيع · ${branch.branch}`} aria-haspopup="dialog">
+    <span className="nx-gm-spark-head">
+      <b>{branch.branch}</b>
+      <span className="nx-gm-peak" data-hue={loadHue(load.peak_pct, thresholds.safe_load)} title={load.worst_generator ?? undefined}>
+        <GaugeIcon size={13} aria-hidden="true" /> ذروة الحمل <b className="num">{load.peak_pct === null ? '—' : `${load.peak_pct}%`}</b>
+      </span>
+    </span>
+    {series ? <>
+      <span className="nx-gm-spark-figs">
+        <span data-series="generation"><small><i />التوليد</small><span><b className="num">{chartNumber(generation)}</b> <small>{units.generation}</small></span></span>
+        {distribution.enabled && <span data-series="distribution"><small><i />التوزيع</small><span><b className="num">{chartNumber(supplied)}</b> <small>{units.distribution}</small></span></span>}
+      </span>
+      <OpsChart compact points={distribution.enabled ? series : series.map(point => ({ ...point, distribution: null }))} units={units} />
+    </> : <span className="nx-gm-spark-none">{generatorsText(branch)}</span>}
+    <span className="nx-gm-chips">
+      {branch.report === 'none' && (!distribution.enabled || distribution.report === 'none')
+        ? <span className="nx-chip">لا تقرير اليوم</span> : <>
+          <ReportStatus name="التوليد" status={branch.report} />
+          {distribution.enabled && <ReportStatus name="التوزيع" status={distribution.report} />}
+        </>}
+      {fuel.critical && <span className="nx-chip" data-hue="rose">وقود حرج</span>}
+      {branch.anomalies.length > 0 && <span className="nx-chip" data-hue="rose" title={branch.anomalies.map(item => item.text).join('، ')}>
+        <AlarmClock size={12} aria-hidden="true" /> {branch.anomalies.length} {branch.anomalies.length === 1 ? 'تنبيه' : 'تنبيهات'}</span>}
+    </span>
+  </button>
+}
+
+const generatorsText = ({ generators }: BranchPulse) =>
+  `المولدات: ${generators.running ?? '—'} عاملة · ${generators.stopped ?? '—'} متوقفة · ${generators.maintenance_due} للصيانة`
+
+const RANGES = [7, 30, 90] as const
+
+/** A branch's generation and distribution over a chosen period, with the totals and today's state. */
+function BranchOperationsDialog({ branch, thresholds, onClose }: { branch: BranchPulse; thresholds: OperationsData['thresholds']; onClose(): void }) {
+  const [days, setDays] = useState<(typeof RANGES)[number]>(30)
+  const { data, loading, error } = useLoad<BranchOperations>(`/command/branches/${branch.branch_id}/operations?days=${days}`)
+  const { fuel, load, distribution } = branch
+  const units = data?.units ?? branch.units ?? { generation: '', distribution: '' }
   const fuelHue = fuel.critical ? 'rose' : fuel.days_left !== null && fuel.days_left < thresholds.fuel_watch ? 'amber' : 'mint'
-  return <article className="nx-card nx-gm-branch" data-warning={warning || undefined}>
-    <h4><BranchLink id={branch.branch_id} name={branch.branch} /></h4>
-    <div className="nx-gm-chips">
-      <ReportStatus name="التوليد" status={branch.report} />
-      {distribution.enabled && <ReportStatus name="التوزيع" status={distribution.report} />}
-    </div>
-    <div className="nx-gm-chips" aria-label="المولدات">
-      <span className="nx-chip nx-chip-dot" data-hue="mint">عاملة {generators.running ?? '—'}</span>
-      <span className="nx-chip nx-chip-dot" data-hue="slate">متوقفة {generators.stopped ?? '—'}</span>
-      <span className="nx-chip nx-chip-dot" data-hue="amber">تحتاج إلى صيانة {generators.maintenance_due}</span>
-    </div>
-    <div className="nx-gm-branch-metrics">
-      <div>
-        <b>الوقود</b>
-        <p>{fuel.days_left === null ? 'مدة الكفاية غير متاحة' : `يكفي ${fuel.days_left} يوم`}</p>
-        {fuel.days_left !== null && <meter className="nx-gm-fuel" data-hue={fuelHue} min={0} max={thresholds.fuel_watch} value={Math.min(fuel.days_left, thresholds.fuel_watch)} aria-label="أيام كفاية الوقود" />}
-        {fuel.litres !== null && <small>{fuel.litres} لتر{fuel.as_of && ` · ${friendlyDate(fuel.as_of)}`}</small>}
-        {distribution.zones_supplied !== null && <p>غُذّيت {distribution.zones_supplied} من {distribution.zones_total} مناطق{distribution.supply_hours_avg !== null && ` · ${distribution.supply_hours_avg} ساعة بالمتوسط`}</p>}
+  const shown = data && data.days.length > 0
+  return <Dialog title={branch.branch} subtitle={`التوليد والتوزيع · آخر ${days} يوماً`} icon={<Zap size={18} />} open onClose={onClose} className="nx nx-gm-ops-dialog">
+    <div className="nx-gm-ops-bar">
+      <div className="cc-seg sm" role="radiogroup" aria-label="الفترة">
+        {RANGES.map(range => <button key={range} type="button" role="radio" aria-checked={days === range} onClick={() => setDays(range)}>{range} يوماً</button>)}
       </div>
-      <Gauge value={load.peak_pct} label="ذروة الحمل" detail={load.worst_generator ?? undefined}
-        size="sm" warn={thresholds.safe_load} danger={thresholds.safe_load} displayValue={load.peak_pct === null ? '—' : `${load.peak_pct}%`} />
+      <ChartLegend units={units} />
     </div>
-    {branch.anomalies.map(item => <p className="nx-gm-anomaly" key={item.kind} data-hue="rose"><AlarmClock size={15} /> {item.text}</p>)}
-  </article>
+    <div className="nx-gm-ops-totals">
+      <div data-series="generation"><small>مجموع التوليد</small><b className="num">{chartNumber(data?.totals.generation)}</b><small>{units.generation}</small></div>
+      {distribution.enabled && <div data-series="distribution"><small>مجموع التوزيع</small><b className="num">{chartNumber(data?.totals.distribution)}</b><small>{units.distribution}</small></div>}
+      <div><small>متوسط ذروة الحمل</small><b className="num">{data?.totals.avg_peak_load_pct == null ? '—' : `${chartNumber(data.totals.avg_peak_load_pct)}%`}</b></div>
+      <div><small>أيام فيها تقرير</small><b className="num">{data ? data.totals.reported_days : '—'}</b><small>من {days}</small></div>
+    </div>
+    {error ? <ErrorBanner text={error} />
+      : !data ? <div className="nx-gm-chart-skel" aria-label="جارٍ تحميل الرسم" role="status" />
+      : shown ? <div className="nx-gm-bigchart" data-loading={loading || undefined}>
+        <OpsChart points={distribution.enabled ? data.days : data.days.map(day => ({ ...day, distribution: null }))} units={units} />
+        <small className="nx-gm-chart-hint">مرّر المؤشر على الرسم، أو استعمل الأسهم، لرؤية قيم كل يوم.</small>
+      </div>
+      : <NxEmpty icon={<Zap size={22} />} title="لا توجد تقارير في هذه الفترة" />}
+    <div className="nx-gm-ops-now">
+      <h3>الآن</h3>
+      <div className="nx-gm-chips">
+        <ReportStatus name="التوليد" status={branch.report} />
+        {distribution.enabled && <ReportStatus name="التوزيع" status={distribution.report} />}
+        <span className="nx-chip nx-chip-dot" data-hue="mint">عاملة {branch.generators.running ?? '—'}</span>
+        <span className="nx-chip nx-chip-dot" data-hue="slate">متوقفة {branch.generators.stopped ?? '—'}</span>
+        <span className="nx-chip nx-chip-dot" data-hue="amber">تحتاج إلى صيانة {branch.generators.maintenance_due}</span>
+        <span className="nx-chip" data-hue={loadHue(load.peak_pct, thresholds.safe_load)}>ذروة الحمل <span className="num" dir="ltr">{load.peak_pct === null ? '—' : `${load.peak_pct}%`}</span>{load.worst_generator && ` · ${load.worst_generator}`}</span>
+        <span className="nx-chip" data-hue={fuelHue}>{fuel.days_left === null ? 'كفاية الوقود غير متاحة' : `الوقود يكفي ${fuel.days_left} يوم`}{fuel.litres !== null && ` · ${fuel.litres} لتر`}</span>
+      </div>
+      {distribution.zones_supplied !== null && <p>غُذّيت {distribution.zones_supplied} من {distribution.zones_total} مناطق{distribution.supply_hours_avg !== null && ` · ${distribution.supply_hours_avg} ساعة بالمتوسط`}</p>}
+      {branch.anomalies.map(item => <p className="nx-gm-anomaly" key={item.kind} data-hue="rose"><AlarmClock size={15} /> {item.text}</p>)}
+    </div>
+    <Link className="nx-chip nx-gm-ops-link" data-hue="sky" to={`/branches/${branch.branch_id}`}>صفحة الفرع <ChevronLeft size={14} aria-hidden="true" /></Link>
+  </Dialog>
 }
 
 function BranchLink({ id, name }: { id: number; name: string }) {
