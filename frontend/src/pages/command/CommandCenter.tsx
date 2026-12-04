@@ -1,5 +1,5 @@
-import { DashboardClock, DashboardNavigation } from './DashboardNavigation'
-import { Exceptions, GenerationPulse, OperationsDecisions, TasksBrief, Trends, type OperationsData } from './Operations'
+import { DashboardClock } from './DashboardNavigation'
+import { OperationsDecisions, Trends, type OperationsData } from './Operations'
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronDown, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { clock12 } from '../../lib/format'
@@ -15,8 +15,8 @@ import { HrFollow, TwoWeeks } from './Extras'
 import { ReportDialog } from './ReportDialog'
 import { askAssistant } from '../../app/Assistant'
 import { DayDialog } from './DayDialog'
+import { ExecutiveBoard } from './ExecutiveBoard'
 import { AttendanceTable } from './AttendanceTable'
-import { StaffPerformance } from './StaffPerformance'
 import { PersonDrawer } from './PersonDrawer'
 
 export type State = 'present' | 'late' | 'left' | 'absent' | 'leave' | 'off' | 'not_yet'
@@ -166,9 +166,10 @@ export function CommandCenter() {
   const ready = !!(board.data || board.error) && !!(dash.data || dash.error) && !!(center.data || center.error)
   if (!ready) return <CommandSkeleton />
 
-  return (
-    <div className="nx cc cc-in" ref={rootRef} data-tv={tv || undefined}>
-      {/* ——— greeting, live clock, filters ——— */}
+  const decisionCount = gm && center.data ? center.data.decisions.leaves.filter((l) => l.status === 'escalated').length + gm.pending_reports.length
+    + center.data.decisions.batches.length + center.data.decisions.attendance.length : 0
+  const reloadAll = () => { void center.reload(); void board.reload() }
+  const headerNode = (
       <header className="cc-top" id={isExecutive ? "gm-overview" : undefined} data-gm={isExecutive || undefined}>
         <div className="cc-hello">
           <span className="cc-eyebrow"><i className="cc-live" /> لوحة القيادة · {formatWeekday(now)} {formatLongDate(now)}</span>
@@ -182,8 +183,8 @@ export function CommandCenter() {
           <span>{board.loading && data ? 'جارٍ التحديث…' : `حُدّث قبل ${ago < 60 ? `${ago} ث` : `${Math.round(ago / 60)} د`}`}</span>
         </div>}
       </header>
-      {!isExecutive && tools}
-
+  )
+  const filtersNode = (
       <div className="cc-filters">
         <div className="cc-seg" role="radiogroup" aria-label="الفترة">
           {([['today', 'اليوم'], ['week', 'هذا الأسبوع'], ['month', 'هذا الشهر']] as const).map(([k, l]) => (
@@ -208,28 +209,8 @@ export function CommandCenter() {
         )}
         {(branch || dept || shift || q || pulse !== 'all') && <button type="button" className="cc-clear" onClick={() => { setBranch(''); setDept(''); setShift(''); setQ(''); setPulse('all') }}><X size={14} /> مسح الفلاتر</button>}
       </div>
-
-      {gm && !tv && <DashboardNavigation />}
-
-
-      {/* ——— ① the pulse ——— */}
-      <section className="cc-pulse" aria-label="نبض الشركة">
-        {cards.map((c) => (
-          <button key={c.key} type="button" className="cc-card" data-hue={c.hue} aria-pressed={pulse === c.key && c.key !== 'all'}
-            onClick={() => setPulse(pulse === c.key ? 'all' : c.key)} disabled={period === 'today' && c.key === 'pending' && followsTasks}>
-            <span className="cc-card-top"><span className="cc-card-ico">{c.icon}</span><span className="cc-card-l">{c.label}</span></span>
-            <b className="cc-card-n num">{board.loading && !data ? '—' : c.value}{c.unit && <small>{c.unit}</small>}</b>
-            <span className="cc-card-s">{c.sub}</span>
-            {c.ring !== undefined && <span className="cc-card-bar"><i style={{ width: `${Math.round(c.ring * 100)}%` }} /></span>}
-          </button>
-        ))}
-      </section>
-
-      {gm && <div id="gm-generation"><GenerationPulse data={gm} /></div>}
-      <div className="cc-grid" data-gm={gm ? true : undefined}>
-      <div className="cc-main">
-      {!gm && center.data && <BranchMap data={center.data} selected={branch} onPick={(id) => { setBranch(id); window.setTimeout(() => boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }} />}
-      {/* ——— ② everyone's day ——— */}
+  )
+  const boardNode = (
       <section className="cc-board" id={gm ? "gm-attendance" : undefined} ref={boardRef}>
         <header className="cc-board-head">
           <div>
@@ -265,37 +246,79 @@ export function CommandCenter() {
             </div>
           ))}
       </section>
-      {gm && <>
-        <div id="gm-tasks"><TasksBrief data={gm.tasks} /></div>
-        <div id="gm-exceptions"><Exceptions data={gm.exceptions} onPerson={setPerson} /></div>
-        <StaffPerformance />
-      </>}
+  )
+  const dialogsNode = <>
+      {report && <ReportDialog onClose={() => setReport(false)} lines={reportLines()} />}
+      {editing && <DayDialog row={editing} date={data!.date} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void board.reload() }} />}
+      {person !== null && <PersonDrawer id={person} today={data?.rows.find((r) => r.user.id === person) ?? null} canEditDay={(r) => canManage(r)} onEditDay={(r) => setEditing(r)} onClose={() => setPerson(null)} />}
+  </>
+
+  if (gm) return (
+    <div className="nx cc cc-in cc-exec" ref={rootRef} data-tv={tv || undefined}>
+      {headerNode}
+      <ExecutiveBoard gm={gm} rows={data?.rows ?? []} branches={data?.branches ?? []} decisions={decisionCount} onPerson={setPerson}
+        attendance={<>
+          {filtersNode}
+          {period === 'today' && <div className="ex-chips" role="radiogroup" aria-label="تصفية الحضور">
+            {cards.filter((c) => c.key !== 'pending').map((c) => <button key={c.key} type="button" role="radio" aria-checked={pulse === c.key} data-hue={c.hue} onClick={() => setPulse(c.key)}>
+              {c.label}<b className="num">{c.value}</b></button>)}
+          </div>}
+          {boardNode}
+        </>}
+        side={center.data && <>
+          <OperationsDecisions leaves={center.data.decisions.leaves.filter(leave => leave.status === 'escalated')} reports={gm.pending_reports} onPerson={setPerson} reload={reloadAll} />
+          {(center.data.decisions.batches.length > 0 || center.data.decisions.attendance.length > 0) &&
+            <Decisions data={{ ...center.data, decisions: { ...center.data.decisions, leaves: [] } }} reload={reloadAll} />}
+        </>}
+        trends={center.data && <>
+          <Trends data={gm.trends} />
+          <WeekBrief data={center.data} />
+          <TwoWeeks data={center.data} onPerson={setPerson} />
+        </>} />
+      {dialogsNode}
+    </div>
+  )
+
+  return (
+    <div className="nx cc cc-in" ref={rootRef} data-tv={tv || undefined}>
+      {headerNode}
+      {!isExecutive && tools}
+
+      {filtersNode}      
+
+
+      {/* ——— ① the pulse ——— */}
+      <section className="cc-pulse" aria-label="نبض الشركة">
+        {cards.map((c) => (
+          <button key={c.key} type="button" className="cc-card" data-hue={c.hue} aria-pressed={pulse === c.key && c.key !== 'all'}
+            onClick={() => setPulse(pulse === c.key ? 'all' : c.key)} disabled={period === 'today' && c.key === 'pending' && followsTasks}>
+            <span className="cc-card-top"><span className="cc-card-ico">{c.icon}</span><span className="cc-card-l">{c.label}</span></span>
+            <b className="cc-card-n num">{board.loading && !data ? '—' : c.value}{c.unit && <small>{c.unit}</small>}</b>
+            <span className="cc-card-s">{c.sub}</span>
+            {c.ring !== undefined && <span className="cc-card-bar"><i style={{ width: `${Math.round(c.ring * 100)}%` }} /></span>}
+          </button>
+        ))}
+      </section>
+
+      <div className="cc-grid">
+      <div className="cc-main">
+      {center.data && <BranchMap data={center.data} selected={branch} onPick={(id) => { setBranch(id); window.setTimeout(() => boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }} />}
+      {/* ——— ② everyone's day ——— */}
+      {boardNode}
       </div>
       <aside className="cc-side" aria-label="مركز القرارات">
         {center.data ? <>
-          {gm ? <>
-            <div id="gm-decisions"><OperationsDecisions leaves={center.data.decisions.leaves.filter(leave => leave.status === 'escalated')} reports={gm.pending_reports}
-              onPerson={setPerson} reload={() => { void center.reload(); void board.reload() }} /></div>
-            {(center.data.decisions.batches.length > 0 || center.data.decisions.attendance.length > 0) &&
-              <Decisions data={{ ...center.data, decisions: { ...center.data.decisions, leaves: [] } }}
-                reload={() => { void center.reload(); void board.reload() }} />}
-            <div id="gm-trends"><Trends data={gm.trends} /></div>
-            <WeekBrief data={center.data} />
-          </> : <>
           <Decisions data={center.data} reload={() => { void center.reload(); void board.reload() }} />
           <Alerts data={center.data} onPerson={setPerson} />
           <HrFollow data={center.data} onPerson={setPerson} />
           <WeekBrief data={center.data} />
           <FieldNow data={center.data} onPerson={setPerson} />
-          </>}
           <TwoWeeks data={center.data} onPerson={setPerson} />
         </> : center.loading ? <div className="cc-skel">{Array.from({ length: 3 }, (_, i) => <i key={i} style={{ height: 160 }} />)}</div> : null}
       </aside>
       </div>
 
-      {report && <ReportDialog onClose={() => setReport(false)} lines={reportLines()} />}
-      {editing && <DayDialog row={editing} date={data!.date} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void board.reload() }} />}
-      {person !== null && <PersonDrawer id={person} today={data?.rows.find((r) => r.user.id === person) ?? null} canEditDay={(r) => canManage(r)} onEditDay={(r) => setEditing(r)} onClose={() => setPerson(null)} />}
+      {dialogsNode}
       {!can(me, 'users.view') && null}
     </div>
   )

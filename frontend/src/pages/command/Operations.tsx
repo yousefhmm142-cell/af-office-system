@@ -11,7 +11,7 @@ import type { CenterData } from './Center'
 import { ChartLegend, OpsChart, chartNumber, type ChartPoint, type ChartUnits } from './OpsChart'
 
 type Status = 'none' | 'draft' | 'submitted' | 'approved' | 'returned'
-type BranchPulse = {
+export type BranchPulse = {
   branch_id: number; branch: string; report: Status
   generators: { total: number; running: number | null; stopped: number | null; maintenance_due: number }
   fuel: { litres: number | null; daily_use: number | null; days_left: number | null; critical: boolean; as_of: string | null }
@@ -150,7 +150,7 @@ const generatorsText = ({ generators }: BranchPulse) =>
 const RANGES = [7, 30, 90] as const
 
 /** A branch's generation and distribution over a chosen period, with the totals and today's state. */
-function BranchOperationsDialog({ branch, thresholds, onClose }: { branch: BranchPulse; thresholds: OperationsData['thresholds']; onClose(): void }) {
+export function BranchOperationsDialog({ branch, thresholds, onClose }: { branch: BranchPulse; thresholds: OperationsData['thresholds']; onClose(): void }) {
   const [days, setDays] = useState<(typeof RANGES)[number]>(30)
   const { data, loading, error } = useLoad<BranchOperations>(`/command/branches/${branch.branch_id}/operations?days=${days}`)
   const { fuel, load, distribution } = branch
