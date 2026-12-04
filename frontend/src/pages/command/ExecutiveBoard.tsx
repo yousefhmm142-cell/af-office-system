@@ -1,9 +1,9 @@
-import { AlarmClock, ArrowDownUp, BadgeCheck, CalendarCheck, ChevronLeft, CircleCheckBig, ClipboardList, Fuel, Gauge, LineChart, ListTodo, Sparkles, Trophy, UserX, Users, Zap } from 'lucide-react'
+import { AlarmClock, ArrowDownUp, BadgeCheck, CalendarCheck, ChevronLeft, CircleCheckBig, ClipboardList, Fuel, Gauge, LayoutGrid, LineChart, ListTodo, Rows3, Sparkles, Trophy, UserX, Zap } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import type { Hue } from '../../ui/nx'
 import type { Row } from './CommandCenter'
-import { BranchOperationsDialog, Exceptions, TasksBrief, type BranchPulse, type OperationsData } from './Operations'
+import { BranchCard, BranchOperationsDialog, Exceptions, TasksBrief, type BranchPulse, type OperationsData } from './Operations'
 import { OpsChart, chartNumber, type ChartPoint } from './OpsChart'
 import { StaffPerformance } from './StaffPerformance'
 
@@ -40,14 +40,16 @@ function companySeries(list: BranchPulse[]): ChartPoint[] {
  * The general manager's board, in the order a manager thinks:
  * what needs me now → the four numbers of the day → how each branch is doing → my decisions → the details, one tab at a time.
  */
-export function ExecutiveBoard({ gm, rows, branches, decisions, attendance, side, trends, onPerson }: {
+export function ExecutiveBoard({ gm, rows, branches, decisions, pulse, attendance, side, trends, onPerson }: {
   gm: OperationsData; rows: Row[]; branches: Array<{ id: number; name: string }>; decisions: number
-  attendance: ReactNode; side: ReactNode; trends: ReactNode; onPerson(id: number): void
+  pulse: ReactNode; attendance: ReactNode; side: ReactNode; trends: ReactNode; onPerson(id: number): void
 }) {
   const [params, setParams] = useSearchParams()
   const tab = (['attendance', 'tasks', 'team', 'exceptions', 'trends'] as const).find((t) => t === params.get('view')) ?? 'attendance'
   const setTab = (t: Tab) => setParams((p) => { const n = new URLSearchParams(p); if (t === 'attendance') n.delete('view'); else n.set('view', t); return n }, { replace: true })
   const [opened, setOpened] = useState<BranchPulse | null>(null)
+  const [branchView, setBranchView] = useState<'cards' | 'table'>(() => { try { return localStorage.getItem('ex-branch-view') === 'table' ? 'table' : 'cards' } catch { return 'cards' } })
+  const pickView = (v: 'cards' | 'table') => { setBranchView(v); try { localStorage.setItem('ex-branch-view', v) } catch { /* private mode */ } }
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'state', desc: true })
 
   const go = (id: string, t?: Tab) => {
@@ -56,11 +58,7 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, attendance, side
   }
 
   // ——— the day in numbers ———
-  const expected = rows.filter((r) => r.state !== 'off' && r.state !== 'leave').length
-  const present = rows.filter(isIn).length
-  const late = rows.filter((r) => (r.day?.late_minutes ?? 0) > 0).length
   const missing = rows.filter((r) => r.state === 'absent' || r.state === 'not_yet').length
-  const attendancePct = pct(present, expected)
   const series = useMemo(() => companySeries(gm.generation), [gm.generation])
   const units = gm.generation.find((b) => b.units)?.units ?? { generation: '', distribution: '' }
   const genNow = last(series, 'generation'), distNow = last(series, 'distribution')
@@ -115,6 +113,8 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, attendance, side
 
   return (
     <div className="ex">
+      {/* the company pulse cards: each one filters the attendance below */}
+      <div className="ex-pulse" onClickCapture={() => go('ex-work', 'attendance')}>{pulse}</div>
       {/* ① what needs me now */}
       <section className={`ex-attn${attention.length ? '' : ' ex-attn-calm'}`} aria-label="يحتاج انتباهك">
         {attention.length === 0 ? <p><CircleCheckBig size={20} /> كل شيء على ما يرام الآن، لا شيء ينتظرك.</p> : <>
@@ -131,15 +131,6 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, attendance, side
 
       {/* ② the four numbers of the day */}
       <section className="ex-kpis" aria-label="أرقام اليوم">
-        <button type="button" className="ex-kpi" onClick={() => go('ex-work', 'attendance')}>
-          <span className="ex-kpi-h"><span className="ex-kpi-ico" data-hue="mint"><Users size={18} /></span>الحضور اليوم</span>
-          <span className="ex-kpi-main">
-            <span className="ex-ring" style={{ '--p': `${attendancePct ?? 0}` } as React.CSSProperties}><b className="num">{attendancePct ?? '—'}{attendancePct !== null && <small>%</small>}</b></span>
-            <span className="ex-kpi-fig"><b className="num">{present}<small> / {expected}</small></b><small>حضروا من المتوقَّعين</small></span>
-          </span>
-          <span className="ex-kpi-foot"><span data-hue="amber"><i />متأخرون <b className="num">{late}</b></span><span data-hue="rose"><i />لم يحضروا <b className="num">{missing}</b></span></span>
-        </button>
-
         <div className="ex-kpi ex-kpi-wide">
           <span className="ex-kpi-h"><span className="ex-kpi-ico" data-hue="amber"><Zap size={18} /></span>التوليد والتوزيع<small className="ex-kpi-note">آخر 14 يوماً · كل الفروع</small></span>
           <span className="ex-kpi-pair">
@@ -171,9 +162,17 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, attendance, side
         <section className="ex-panel" id="ex-branches" aria-labelledby="ex-branches-t">
           <header className="ex-panel-h">
             <div><h2 id="ex-branches-t">الفروع</h2><small>اضغط على أي فرع لرؤية تشغيله بالتفصيل · الفروع التي تحتاج متابعة أولاً</small></div>
-            <span className="ex-legend" aria-hidden="true"><span data-series="generation"><i />توليد</span><span data-series="distribution"><i />توزيع</span></span>
+            <span className="ex-panel-tools">
+              <span className="ex-legend" aria-hidden="true"><span data-series="generation"><i />توليد</span><span data-series="distribution"><i />توزيع</span></span>
+              <span className="cc-seg ex-view" role="group" aria-label="طريقة العرض">
+                <button type="button" aria-pressed={branchView === 'cards'} onClick={() => pickView('cards')}><LayoutGrid size={14} />بطاقات</button>
+                <button type="button" aria-pressed={branchView === 'table'} onClick={() => pickView('table')}><Rows3 size={14} />جدول</button>
+              </span>
+            </span>
           </header>
-          <div className="nx-tbl-wrap"><table className="nx-tbl ex-branches">
+          {branchView === 'cards' ? <div className="nx-gm-branches ex-cards">
+            {table.map(({ pulse: p }) => p && <BranchCard key={p.branch_id} branch={p} thresholds={gm.thresholds} onOpen={() => setOpened(p)} />)}
+          </div> : <div className="nx-tbl-wrap"><table className="nx-tbl ex-branches">
             <thead><tr>
               {th('state', 'الفرع')}{th('attendance', 'الحضور')}{th('generation', 'التوليد · 14 يوماً')}{th('load', 'ذروة الحمل')}
               <th scope="col">الوقود</th>{th('tasks', 'المهام')}<th scope="col">تقارير اليوم</th><th scope="col" aria-label="فتح" />
@@ -194,7 +193,7 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, attendance, side
                 <td className="nx-tbl-act"><ChevronLeft size={16} className="ex-go" /></td>
               </tr>
             })}</tbody>
-          </table></div>
+          </table></div>}
         </section>
         <aside className="ex-side" id="ex-decisions" aria-label="ينتظر قرارك">{side}</aside>
       </div>

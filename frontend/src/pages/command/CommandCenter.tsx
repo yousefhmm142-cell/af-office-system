@@ -253,16 +253,27 @@ export function CommandCenter() {
       {person !== null && <PersonDrawer id={person} today={data?.rows.find((r) => r.user.id === person) ?? null} canEditDay={(r) => canManage(r)} onEditDay={(r) => setEditing(r)} onClose={() => setPerson(null)} />}
   </>
 
+  const pulseNode = (
+      <section className="cc-pulse" aria-label="نبض الشركة">
+        {cards.map((c) => (
+          <button key={c.key} type="button" className="cc-card" data-hue={c.hue} aria-pressed={pulse === c.key && c.key !== 'all'}
+            onClick={() => setPulse(pulse === c.key ? 'all' : c.key)} disabled={period === 'today' && c.key === 'pending' && followsTasks}>
+            <span className="cc-card-top"><span className="cc-card-ico">{c.icon}</span><span className="cc-card-l">{c.label}</span></span>
+            <b className="cc-card-n num">{board.loading && !data ? '—' : c.value}{c.unit && <small>{c.unit}</small>}</b>
+            <span className="cc-card-s">{c.sub}</span>
+            {c.ring !== undefined && <span className="cc-card-bar"><i style={{ width: `${Math.round(c.ring * 100)}%` }} /></span>}
+          </button>
+        ))}
+      </section>
+  )
+
   if (gm) return (
     <div className="nx cc cc-in cc-exec" ref={rootRef} data-tv={tv || undefined}>
       {headerNode}
       <ExecutiveBoard gm={gm} rows={data?.rows ?? []} branches={data?.branches ?? []} decisions={decisionCount} onPerson={setPerson}
+        pulse={pulseNode}
         attendance={<>
           {filtersNode}
-          {period === 'today' && <div className="ex-chips" role="radiogroup" aria-label="تصفية الحضور">
-            {cards.filter((c) => c.key !== 'pending').map((c) => <button key={c.key} type="button" role="radio" aria-checked={pulse === c.key} data-hue={c.hue} onClick={() => setPulse(c.key)}>
-              {c.label}<b className="num">{c.value}</b></button>)}
-          </div>}
           {boardNode}
         </>}
         side={center.data && <>
@@ -288,17 +299,7 @@ export function CommandCenter() {
 
 
       {/* ——— ① the pulse ——— */}
-      <section className="cc-pulse" aria-label="نبض الشركة">
-        {cards.map((c) => (
-          <button key={c.key} type="button" className="cc-card" data-hue={c.hue} aria-pressed={pulse === c.key && c.key !== 'all'}
-            onClick={() => setPulse(pulse === c.key ? 'all' : c.key)} disabled={period === 'today' && c.key === 'pending' && followsTasks}>
-            <span className="cc-card-top"><span className="cc-card-ico">{c.icon}</span><span className="cc-card-l">{c.label}</span></span>
-            <b className="cc-card-n num">{board.loading && !data ? '—' : c.value}{c.unit && <small>{c.unit}</small>}</b>
-            <span className="cc-card-s">{c.sub}</span>
-            {c.ring !== undefined && <span className="cc-card-bar"><i style={{ width: `${Math.round(c.ring * 100)}%` }} /></span>}
-          </button>
-        ))}
-      </section>
+      {pulseNode}
 
       <div className="cc-grid">
       <div className="cc-main">

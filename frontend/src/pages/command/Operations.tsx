@@ -109,7 +109,7 @@ const lastValue = (series: ChartPoint[] | undefined, key: 'generation' | 'distri
 const loadHue = (pct: number | null, safe: number): Hue => pct === null ? 'slate' : pct >= safe ? 'rose' : pct >= safe * .85 ? 'amber' : 'mint'
 
 /** One branch, short: today's figures over a soft drawing of the last two weeks. The whole card opens the details. */
-function BranchCard({ branch, thresholds, onOpen }: { branch: BranchPulse; thresholds: OperationsData['thresholds']; onOpen(): void }) {
+export function BranchCard({ branch, thresholds, onOpen }: { branch: BranchPulse; thresholds: OperationsData['thresholds']; onOpen(): void }) {
   const { fuel, load, distribution } = branch
   const warning = fuel.critical || load.over_safe || branch.anomalies.length > 0
   const series = branch.series?.length ? branch.series : null

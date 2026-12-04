@@ -2308,3 +2308,11 @@ button.ex-kpi:focus-visible { outline: 2px solid var(--nx-rose-fill); outline-of
   .ex-branches th:nth-child(7), .ex-branches td:nth-child(7) { display: none; }
   .ex-kpis > .ex-kpi:last-child { grid-column: 1 / -1; }
 }
+/* البطاقات العلوية وبطاقات الفروع داخل اللوحة التنفيذية */
+.ex-pulse > .cc-pulse { margin: 0; }
+.ex-kpis { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); }
+.ex-panel-tools { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.ex-view button { display: inline-flex; align-items: center; gap: 5px; }
+.ex-cards { padding-block: 6px 10px; }
+@media (max-width: 1180px) { .ex-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ex-kpi-wide { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .ex-panel-h { flex-wrap: wrap; } .ex-legend { display: none; } }
