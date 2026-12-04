@@ -155,17 +155,24 @@ export function CommandCenter() {
   const canManage = (r: Row) => !!data?.branches.find((b) => b.id === r.user.branch_id)?.can_manage && r.user.id !== me.id
 
   // The page waits for all its data and then appears at once, instead of jumping in pieces.
+  const tools = <div className="cc-tools">
+    <button type="button" className="cc-tool cc-tool-ai" onClick={() => askAssistant('لخّص لي وضع الشركة اليوم في فقرة قصيرة: الحضور والتأخير والغياب، وما ينتظر قراري، وأي فرع يحتاج انتباهاً، وأهم ما يجب أن أفعله الآن.')}><Sparkles size={17} /> لخّص لي اليوم</button>
+    <button type="button" className="cc-tool" onClick={() => setReport(true)}><FileText size={17} /> تقرير اليوم</button>
+    <button type="button" className="cc-tool" onClick={toggleTv} aria-pressed={tv}>{tv ? <Minimize2 size={17} /> : <MonitorPlay size={17} />} {tv ? 'إنهاء شاشة المكتب' : 'شاشة المكتب'}</button>
+  </div>
+
   const ready = !!(board.data || board.error) && !!(dash.data || dash.error) && !!(center.data || center.error)
   if (!ready) return <CommandSkeleton />
 
   return (
     <div className="nx cc cc-in" ref={rootRef} data-tv={tv || undefined}>
       {/* ——— greeting, live clock, filters ——— */}
-      <header className="cc-top" id={isExecutive ? "gm-overview" : undefined}>
+      <header className="cc-top" id={isExecutive ? "gm-overview" : undefined} data-gm={isExecutive || undefined}>
         <div className="cc-hello">
           <span className="cc-eyebrow"><i className="cc-live" /> لوحة القيادة · {formatWeekday(now)} {formatLongDate(now)}</span>
           <h1>{greeting(now)}، {firstName(me.name)}</h1>
           <p>{counts.in && period === 'today' ? `حضر ${counts.in} من ${expected} حتى الآن${counts.late ? `، وتأخر ${counts.late}` : ''}.` : 'نظرة واحدة على الشركة كلها.'}</p>
+          {isExecutive && tools}
         </div>
         {isExecutive ? <DashboardClock now={now} updating={board.loading && !!data} health={gm?.health} /> :
         <div className="cc-clock" aria-label="الساعة الآن">
@@ -173,11 +180,7 @@ export function CommandCenter() {
           <span>{board.loading && data ? 'جارٍ التحديث…' : `حُدّث قبل ${ago < 60 ? `${ago} ث` : `${Math.round(ago / 60)} د`}`}</span>
         </div>}
       </header>
-      <div className="cc-tools">
-        <button type="button" className="cc-tool cc-tool-ai" onClick={() => askAssistant('لخّص لي وضع الشركة اليوم في فقرة قصيرة: الحضور والتأخير والغياب، وما ينتظر قراري، وأي فرع يحتاج انتباهاً، وأهم ما يجب أن أفعله الآن.')}><Sparkles size={17} /> لخّص لي اليوم</button>
-        <button type="button" className="cc-tool" onClick={() => setReport(true)}><FileText size={17} /> تقرير اليوم</button>
-        <button type="button" className="cc-tool" onClick={toggleTv} aria-pressed={tv}>{tv ? <Minimize2 size={17} /> : <MonitorPlay size={17} />} {tv ? 'إنهاء شاشة المكتب' : 'شاشة المكتب'}</button>
-      </div>
+      {!isExecutive && tools}
 
       <div className="cc-filters">
         <div className="cc-seg" role="radiogroup" aria-label="الفترة">
@@ -223,12 +226,7 @@ export function CommandCenter() {
       {gm && <div id="gm-generation"><GenerationPulse data={gm} /></div>}
       <div className="cc-grid" data-gm={gm ? true : undefined}>
       <div className="cc-main">
-      {gm ? <>
-        <div id="gm-tasks"><TasksBrief data={gm.tasks} /></div>
-        <div id="gm-exceptions"><Exceptions data={gm.exceptions} onPerson={setPerson} /></div>
-      </> : <>
-      {center.data && <BranchMap data={center.data} selected={branch} onPick={(id) => { setBranch(id); window.setTimeout(() => boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }} />}
-      </>}
+      {!gm && center.data && <BranchMap data={center.data} selected={branch} onPick={(id) => { setBranch(id); window.setTimeout(() => boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }} />}
       {/* ——— ② everyone's day ——— */}
       <section className="cc-board" id={gm ? "gm-attendance" : undefined} ref={boardRef}>
         <header className="cc-board-head">
@@ -263,6 +261,10 @@ export function CommandCenter() {
             </div>
           ))}
       </section>
+      {gm && <>
+        <div id="gm-tasks"><TasksBrief data={gm.tasks} /></div>
+        <div id="gm-exceptions"><Exceptions data={gm.exceptions} onPerson={setPerson} /></div>
+      </>}
       </div>
       <aside className="cc-side" aria-label="مركز القرارات">
         {center.data ? <>
