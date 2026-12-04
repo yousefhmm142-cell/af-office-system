@@ -1,4 +1,4 @@
-import { AlarmClock, ArrowDownUp, BadgeCheck, CalendarCheck, ChevronLeft, CircleCheckBig, ClipboardList, Fuel, Gauge, LayoutGrid, LineChart, ListTodo, Rows3, Sparkles, Trophy, UserX, Zap } from 'lucide-react'
+import { AlarmClock, ArrowDownUp, BadgeCheck, CalendarCheck, ChevronLeft, CircleCheckBig, ClipboardList, Fuel, Gauge, LayoutGrid, LineChart, ListTodo, Rows3, Sparkles, Trophy, UserX, Users, Zap } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import type { Hue } from '../../ui/nx'
@@ -40,15 +40,19 @@ function companySeries(list: BranchPulse[]): ChartPoint[] {
  * The general manager's board, in the order a manager thinks:
  * what needs me now → the four numbers of the day → how each branch is doing → my decisions → the details, one tab at a time.
  */
-export function ExecutiveBoard({ gm, rows, branches, decisions, pulse, attendance, side, trends, onPerson }: {
+export function ExecutiveBoard({ gm, rows, branches, decisions, attendance, side, trends, onPerson }: {
   gm: OperationsData; rows: Row[]; branches: Array<{ id: number; name: string }>; decisions: number
-  pulse: ReactNode; attendance: ReactNode; side: ReactNode; trends: ReactNode; onPerson(id: number): void
+  attendance: ReactNode; side: ReactNode; trends: ReactNode; onPerson(id: number): void
 }) {
   const [params, setParams] = useSearchParams()
   const tab = (['attendance', 'tasks', 'team', 'exceptions', 'trends'] as const).find((t) => t === params.get('view')) ?? 'attendance'
   const setTab = (t: Tab) => setParams((p) => { const n = new URLSearchParams(p); if (t === 'attendance') n.delete('view'); else n.set('view', t); return n }, { replace: true })
   const [opened, setOpened] = useState<BranchPulse | null>(null)
-  const [branchView, setBranchView] = useState<'cards' | 'table'>(() => { try { return localStorage.getItem('ex-branch-view') === 'table' ? 'table' : 'cards' } catch { return 'cards' } })
+  // A table reads nine branches at a glance on a wide screen; cards suit a phone. The manager's own choice wins.
+  const [branchView, setBranchView] = useState<'cards' | 'table'>(() => {
+    try { const saved = localStorage.getItem('ex-branch-view'); if (saved === 'cards' || saved === 'table') return saved } catch { /* private mode */ }
+    return window.matchMedia('(min-width: 900px)').matches ? 'table' : 'cards'
+  })
   const pickView = (v: 'cards' | 'table') => { setBranchView(v); try { localStorage.setItem('ex-branch-view', v) } catch { /* private mode */ } }
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'state', desc: true })
 
@@ -58,7 +62,12 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, pulse, attendanc
   }
 
   // ——— the day in numbers ———
+  const expected = rows.filter((r) => r.state !== 'off' && r.state !== 'leave').length
+  const present = rows.filter(isIn).length
+  const late = rows.filter((r) => (r.day?.late_minutes ?? 0) > 0).length
   const missing = rows.filter((r) => r.state === 'absent' || r.state === 'not_yet').length
+  const attendancePct = pct(present, expected)
+  const attHue: Hue = attendancePct === null ? 'slate' : attendancePct >= 80 ? 'mint' : attendancePct >= 50 ? 'amber' : 'rose'
   const series = useMemo(() => companySeries(gm.generation), [gm.generation])
   const units = gm.generation.find((b) => b.units)?.units ?? { generation: '', distribution: '' }
   const genNow = last(series, 'generation'), distNow = last(series, 'distribution')
@@ -76,7 +85,7 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, pulse, attendanc
     { key: 'load', n: gm.generation.filter((b) => b.load.over_safe).length, label: 'حمل فوق الآمن', hint: 'مولدات تحت ضغط', hue: 'amber', icon: <Gauge size={18} />, go: () => go('ex-branches') },
     { key: 'overdue', n: tasks.overdue, label: 'مهام متأخرة', hint: 'تجاوزت وقتها المتوقع', hue: 'amber', icon: <ListTodo size={18} />, go: () => go('ex-work', 'tasks') },
     { key: 'absent', n: gm.exceptions.absent_streak.total, label: 'غياب متتالٍ', hint: 'يومان فأكثر', hue: 'rose', icon: <UserX size={18} />, go: () => go('ex-work', 'exceptions') },
-    { key: 'reports', n: noReport.length, label: 'تقارير التوليد لم تصل', hint: noReport.slice(0, 3).map((b) => b.branch).join('، ') + (noReport.length > 3 ? '…' : ''), hue: 'sky', icon: <ClipboardList size={18} />, go: () => go('ex-branches') },
+    { key: 'reports', n: noReport.length, label: 'تقارير التوليد لم تصل', hint: noReport.slice(0, 3).map((b) => b.branch).join('، ') + (noReport.length > 3 ? '…' : ''), hue: 'amber', icon: <ClipboardList size={18} />, go: () => go('ex-branches') },
   ] satisfies Attention[]).filter((a) => a.n > 0)
 
   // ——— one line per branch ———
@@ -104,8 +113,8 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, pulse, attendanc
     <button type="button" className="nx-tbl-sort" data-on={sort.key === key || undefined} onClick={() => sortBy(key)}>{label}<ArrowDownUp size={12} aria-hidden="true" /></button></th>
 
   const tabs: Array<[Tab, string, ReactNode, number?]> = [
-    ['attendance', 'الحضور', <CalendarCheck size={16} />, missing || undefined],
-    ['tasks', 'المهام الميدانية', <ListTodo size={16} />, tasks.overdue || undefined],
+    ['attendance', 'الحضور', <CalendarCheck size={16} />],
+    ['tasks', 'المهام الميدانية', <ListTodo size={16} />],
     ['team', 'أداء الفريق', <Trophy size={16} />],
     ['exceptions', 'الاستثناءات', <AlarmClock size={16} />, (gm.exceptions.absent_streak.total + gm.exceptions.late_repeat.total) || undefined],
     ['trends', 'الاتجاهات', <LineChart size={16} />],
@@ -113,8 +122,6 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, pulse, attendanc
 
   return (
     <div className="ex">
-      {/* the company pulse cards: each one filters the attendance below */}
-      <div className="ex-pulse" onClickCapture={() => go('ex-work', 'attendance')}>{pulse}</div>
       {/* ① what needs me now */}
       <section className={`ex-attn${attention.length ? '' : ' ex-attn-calm'}`} aria-label="يحتاج انتباهك">
         {attention.length === 0 ? <p><CircleCheckBig size={20} /> كل شيء على ما يرام الآن، لا شيء ينتظرك.</p> : <>
@@ -131,8 +138,17 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, pulse, attendanc
 
       {/* ② the four numbers of the day */}
       <section className="ex-kpis" aria-label="أرقام اليوم">
+        <button type="button" className="ex-kpi" onClick={() => go('ex-work', 'attendance')}>
+          <span className="ex-kpi-h"><span className="ex-kpi-ico"><Users size={17} /></span>الحضور اليوم<ChevronLeft size={15} className="ex-go" aria-hidden="true" /></span>
+          <span className="ex-kpi-main">
+            <span className="ex-ring" data-hue={attHue} style={{ '--p': `${attendancePct ?? 0}` } as React.CSSProperties}><b className="num">{attendancePct ?? '—'}{attendancePct !== null && <small>%</small>}</b></span>
+            <span className="ex-kpi-fig"><b className="num">{present}<small> / {expected}</small></b><small>حضروا من المتوقَّعين</small></span>
+          </span>
+          <span className="ex-kpi-foot"><span data-hue="amber"><i />متأخرون <b className="num">{late}</b></span><span data-hue="rose"><i />لم يحضروا <b className="num">{missing}</b></span></span>
+        </button>
+
         <div className="ex-kpi ex-kpi-wide">
-          <span className="ex-kpi-h"><span className="ex-kpi-ico" data-hue="amber"><Zap size={18} /></span>التوليد والتوزيع<small className="ex-kpi-note">آخر 14 يوماً · كل الفروع</small></span>
+          <span className="ex-kpi-h"><span className="ex-kpi-ico"><Zap size={17} /></span>التوليد والتوزيع<small className="ex-kpi-note">آخر 14 يوماً · كل الفروع</small></span>
           <span className="ex-kpi-pair">
             <span data-series="generation"><small><i />التوليد{lastDay && ` · ${lastDay.slice(8)}/${lastDay.slice(5, 7)}`}</small><b className="num">{chartNumber(genNow)}</b><small>{units.generation}</small></span>
             <span data-series="distribution"><small><i />التوزيع</small><b className="num">{chartNumber(distNow)}</b><small>{units.distribution}</small></span>
@@ -141,16 +157,17 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, pulse, attendanc
         </div>
 
         <button type="button" className="ex-kpi" onClick={() => go('ex-work', 'tasks')}>
-          <span className="ex-kpi-h"><span className="ex-kpi-ico" data-hue="sky"><ListTodo size={18} /></span>المهام الميدانية</span>
+          <span className="ex-kpi-h"><span className="ex-kpi-ico"><ListTodo size={17} /></span>المهام الميدانية<ChevronLeft size={15} className="ex-go" aria-hidden="true" /></span>
           <span className="ex-kpi-big"><b className="num">{tasks.open}</b><small>مفتوحة الآن</small></span>
           <span className="ex-stack" aria-hidden="true">
             {(['done', 'active', 'waiting', 'late'] as const).map((k) => <i key={k} data-k={k} style={{ width: `${(seg[k] / segAll) * 100}%` }} />)}
           </span>
+          <span className="ex-stack-key" aria-hidden="true"><span data-k="done">منجزة</span><span data-k="active">جارية</span><span data-k="waiting">بانتظار</span><span data-k="late">متأخرة</span></span>
           <span className="ex-kpi-foot"><span data-hue="mint"><i />أُنجزت اليوم <b className="num">{tasks.done_today}</b></span><span data-hue="rose"><i />متأخرة <b className="num">{tasks.overdue}</b></span></span>
         </button>
 
         <button type="button" className="ex-kpi" onClick={() => go('ex-branches')}>
-          <span className="ex-kpi-h"><span className="ex-kpi-ico" data-hue="violet"><Gauge size={18} /></span>المولدات</span>
+          <span className="ex-kpi-h"><span className="ex-kpi-ico"><Gauge size={17} /></span>المولدات<ChevronLeft size={15} className="ex-go" aria-hidden="true" /></span>
           <span className="ex-kpi-big"><b className="num">{gens.reported ? gens.running : '—'}<small> / {gens.total}</small></b><small>تعمل الآن</small></span>
           <span className="ex-bar" aria-hidden="true"><i style={{ width: `${gens.total && gens.reported ? (gens.running / gens.total) * 100 : 0}%` }} /></span>
           <span className="ex-kpi-foot"><span data-hue="amber"><i />للصيانة <b className="num">{gens.due}</b></span><span data-hue="rose"><i />وقود حرج <b className="num">{gm.generation.filter((b) => b.fuel.critical).length}</b></span></span>
@@ -186,8 +203,8 @@ export function ExecutiveBoard({ gm, rows, branches, decisions, pulse, attendanc
                 <td><span className="ex-bname"><i className="ex-dot" data-level={b.level} /><b>{b.name}</b>{b.reasons.length > 0 && <small>{b.reasons[0]}{b.reasons.length > 1 ? ` +${b.reasons.length - 1}` : ''}</small>}</span></td>
                 <td><span className="nx-tbl-meter"><span className="num"><b>{b.inn}</b>/{b.exp}</span><i><b style={{ width: `${b.att ?? 0}%` }} data-hue={(b.att ?? 0) >= 80 ? 'mint' : (b.att ?? 0) >= 50 ? 'amber' : 'rose'} /></i></span></td>
                 <td><span className="ex-spark">{p?.series?.length ? <span className="ex-spark-c"><OpsChart compact height={34} points={trimTail(p.distribution.enabled ? p.series : p.series.map((x) => ({ ...x, distribution: null })))} units={p.units ?? units} /></span> : null}<b className="num">{chartNumber(b.gen)}</b></span></td>
-                <td><span className="nx-chip" data-hue={loadHue}><span className="num">{p?.load.peak_pct == null ? '—' : `${p.load.peak_pct}%`}</span></span></td>
-                <td><span className="nx-chip" data-hue={fuelHue}>{!p || p.fuel.days_left === null ? '—' : <><span className="num">{p.fuel.days_left}</span> يوم</>}</span></td>
+                <td><span className="nx-chip ex-quiet" data-hue={loadHue}><span className="num">{p?.load.peak_pct == null ? '—' : `${p.load.peak_pct}%`}</span></span></td>
+                <td><span className="nx-chip ex-quiet" data-hue={fuelHue}>{!p || p.fuel.days_left === null ? '—' : <><span className="num">{p.fuel.days_left}</span> يوم</>}</span></td>
                 <td className="num">{b.tasks ? <>{b.tasks.open}{b.tasks.overdue > 0 && <small className="ex-late"> · {b.tasks.overdue} متأخرة</small>}</> : '—'}</td>
                 <td><span className="ex-reps">{p && <><i data-hue={REPORT[p.report]![1]} title={`التوليد: ${REPORT[p.report]![0]}`}>ت</i>{p.distribution.enabled && <i data-hue={REPORT[p.distribution.report]![1]} title={`التوزيع: ${REPORT[p.distribution.report]![0]}`}>ز</i>}</>}</span></td>
                 <td className="nx-tbl-act"><ChevronLeft size={16} className="ex-go" /></td>

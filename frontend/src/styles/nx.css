@@ -2316,3 +2316,59 @@ button.ex-kpi:focus-visible { outline: 2px solid var(--nx-rose-fill); outline-of
 .ex-cards { padding-block: 6px 10px; }
 @media (max-width: 1180px) { .ex-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ex-kpi-wide { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .ex-panel-h { flex-wrap: wrap; } .ex-legend { display: none; } }
+
+/* ════════ تهذيب اللوحة التنفيذية: لون للحالة فقط، وأرقام أوضح، ورسوم أنعم ════════ */
+/* لونا السلسلتين مُتحقَّق منهما لعمى الألوان والتباين، نهاراً وليلاً */
+.nx [data-series='generation'] { --series: #C2761B; }
+.nx [data-series='distribution'] { --series: #3A6CC6; }
+:root[data-theme='dark'] .nx [data-series='generation'] { --series: #C88A34; }
+:root[data-theme='dark'] .nx [data-series='distribution'] { --series: #5E90E3; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .nx [data-series='generation'] { --series: #C88A34; }
+  :root:not([data-theme='light']) .nx [data-series='distribution'] { --series: #5E90E3; }
+}
+.nx-gm-chart[data-compact] .nx-gm-chart-line { stroke-width: 2; }
+.nx-gm-chart-dot { stroke-width: 2.5; }
+
+.ex-kpi::after { display: none; }
+.ex-kpi { gap: 14px; padding: 18px 20px; }
+.ex-kpi-h { font-size: .82rem; color: var(--nx-mute); letter-spacing: .01em; }
+.ex-kpi-h .ex-go { margin-inline-start: auto; opacity: 0; }
+button.ex-kpi:hover .ex-go, button.ex-kpi:focus-visible .ex-go { opacity: 1; transform: translateX(-3px); }
+.ex-kpi-note + .ex-go { margin-inline-start: 0; }
+.ex-kpi-ico { inline-size: 30px; block-size: 30px; border-radius: 9px; background: color-mix(in srgb, var(--nx-ink) 6%, transparent); color: var(--nx-ink-2); }
+.ex-kpi-fig b, .ex-kpi-big b { font-size: 2.05rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ex-kpi-pair b { font-size: 1.75rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ex-kpi-foot { padding-block-start: 12px; border-block-start: 1px dashed var(--nx-hair); }
+.ex-kpi-foot b { color: var(--nx-ink); }
+.ex-kpi-foot i { background: var(--hf); }
+.ex-ring { background: radial-gradient(closest-side, var(--nx-card) 78%, transparent 79%), conic-gradient(var(--hf, var(--nx-mint-fill)) calc(var(--p) * 1%), color-mix(in srgb, var(--nx-ink) 8%, transparent) 0); }
+.ex-bar { block-size: 6px; background: color-mix(in srgb, var(--nx-ink) 8%, transparent); }
+.ex-bar i { background: var(--nx-ink-2); }
+.ex-stack { block-size: 6px; }
+.ex-stack-key { display: flex; gap: 10px; flex-wrap: wrap; font-size: .68rem; color: var(--nx-mute); font-weight: 700; margin-block-start: -6px; }
+.ex-stack-key span::before { content: ''; display: inline-block; inline-size: 7px; block-size: 7px; border-radius: 2px; margin-inline-end: 4px; vertical-align: middle; }
+.ex-stack-key [data-k='done']::before { background: var(--nx-mint-fill); }
+.ex-stack-key [data-k='active']::before { background: var(--nx-sky-fill); }
+.ex-stack-key [data-k='waiting']::before { background: var(--nx-slate-fill); }
+.ex-stack-key [data-k='late']::before { background: var(--nx-rose-fill); }
+
+/* الشارات الهادئة: السليم بلا لون، والتنبيه وحده ملوّن */
+.ex-quiet:is([data-hue='mint'], [data-hue='slate']) { background: transparent; color: var(--nx-ink-2); box-shadow: inset 0 0 0 1px var(--nx-hair); }
+.ex-reps i:is([data-hue='mint'], [data-hue='slate']) { background: transparent; color: var(--nx-mute); }
+
+/* العناوين والتبويبات */
+.ex-panel-h h2 { font-size: 1.05rem; letter-spacing: -.005em; }
+.ex-tabs button[aria-selected='true'] { background: var(--nx-ink); color: var(--nx-card); box-shadow: 0 6px 16px -10px rgba(0,0,0,.5); }
+.ex-tabs button[aria-selected='true'] em { background: color-mix(in srgb, var(--nx-card) 20%, transparent); color: var(--nx-card); }
+.ex-tab-body > .cc-pulse { margin-block-end: 14px; }
+.ex-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+
+/* مؤشر صحة التشغيل: يقول ما هو */
+.nx-gm-health-cap { display: block; font-size: .68rem; font-weight: 700; color: var(--nx-mute); margin-block-end: 4px; white-space: nowrap; }
+@media (max-width: 640px) { .ex-stack-key { display: none; } }
+.ex-kpis { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1180px) { .ex-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ex-bar i { background: color-mix(in srgb, var(--nx-ink-2) 55%, transparent); }
+.ex-stack-key { gap: 8px; flex-wrap: nowrap; overflow: hidden; font-size: .66rem; }
+.ex-stack-key span { white-space: nowrap; }

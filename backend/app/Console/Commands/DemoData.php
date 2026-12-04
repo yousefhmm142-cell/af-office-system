@@ -41,6 +41,9 @@ class DemoData extends Command
 
     private const PASSWORD = '123456';
 
+    /** Exit code when demo data is already there, so demo.bat can offer to rebuild it for today. */
+    public const ALREADY_THERE = 3;
+
     /** The company's branches: name => username prefix. */
     private const BRANCHES = [
         'غزة' => 'gaza', 'النصيرات' => 'nuseirat', 'المخيم الجديد' => 'newcamp', 'مخيم 2' => 'camp2', 'السوارحة' => 'sawarha',
@@ -68,7 +71,7 @@ class DemoData extends Command
         if (User::where('username', 'hr.demo')->exists()) {
             $this->warn('البيانات التجريبية موجودة من قبل.');
 
-            return self::SUCCESS;
+            return self::ALREADY_THERE;
         }
         mt_srand(2026);
         (new AccessSeeder)->run();

@@ -271,8 +271,8 @@ export function CommandCenter() {
     <div className="nx cc cc-in cc-exec" ref={rootRef} data-tv={tv || undefined}>
       {headerNode}
       <ExecutiveBoard gm={gm} rows={data?.rows ?? []} branches={data?.branches ?? []} decisions={decisionCount} onPerson={setPerson}
-        pulse={pulseNode}
         attendance={<>
+          {pulseNode}
           {filtersNode}
           {boardNode}
         </>}
