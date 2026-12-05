@@ -62,12 +62,12 @@ function ReportStatus({ name, status }: { name: string; status: Status }) {
   return <span className="nx-chip" data-hue={hue}>{name} · {label}</span>
 }
 
-export function HealthScore({ health }: { health: OperationsData['health'] }) {
+export function HealthScore({ health, size = 76 }: { health: OperationsData['health']; size?: number }) {
   const [hue, label] = { stable: ['mint', 'مستقر'], watch: ['amber', 'يحتاج متابعة'], act: ['rose', 'يتطلب تدخلاً'] }[health.level] as [Hue, string]
   return <details className="nx-gm-health">
     <summary aria-label={`صحة التشغيل ${health.score} من 100 · ${label}`} title="اضغط لمعرفة الأسباب">
       <small className="nx-gm-health-cap">صحة التشغيل · من 100</small>
-      <NxDonut parts={[{ value: health.score, hue }, { value: 100 - health.score, hue: 'slate' }]} center={health.score} size={76} />
+      <NxDonut parts={[{ value: health.score, hue }, { value: 100 - health.score, hue: 'slate' }]} center={health.score} size={size} />
       <span className="nx-chip" data-hue={hue}>{label}</span>
     </summary>
     <NxCard title="صحة التشغيل">

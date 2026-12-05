@@ -1,5 +1,5 @@
 import { DashboardClock } from './DashboardNavigation'
-import { OperationsDecisions, Trends, type OperationsData } from './Operations'
+import { HealthScore, OperationsDecisions, Trends, type OperationsData } from './Operations'
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronDown, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { clock12 } from '../../lib/format'
@@ -267,9 +267,25 @@ export function CommandCenter() {
       </section>
   )
 
+  // The general manager's header: who and when on one side, the state of operations and the day's tools on the other.
+  const gazaTime = clock12(now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit' }))
+  const execHeader = gm && (
+    <header className="ex-hero" id="gm-overview">
+      <div className="ex-hero-main">
+        <span className="cc-eyebrow"><i className="cc-live" data-busy={board.loading || undefined} /> {formatWeekday(now)} {formatLongDate(now)} · <span className="num">{gazaTime}</span> بتوقيت غزة</span>
+        <h1>{greeting(now)}، {firstName(me.name)}</h1>
+        <p>{gm.health.reasons.length ? <>أبرز ما يحتاج متابعتك: {gm.health.reasons.slice(0, 2).join('، ')}{gm.health.reasons.length > 2 ? ' وغير ذلك' : ''}.</> : 'التشغيل مستقر، ولا شيء يقلق الآن.'}</p>
+      </div>
+      <div className="ex-hero-side">
+        <HealthScore health={gm.health} size={52} />
+        {tools}
+      </div>
+    </header>
+  )
+
   if (gm) return (
     <div className="nx cc cc-in cc-exec" ref={rootRef} data-tv={tv || undefined}>
-      {headerNode}
+      {execHeader}
       <ExecutiveBoard gm={gm} rows={data?.rows ?? []} branches={data?.branches ?? []} decisions={decisionCount} onPerson={setPerson}
         attendance={<>
           {pulseNode}
