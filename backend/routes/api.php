@@ -140,6 +140,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('command/attendance', [AttendanceController::class, 'command'])->middleware('perm:attendance.view');
         Route::get('command/operations/{branch}/{module}/{date}', [\App\Http\Controllers\Api\OperationsReportController::class, 'show'])
             ->whereIn('module', ['generation', 'distribution'])->where('date', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->middleware('perm:attendance.view');
+        Route::get('command/operations-overview', [\App\Http\Controllers\Api\CommandController::class, 'operationsOverview']);
+        Route::get('command/branches/{branch}/home', [\App\Http\Controllers\Api\CommandController::class, 'branchHome'])->whereNumber('branch');
         Route::get('command/branches/{branch}/operations', [\App\Http\Controllers\Api\CommandController::class, 'branchOperations'])->whereNumber('branch');
         Route::get('command/staff-performance', \App\Http\Controllers\Api\StaffPerformanceController::class);
         Route::get('command/center', [\App\Http\Controllers\Api\CommandController::class, 'center'])->middleware('perm:attendance.view');

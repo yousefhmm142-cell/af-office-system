@@ -16,6 +16,7 @@ const warm = () => window.setTimeout(() => loaders.forEach((l) => void l().catch
 if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true })
 const Guide = lazy(page(() => import('../pages/Guide'), (m) => m.Guide))
 import { RouteError } from '../pages/states'
+const OperationsPage = lazy(page(() => import('../pages/command/OperationsPage'), (m) => m.OperationsPage))
 const ReportsPage = lazy(page(() => import('../pages/reports/ReportsPage'), (m) => m.ReportsPage))
 const More = lazy(page(() => import('../pages/More'), (m) => m.More))
 const Account = lazy(page(() => import('../pages/Account'), (m) => m.Account))
@@ -94,6 +95,11 @@ function BranchSettingsGate() {
     : <Navigate to="/" replace />
 }
 
+function ExecutiveGate({ children }: { children: React.ReactNode }) {
+  const user = useUser()
+  return user.role?.key === 'management' || user.role?.key === 'super_admin' ? <>{children}</> : <Navigate to="/" replace />
+}
+
 function BranchTeamGate() {
   const user = useUser()
   return user.role?.key === 'branch_manager' && user.branch ? <BranchTeam /> : <Navigate to="/" replace />
@@ -116,6 +122,7 @@ export const router = createBrowserRouter([
           { path: 'users', element: <Need permission="users.view"><Users /></Need> },
           { path: 'settings', element: <BranchSettingsGate /> },
           { path: 'team', element: <BranchTeamGate /> },
+          { path: 'operations', element: <ExecutiveGate><OperationsPage /></ExecutiveGate> },
           { path: 'permissions', element: <Need permission="permissions.manage"><Permissions /></Need> },
           { path: 'audit', element: <Need permission="audit.view"><Audit /></Need> },
           { path: 'account', element: <Account /> },

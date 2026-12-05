@@ -8,6 +8,8 @@ import { NxAvatar, NxCard, NxDonut, NxEmpty, NxStat, type Hue } from '../../ui/n
 import { useLoad } from '../../lib/useLoad'
 import { clock12 } from '../../lib/format'
 import type { CenterData } from './Center'
+import { OperationsContext, type Operations } from '../dashboard/data'
+import { LoadGauge } from '../dashboard/HomeCharts'
 import { ChartLegend, OpsChart, chartNumber, type ChartPoint, type ChartUnits } from './OpsChart'
 
 type Status = 'none' | 'draft' | 'submitted' | 'approved' | 'returned'
@@ -192,8 +194,19 @@ export function BranchOperationsDialog({ branch, thresholds, onClose }: { branch
       {distribution.zones_supplied !== null && <p>غُذّيت {distribution.zones_supplied} من {distribution.zones_total} مناطق{distribution.supply_hours_avg !== null && ` · ${distribution.supply_hours_avg} ساعة بالمتوسط`}</p>}
       {branch.anomalies.map(item => <p className="nx-gm-anomaly" key={item.kind} data-hue="rose"><AlarmClock size={15} /> {item.text}</p>)}
     </div>
-    <Link className="nx-chip nx-gm-ops-link" data-hue="sky" to={`/branches/${branch.branch_id}`}>صفحة الفرع <ChevronLeft size={14} aria-hidden="true" /></Link>
+    <MiniGauges id={branch.branch_id} />
+    <div className="nx-gm-ops-links">
+      <Link className="nx-chip nx-gm-ops-link" data-hue="rose" to={`/operations?branch=${branch.branch_id}`}>التوليد والتوزيع للفرع كاملاً <ChevronLeft size={14} aria-hidden="true" /></Link>
+      <Link className="nx-chip nx-gm-ops-link" data-hue="sky" to={`/branches/${branch.branch_id}`}>صفحة الفرع <ChevronLeft size={14} aria-hidden="true" /></Link>
+    </div>
   </Dialog>
+}
+
+/** The generators' load gauges of the branch's latest report, small, exactly as its manager sees them. */
+function MiniGauges({ id }: { id: number }) {
+  const home = useLoad<Operations>(`/command/branches/${id}/home`)
+  if (!home.data?.reports.length) return null
+  return <OperationsContext.Provider value={home.data}><div className="op-mini"><LoadGauge /></div></OperationsContext.Provider>
 }
 
 function BranchLink({ id, name }: { id: number; name: string }) {

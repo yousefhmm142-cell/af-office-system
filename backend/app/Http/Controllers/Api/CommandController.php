@@ -274,4 +274,52 @@ class CommandController extends Controller
             ],
         ]);
     }
+
+    /** Every branch's generation, distribution, fuel and peak load day by day, so the general manager can compare them. */
+    public function operationsOverview(Request $request, AttendanceService $svc, CommandOperations $ops): JsonResponse
+    {
+        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin'], true), 403, 'ليست لديك صلاحية.');
+        $data = $request->validate(['days' => ['nullable', 'integer', 'between:7,90']]);
+        $today = $svc->now()->toDateString();
+        $from = $svc->now()->subDays(($data['days'] ?? 14) - 1)->toDateString();
+        $branches = Branch::orderBy('id')->get(['id', 'name']);
+        $off = BranchModule::where('is_enabled', false)->get(['branch_id', 'module'])->groupBy('module')->map->pluck('branch_id');
+        $on = fn (string $module) => $branches->pluck('id')->diff($off->get($module, collect()))->values()->all();
+        $equipment = DB::table('generation_generators')->where('is_active', true)->get()->groupBy('branch_id');
+        $daily = $ops->daily($on('generation'), $on('distribution'), $equipment, $from, $today);
+
+        return response()->json([
+            'units' => CommandOperations::UNITS, 'from' => $from, 'to' => $today,
+            'branches' => $branches->map(function (Branch $branch) use ($ops, $daily, $from, $today, $on, $equipment) {
+                $days = collect($ops->days($daily->get($branch->id, []), $from, $today));
+                $peak = $days->whereNotNull('peak_load_pct')->avg('peak_load_pct');
+
+                return [
+                    'id' => $branch->id, 'name' => $branch->name,
+                    'generation_enabled' => in_array($branch->id, $on('generation'), true),
+                    'distribution_enabled' => in_array($branch->id, $on('distribution'), true),
+                    'generators' => $equipment->get($branch->id, collect())->count(),
+                    'days' => $days->values(),
+                    'totals' => [
+                        'generation' => $days->sum('generation'), 'distribution' => $days->sum('distribution'),
+                        'fuel_liters' => round($days->sum('fuel_liters'), 1),
+                        'avg_peak_load_pct' => $peak === null ? null : round($peak, 1),
+                        'reported_days' => $days->whereNotNull('generation')->count(),
+                    ],
+                ];
+            })->values(),
+        ]);
+    }
+
+    /** One branch exactly as its manager sees it on the home page (reports, generators, sheets), read-only for the general manager. */
+    public function branchHome(Request $request, Branch $branch, AttendanceService $svc): JsonResponse
+    {
+        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin'], true), 403, 'ليست لديك صلاحية.');
+        $modules = BranchModule::where('branch_id', $branch->id)->pluck('is_enabled', 'module');
+        $data = BranchOperationsController::generationData($branch->id, $modules['generation'] ?? true, $modules['distribution'] ?? true,
+            CarbonImmutable::parse($svc->now()->toDateString(), config('app.business_timezone')));
+
+        return response()->json(['branch' => ['id' => $branch->id, 'name' => $branch->name]] + $data
+            + ['tasks' => [], 'presentYesterday' => 0, 'team' => [], 'active' => [], 'events' => []]);
+    }
 }

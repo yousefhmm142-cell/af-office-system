@@ -83,6 +83,36 @@ class CommandSeriesTest extends TestCase
         foreach ([[Role::HR, null], [Role::BRANCH_MANAGER, $branch], [Role::FINANCE, null]] as [$role, $home]) {
             $this->actAs($role, $home);
             $this->getJson("/api/command/branches/{$branch->id}/operations")->assertForbidden();
+            $this->getJson('/api/command/operations-overview')->assertForbidden();
+            $this->getJson("/api/command/branches/{$branch->id}/home")->assertForbidden();
         }
+    }
+
+    public function test_overview_compares_every_branch_day_by_day(): void
+    {
+        [$branch] = $this->setUpBranch();
+        $other = $this->makeBranch('غزة');
+        $res = $this->getJson('/api/command/operations-overview?days=7')->assertOk()
+            ->assertJsonPath('from', '2026-11-23')->assertJsonPath('to', '2026-11-29');
+        $rows = collect($res->json('branches'))->keyBy('id');
+        $this->assertCount(7, $rows[$branch->id]['days']);
+        $this->assertEquals(1108, $rows[$branch->id]['totals']['generation']);
+        $this->assertEquals(500, $rows[$branch->id]['totals']['distribution']);
+        $this->assertEquals(1000, $rows[$branch->id]['totals']['fuel_liters']);
+        $this->assertSame(2, $rows[$branch->id]['totals']['reported_days']);
+        $this->assertSame(0, $rows[$other->id]['totals']['reported_days']);
+        $this->assertCount(14, $this->getJson('/api/command/operations-overview')->json('branches.0.days'));
+        $this->getJson('/api/command/operations-overview?days=91')->assertUnprocessable();
+    }
+
+    public function test_branch_home_matches_the_managers_charts(): void
+    {
+        [$branch] = $this->setUpBranch();
+        $res = $this->getJson("/api/command/branches/{$branch->id}/home")->assertOk()
+            ->assertJsonPath('branch.name', 'البريج')
+            ->assertJsonStructure(['reports' => [['reportDate', 'status', 'generators']], 'generators' => [['id', 'name', 'capacityKva']], 'sheets', 'waitingReports']);
+        // Sent reports only, newest first; the draft stays out.
+        $this->assertSame(['2026-11-28', '2026-11-27'], collect($res->json('reports'))->pluck('reportDate')->all());
+        $this->assertSame(['2026-11-28'], $res->json('waitingReports'));
     }
 }
