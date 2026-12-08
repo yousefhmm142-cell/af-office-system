@@ -3,9 +3,11 @@ import { salaryLabel } from '../api/types'
 import { ChoiceField } from '../ui/ChoiceField'
 import { idError, JobDescription, onlyDigits, ProfilePhoto, TaskLogCard, WalletInline } from './EmployeeExtras'
 import { EmployeeBody, type EmpTab } from './EmployeeOverview'
+import { MyLast30 } from './MyLast30'
+import { ChangePasswordForm } from './ChangePassword'
 import { Crumbs } from '../ui/Crumbs'
 import { NxCard, NxEmpty, NxTabs, type Hue } from '../ui/nx'
-import { Briefcase, BriefcaseBusiness, Building2, CalendarDays, Clock3, FileText, ClipboardList, Gauge, GraduationCap, History, IdCard, MapPin, Phone, Image as ImageIcon, LayoutGrid, Palmtree, Paperclip, Pencil, Trash2, Upload, UserRound, Wallet } from 'lucide-react'
+import { Briefcase, BriefcaseBusiness, Building2, CalendarClock, CalendarDays, KeyRound, Clock3, FileText, ClipboardList, Gauge, GraduationCap, History, IdCard, MapPin, Phone, Image as ImageIcon, LayoutGrid, Palmtree, Paperclip, Pencil, Trash2, Upload, UserRound, Wallet } from 'lucide-react'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, ApiError, openFile } from '../api/client'
@@ -80,6 +82,7 @@ export function EmployeeFile() {
     { key: 'tasks', label: 'سجل المهام', icon: <ClipboardList size={16} />, count: f.tasks.total },
     { key: 'documents', label: 'المرفقات', icon: <Paperclip size={16} />, count: f.attachments.length },
     ...(f.job.tracks_attendance ? [{ key: 'performance' as const, label: 'تقييم الأداء', icon: <Gauge size={16} /> }] : []),
+    ...(mine ? [{ key: 'pin' as const, label: 'تغيير الرمز', icon: <KeyRound size={16} /> }] : []),
   ]
   const editBtn = (what: 'personal' | 'wallet' | 'job', text: string) => <button type="button" className="nx-edit" onClick={() => setEdit(what)} aria-label={text}><Pencil size={15} /> تعديل</button>
 
@@ -161,6 +164,7 @@ export function EmployeeFile() {
             <div className="nx-hero-meta">
               <span><Building2 size={15} /> {f.user.branch ? `فرع ${f.user.branch.name}` : 'الإدارة العامة'}</span>
               {f.job.hire_date && <span><CalendarDays size={15} /> منذ <span className="num">{f.job.hire_date}</span></span>}
+              <span><CalendarClock size={15} /> دوام {f.job.schedule?.name ?? 'الفرع الأساسي'} · <span className="num">{Number(f.job.daily_hours)}</span> ساعات</span>
               <span><Clock3 size={15} /> {f.job.tracks_attendance ? (f.job.punch_anywhere ? 'يسجّل الحضور من أي مكان' : 'يسجّل الحضور') : 'لا يسجّل الحضور'}</span>
               <span className="num" dir="ltr">@{f.user.username}</span>
             </div>
@@ -176,8 +180,10 @@ export function EmployeeFile() {
         <NxTabs label="أقسام الملف" tabs={tabs} value={tab} onChange={setTab} />
       </section>
       {f.status === 'terminated' && f.termination_reason && <div className="banner danger"><p>سبب الفصل: {f.termination_reason}</p></div>}
+      {mine && tab === 'overview' && f.job.tracks_attendance && <MyLast30 userId={f.user.id} />}
+      {tab === 'pin' ? <NxCard title="تغيير رمز الدخول" icon={<KeyRound size={17} />} className="my-pin"><ChangePasswordForm /></NxCard> :
       <EmployeeBody key={f.user.id} file={f} tab={tab} profile={profile} leave={leaveCard} personal={<>{f.can.edit_personal && <WalletInline key={JSON.stringify(f.personal)} file={f} onSaved={setData} />}{personalCard}</>} jobdesc={<JobDescription file={f} />} tasks={<TaskLogCard file={f} />}
-        documents={<Attachments file={f} onChange={(attachments) => setData({ ...f, attachments })} />} />
+        documents={<Attachments file={f} onChange={(attachments) => setData({ ...f, attachments })} />} />}
 
       {(edit === 'personal' || edit === 'wallet') && <PersonalDialog file={f} part={edit} onClose={() => setEdit(null)} onSaved={(nf) => { setData(nf); setEdit(null) }} />}
       {edit === 'job' && <JobDialog file={f} onClose={() => setEdit(null)} onSaved={(nf) => { setData(nf); setEdit(null) }} />}

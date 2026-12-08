@@ -1,4 +1,5 @@
 import { BookOpen, ChevronDown, ChevronRight, Stamp } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useLoad } from '../lib/useLoad'
@@ -15,10 +16,10 @@ const MINE = ['/my-tasks', '/attendance/me', '/my-pay', '/me']
 // For a branch manager these open from the settings (the team, the branch hours), as in the old system.
 const IN_SETTINGS = ['/branches', '/users']
 const SEAL_PAGES = [
-  { to: '/seals', label: 'صرف الأختام' },
-  { to: '/seals/recent', label: 'آخر ما صُرف' },
-  { to: '/seals/unrecorded', label: 'غير المسجّلة' },
-  { to: '/seals/log', label: 'تسجيل الأختام والبحث' },
+  { to: '/seals', label: t('صرف الأختام') },
+  { to: '/seals/recent', label: t('آخر ما صُرف') },
+  { to: '/seals/unrecorded', label: t('غير المسجّلة') },
+  { to: '/seals/log', label: t('تسجيل الأختام والبحث') },
 ]
 const MINI_KEY = 'af-sidebar-mini'
 
@@ -65,11 +66,11 @@ export function Sidebar({ items, mini, onToggle, badge }: { items: NavItem[]; mi
   // A branch manager gets the old office menu; everyone else one list of their pages.
   const groups: Array<{ label: string; list: NavItem[] }> = manager
     ? [
-        { label: 'التشغيل', list: pick(OPERATION) },
-        { label: 'المتابعة', list: [...pick(FOLLOW), ...items.filter((i) => !used.has(i.to))] },
-        { label: 'لي', list: pick(MINE) },
+        { label: t('التشغيل'), list: pick(OPERATION) },
+        { label: t('المتابعة'), list: [...pick(FOLLOW), ...items.filter((i) => !used.has(i.to))] },
+        { label: t('لي'), list: pick(MINE) },
       ]
-    : [{ label: user.branch ? 'صفحاتي' : 'الإدارة', list: items.filter((i) => i.to !== '/account' && i.to !== '/settings') }]
+    : [{ label: user.branch ? t('صفحاتي') : t('الإدارة'), list: items.filter((i) => i.to !== '/account' && i.to !== '/settings') }]
 
   const count = (to: string) => {
     const c = counts?.[to]
@@ -84,16 +85,16 @@ export function Sidebar({ items, mini, onToggle, badge }: { items: NavItem[]; mi
   )
 
   return (
-    <aside className="sb glass" aria-label="القائمة">
-      <button type="button" className="sb-collapse" onClick={onToggle} aria-label={mini ? 'توسيع القائمة' : 'تصغير القائمة'} title={mini ? 'توسيع القائمة' : 'تصغير القائمة'}>
+    <aside className="sb glass" aria-label={t('القائمة')}>
+      <button type="button" className="sb-collapse" onClick={onToggle} aria-label={mini ? t('توسيع القائمة') : t('تصغير القائمة')} title={mini ? t('توسيع القائمة') : t('تصغير القائمة')}>
         <ChevronRight size={14} aria-hidden="true" />
       </button>
-      <NavLink to="/" className="sb-top" aria-label="الرئيسية">
+      <NavLink to="/" className="sb-top" aria-label={t('الرئيسية')}>
         <Logo height={mini ? 32 : 64} className="sb-logo" />
         <span className="sb-name">
-          <span className="sb-kicker">نظام إدارة</span>
-          <span className="sb-title">{manager && user.branch ? <BranchTitle name={user.branch.name} /> : 'المكاتب'}</span>
-          <span className="sb-company">شركة أبناء فارس أبو زايد</span>
+          <span className="sb-kicker">{t('نظام إدارة')}</span>
+          <span className="sb-title">{manager && user.branch ? <BranchTitle name={user.branch.name} /> : t('المكاتب')}</span>
+          <span className="sb-company">{t('شركة أبناء فارس أبو زايد')}</span>
         </span>
       </NavLink>
 
@@ -104,9 +105,9 @@ export function Sidebar({ items, mini, onToggle, badge }: { items: NavItem[]; mi
             <nav className="sb-nav" aria-label={g.label}>
               {g.list.map((i) => manager && i.to === '/seals' ? (
                 <div key="seals" ref={sealsBox} className={`sb-group${sealsOpen ? ' open' : ''}`}>
-                  <button type="button" className={`sb-item${inSeals ? ' active' : ''}`} data-tip="الأختام" aria-expanded={sealsOpen} onClick={() => setSealsOpen((o) => !o)}>
+                  <button type="button" className={`sb-item${inSeals ? ' active' : ''}`} data-tip={t('الأختام')} aria-expanded={sealsOpen} onClick={() => setSealsOpen((o) => !o)}>
                     <Stamp size={21} aria-hidden="true" />
-                    <span className="sb-t">الأختام</span>
+                    <span className="sb-t">{t('الأختام')}</span>
                     <ChevronDown size={16} className="sb-chev" aria-hidden="true" />
                   </button>
                   <div className="sb-sub">
@@ -121,10 +122,10 @@ export function Sidebar({ items, mini, onToggle, badge }: { items: NavItem[]; mi
 
       {manager && (
         <div className="sb-foot">
-          <div className="sb-label">النظام</div>
-          <nav className="sb-nav" aria-label="النظام">
+          <div className="sb-label">{t('النظام')}</div>
+          <nav className="sb-nav" aria-label={t('النظام')}>
             {settings.map(link)}
-            {link({ to: '/guide', label: 'دليل الاستخدام', icon: BookOpen })}
+            {link({ to: '/guide', label: t('دليل الاستخدام'), icon: BookOpen })}
           </nav>
         </div>
       )}

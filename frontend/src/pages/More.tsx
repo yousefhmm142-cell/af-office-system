@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { useUser } from '../app/auth'
 import { navFor } from '../app/nav'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { lang, setLang, t } from '../lib/i18n'
+import { Languages } from 'lucide-react'
 
 /** On phones: the sections that do not fit in the bottom bar. */
 export function More() {
@@ -20,6 +22,11 @@ export function More() {
             <ChevronLeft size={18} className="row-chevron" />
           </Link>
         ))}
+        <button type="button" className="row" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>
+          <Languages size={18} />
+          <span className="row-label">{t('اللغة')}</span>
+          <span className="row-value">{lang === 'ar' ? 'English' : 'العربية'}</span>
+        </button>
       </section>
     </div>
   )
