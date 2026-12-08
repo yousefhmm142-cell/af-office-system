@@ -1,5 +1,5 @@
 import { ChoiceField } from '../ui/ChoiceField'
-import { KeyRound, Save } from 'lucide-react'
+import { KeyRound, Save, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import { SCOPE_LABEL, type Override, type PermissionDef, type RoleGrants, type Scope, type User } from '../api/types'
@@ -10,6 +10,7 @@ import { Loading, PageHead } from '../ui/PageHead'
 import { Button } from '../ui/primitives'
 import { ScrollTable } from '../ui/ScrollTable'
 import { useToast } from '../ui/Toast'
+import { useConfirm } from '../ui/Confirm'
 
 interface Matrix { permissions: PermissionDef[]; roles: RoleGrants[]; scopes: Scope[] }
 
@@ -31,15 +32,56 @@ function SaveBar({count,busy,reset,save}:{count:number;busy:boolean;reset():void
   </div>
 }
 
+/** One plain sentence for each permission: what the person can do with it. */
+const EXPLAIN: Record<string, string> = {
+  'branches.view': 'يرى قائمة الفروع وبيانات كل فرع.',
+  'branches.manage': 'يضيف فرعاً جديداً، ويعدّل بيانات الفروع وأقسامها.',
+  'schedules.view': 'يرى الدوامات وأوقاتها.',
+  'schedules.manage': 'ينشئ الدوامات ويعدّل أوقاتها وأيامها.',
+  'holidays.manage': 'يضيف العطل الرسمية فلا تُحسب غياباً.',
+  'departments.manage': 'ينشئ أقسام الموظفين مثل المحصّلين والفنيين.',
+  'users.view': 'يرى قائمة المستخدمين وأدوارهم.',
+  'employees.view': 'يفتح ملفات الموظفين، ويرى الراتب فيها.',
+  'employees.manage': 'يعدّل ملف الموظف وحالته (فعّال، موقوف، مفصول).',
+  'users.manage': 'يضيف مستخدمين، ويعدّل بياناتهم، ويغيّر رموز دخولهم.',
+  'attendance.view': 'يرى حضور الموظفين وانصرافهم وتأخيرهم.',
+  'attendance.manage': 'يعتمد أيام الحضور، ويعدّلها، ويسجّلها يدوياً.',
+  'attendance.points': 'يطبع أوراق الـQR ويضبط شبكة المكتب لتسجيل الحضور.',
+  'generation.view': 'يرى تقارير التوليد اليومية.',
+  'generation.fill': 'يعبّئ تقرير التوليد، ويضبط مولدات الفرع ووقوده.',
+  'generation.approve': 'يعتمد تقارير التوليد أو يعيد فتحها للتعديل.',
+  'distribution.view': 'يرى كشوف التوزيع اليومية.',
+  'distribution.fill': 'يعبّئ كشف التوزيع، ويضبط مناطق التوزيع.',
+  'distribution.approve': 'يعتمد كشوف التوزيع أو يعيد فتحها للتعديل.',
+  'seals.view': 'يرى سجل الأختام وما صُرف منها.',
+  'seals.manage': 'يصرف الأختام ويسجّل استخدامها.',
+  'tasks.view': 'يرى المهام الميدانية وحالتها.',
+  'tasks.manage': 'ينشئ المهام ويرسلها للفنيين، ويضبط أنواعها ومناطقها.',
+  'payroll.view': 'يرى دفعات الرواتب ومبالغها.',
+  'payroll.manage': 'يجهّز الرواتب والخصومات والسلف والدفعات.',
+  'payroll.approve': 'يعتمد دفعة الرواتب فتصبح جاهزة للصرف.',
+  'payroll.deductions': 'يقرّر الخصومات، ويختار أقساط السلف في كل دفعة.',
+  'leaves.decide': 'يوافق على طلبات الإجازة أو يرفضها، ويحدد أرصدتها.',
+  'leaves.final': 'يقرّر في طلبات الإجازة المرفوعة إلى الإدارة.',
+  'messages.groups': 'يرسل رسالة واحدة إلى فرع أو قسم أو إلى الجميع.',
+  'permissions.branch_manage': 'يفتح صفحات إضافية لموظفي فرعه.',
+  'permissions.manage': 'يغيّر صلاحيات الأدوار والأشخاص، ومنها هذه الصفحة.',
+  'audit.view': 'يرى سجل كل ما عُمل في النظام ومن عمله.',
+}
+/** Permissions that change who controls money or access: asked twice before they are given. */
+const SENSITIVE = new Set(['permissions.manage', 'payroll.approve'])
+const SCOPES: Array<[Scope, string]> = [['own', 'نفسه'], ['branch', 'فرعه'], ['all', 'الكل']]
+const matches = (q: string, p: PermissionDef) => !q || [p.name, p.group, p.key, EXPLAIN[p.key] ?? ''].some((text) => text.includes(q))
+
 export function Permissions() {
   const [tab, setTab] = useState<'roles' | 'people'>('roles')
   const [blocked,setBlocked]=useState(false)
   return (
     <>
-      <PageHead title="الصلاحيات" eyebrow="من يطّلع على ماذا، وفي أي فروع" />
+      <PageHead title="الصلاحيات" eyebrow="من يرى ماذا، ومن يعدّل ماذا، وفي أي فروع" />
       <div className="segmented af-tabs" role="radiogroup" aria-label="نوع الصلاحيات">
-        <button type="button" role="radio" disabled={blocked} aria-checked={tab === 'roles'} onClick={() => setTab('roles')}>حسب الدور</button>
-        <button type="button" role="radio" disabled={blocked} aria-checked={tab === 'people'} onClick={() => setTab('people')}>لشخص معيّن</button>
+        <button type="button" role="radio" disabled={blocked} aria-checked={tab === 'roles'} onClick={() => setTab('roles')}>صلاحيات الأدوار</button>
+        <button type="button" role="radio" disabled={blocked} aria-checked={tab === 'people'} onClick={() => setTab('people')}>استثناءات لشخص</button>
       </div>
       {tab === 'roles' ? <RolesMatrix blocked={blocked} setBlocked={setBlocked}/> : <PersonOverrides onBlocked={setBlocked}/>}
     </>
@@ -49,100 +91,104 @@ export function Permissions() {
 function RolesMatrix({blocked,setBlocked}:{blocked:boolean;setBlocked(v:boolean):void}) {
   const { data, error, loading, setData } = useLoad<Matrix>('/permissions')
   const [roleId, setRoleId] = useState('')
+  const [query, setQuery] = useState('')
+  useEffect(() => { setBlocked(false) }, [setBlocked])
   if (loading && !data) return <Loading />
   if (!data) return <ErrorBanner text={error} />
   const role = data.roles.find((entry) => String(entry.id) === roleId)
     ?? data.roles.find((entry) => !entry.locked)
     ?? data.roles[0]
   if (!role) return null
+  const count = (grants: Record<string, Scope>) => Object.keys(grants).length
 
   return (
-    <section className="card glass af-pad af-permissions">
-      <label className="af-permission-picker">
-        الدور الوظيفي
-        <ChoiceField className="input select" value={role.id} disabled={blocked} onChange={(event) => setRoleId(event.target.value)}>
-          {data.roles.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-        </ChoiceField>
+    <section className="card glass af-pad af-permissions pm">
+      <div className="pm-roles" role="tablist" aria-label="الأدوار">
+        {data.roles.map((entry) => <button key={entry.id} type="button" role="tab" aria-selected={entry.id === role.id} disabled={blocked}
+          onClick={() => setRoleId(String(entry.id))}>{entry.name}<small className="num">{entry.locked ? 'الكل' : count(entry.grants)}</small></button>)}
+      </div>
+      <label className="pm-search">
+        <Search size={17} aria-hidden="true" />
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في الصلاحيات: رواتب، حضور، اعتماد…" aria-label="بحث في الصلاحيات" />
       </label>
-      <RoleEditor key={role.id} role={role} permissions={data.permissions} onSaved={setData} onBlocked={setBlocked} />
+      <RoleEditor key={role.id} role={role} permissions={data.permissions} query={query.trim()} onSaved={setData} />
     </section>
   )
 }
 
-function RoleEditor({ role, permissions, onSaved, onBlocked }: { role: RoleGrants; permissions: PermissionDef[]; onSaved(data: Matrix): void; onBlocked(blocked: boolean): void }) {
+function RoleEditor({ role, permissions, query, onSaved }: { role: RoleGrants; permissions: PermissionDef[]; query: string; onSaved(data: Matrix): void }) {
   const me = useUser()
   const toast = useToast()
-  const [draft, setDraft] = useState(role.grants)
-  const [saving, setSaving] = useState(false)
+  const confirm = useConfirm()
+  const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const admin = me.role?.key === 'super_admin'
   const editable = !role.locked && (admin || role.level < (me.role?.level ?? 0))
   const scopeRank: Scope[] = ['own', 'branch', 'all']
   const permitted = (key: string) => admin || !!me.permissions?.[key]
-  const changed = permissions.filter(({ key }) => draft[key] !== role.grants[key])
-  const dirty = changed.length > 0
-  useEffect(() => { onBlocked(dirty || saving) }, [dirty, saving, onBlocked])
+  const shown = permissions.filter((p) => matches(query, p))
 
-  async function save() {
-    setSaving(true)
+  /** Saves one permission at once; the toast offers to take it back. */
+  async function put(p: PermissionDef, value: Scope | null, undo = true) {
+    const before = role.grants[p.key] ?? null
+    setBusy(p.key)
     setError(null)
     try {
-      const grants = Object.fromEntries(changed.map(({ key }) => [key, draft[key] ?? null]))
-      const updated = await api<Matrix>(`/roles/${role.id}/permissions`, { method: 'PATCH', body: { grants } })
-      setDraft(updated.roles.find((other) => other.id === role.id)?.grants ?? {})
+      const updated = await api<Matrix>(`/roles/${role.id}/permissions`, { method: 'PATCH', body: { grants: { [p.key]: value } } })
       onSaved(updated)
-      toast(`حُفظت صلاحيات ${role.name}`)
+      if (undo) toast(`تم الحفظ · ${p.name}`, 'ok', { label: 'تراجع', run: () => put(p, before, false) })
+      else toast('أُعيدت كما كانت')
     } catch (e) {
-      setError(e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'تعذّر حفظ الصلاحيات.')
+      setError(e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'تعذّر حفظ الصلاحية.')
     } finally {
-      setSaving(false)
+      setBusy(null)
     }
   }
+  async function toggle(p: PermissionDef) {
+    const on = !!role.grants[p.key]
+    if (!on && SENSITIVE.has(p.key) && !(await confirm({
+      title: `منح «${p.name}» لدور ${role.name}؟`,
+      message: `${EXPLAIN[p.key] ?? ''} صلاحية حساسة: كل من يحمل هذا الدور سيملكها فوراً.`,
+      confirmLabel: 'نعم، امنحها', danger: true,
+    }))) return
+    const cap = me.permissions?.[p.key]
+    await put(p, on ? null : (admin || cap === 'all' ? 'branch' : 'own'))
+  }
 
+  if (role.locked) return <p className="pm-note">يملك هذا الدور جميع الصلاحيات تلقائياً، ولا تُعدَّل.</p>
   return (
     <>
-      <form onSubmit={(event) => { event.preventDefault(); if (dirty && !saving) void save() }}>
-        {editable && <SaveBar count={changed.length} busy={saving} reset={()=>{setDraft(role.grants);setError(null)}} save={()=>void save()}/>}
-        <ErrorBanner text={error} />
-        {role.locked ? <p>يملك هذا الدور جميع الصلاحيات تلقائيًا.</p> : (
-          <div className="af-permission-groups">
-            {groupsOf(permissions).map(([group, items]) => (
-              <fieldset key={group}>
-                <legend>{group}</legend>
-                {items.map(({ key, name }) => {
-                  const cap = me.permissions?.[key]
-                  return (
-                    <div className="af-permission-row" key={key}>
-                      <span>{name}</span>
-                      <PermissionToggle name={name} on={!!draft[key]} disabled={saving || !editable || !permitted(key)} toggle={()=>setDraft(current=>{
-                        const next={...current}
-                        if(next[key]) delete next[key]
-                        else next[key]=role.grants[key] ?? 'own'
-                        return next
-                      })}/>
-                      {draft[key] && <ChoiceField aria-label={`نطاق ${name}`} className="input select" value={draft[key] ?? ''} disabled={saving || !editable || !permitted(key)}
-                        onChange={(event) => {
-                          const value = event.target.value as Scope | ''
-                          setDraft((current) => {
-                            const next = { ...current }
-                            if (value) next[key] = value
-                            else delete next[key]
-                            return next
-                          })
-                        }}>
-
-                        {scopeRank.map((scope) => (
-                          <option key={scope} value={scope} disabled={!admin && (!cap || scopeRank.indexOf(scope) > scopeRank.indexOf(cap))}>{SCOPE_LABEL[scope]}</option>
-                        ))}
-                      </ChoiceField>}
-                    </div>
-                  )
-                })}
-              </fieldset>
-            ))}
-          </div>
-        )}
-      </form>
+      {!editable && <p className="pm-note">تستطيع رؤية صلاحيات هذا الدور فقط؛ تعديلها لمن هو أعلى منه.</p>}
+      <ErrorBanner text={error} />
+      {shown.length === 0 && <p className="pm-note">لا توجد صلاحية تطابق «{query}».</p>}
+      <div className="pm-groups">
+        {groupsOf(shown).map(([group, items]) => (
+          <section key={group} className="pm-group">
+            <h3>{group}<small className="num">{items.filter((p) => role.grants[p.key]).length} / {items.length}</small></h3>
+            {items.map((p) => {
+              const cap = me.permissions?.[p.key]
+              const value = role.grants[p.key]
+              const locked = busy !== null || !editable || !permitted(p.key)
+              return (
+                <div className="pm-row" key={p.key} data-on={!!value || undefined}>
+                  <div className="pm-text">
+                    <b>{p.name}{SENSITIVE.has(p.key) && <span className="pm-flag">حساسة</span>}</b>
+                    <small>{EXPLAIN[p.key] ?? p.name}</small>
+                  </div>
+                  <div className="pm-ctrl">
+                    {value && <div className="pm-scope" role="radiogroup" aria-label={`نطاق ${p.name}`}>
+                      {SCOPES.map(([scope, label]) => <button key={scope} type="button" role="radio" aria-checked={value === scope}
+                        disabled={locked || (!admin && (!cap || scopeRank.indexOf(scope) > scopeRank.indexOf(cap)))}
+                        onClick={() => value !== scope && void put(p, scope)}>{label}</button>)}
+                    </div>}
+                    <PermissionToggle name={p.name} on={!!value} disabled={locked} toggle={() => void toggle(p)} />
+                  </div>
+                </div>
+              )
+            })}
+          </section>
+        ))}
+      </div>
     </>
   )
 }
@@ -157,6 +203,7 @@ function PersonOverrides({onBlocked}:{onBlocked(v:boolean):void}) {
   const [draft, setDraft] = useState<Record<string, '' | 'deny' | Scope>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     if (!userId) return
@@ -186,7 +233,7 @@ function PersonOverrides({onBlocked}:{onBlocked(v:boolean):void}) {
       const overrides = Object.entries(draft).filter(([key, v]) => v && (admin || me.permissions?.[key])).map(([key, v]) => (v === 'deny' ? { key, effect: 'deny' } : { key, effect: 'allow', scope: v }))
       const p = await api<NonNullable<typeof payload>>(`/users/${userId}/permissions`, { method: 'PUT', body: { overrides } })
       setPayload(p)
-      toast('حُفظت الصلاحيات الخاصة')
+      toast('تم الحفظ · الاستثناءات الخاصة')
     } catch (e) {
       toast(e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'لم يُحفظ', 'danger')
     } finally { setBusy(false) }
@@ -202,11 +249,15 @@ function PersonOverrides({onBlocked}:{onBlocked(v:boolean):void}) {
       <ErrorBanner text={error} />
       {payload && matrix.data && (
         <>
+          <label className="pm-search">
+            <Search size={17} aria-hidden="true" />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في الصلاحيات…" aria-label="بحث في الصلاحيات" />
+          </label>
           <SaveBar count={changes} busy={busy} save={()=>void save()} reset={()=>setDraft(Object.fromEntries(payload.overrides.map(o=>[o.key,o.effect==='deny'?'deny':o.scope??'branch'])))}/>
           <div className="af-permission-overrides"><ScrollTable label="الاستثناءات الفردية"><table className="tbl af-matrix">
             <thead><tr><th>الصلاحية</th><th>من دوره</th><th>استثناء</th><th>النتيجة</th></tr></thead>
             <tbody>
-              {matrix.data.permissions.map((p) => {
+              {matrix.data.permissions.filter((p) => matches(query.trim(), p)).map((p) => {
                 const fromRole = payload.role_grants[p.key]
                 const choice = draft[p.key]
                 const result = choice === 'deny' ? null : choice || fromRole
@@ -214,7 +265,7 @@ function PersonOverrides({onBlocked}:{onBlocked(v:boolean):void}) {
                 const rank: Scope[] = ['own', 'branch', 'all']
                 return (
                   <tr key={p.key}>
-                    <th scope="row">{p.name}</th>
+                    <th scope="row">{p.name}<small className="pm-explain">{EXPLAIN[p.key]}</small></th>
                     <td>{fromRole ? SCOPE_LABEL[fromRole] : '—'}</td>
                     <td>
                       <PermissionToggle name={p.name} on={!!result} disabled={busy || (!admin && !cap)} toggle={()=>setDraft(d=>({...d,[p.key]:result?'deny':fromRole?'':'own'}))}/>
