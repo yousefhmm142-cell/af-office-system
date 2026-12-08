@@ -108,7 +108,7 @@ export function ReportsPage() {
       <ErrorBanner text={error} />
       {trends && (
         <div className="trends">
-          <TrendChart title="استهلاك السولار في اليوم" unit="لتر" points={trends.consumption} empty="لا توجد تقارير توليد في هذه الفترة." />
+          <TrendChart series="generation" title="استهلاك السولار في اليوم" unit="لتر" points={trends.consumption} empty="لا توجد تقارير توليد في هذه الفترة." />
           <TrendChart title="المهام المنجزة في اليوم" unit="مهمة" points={trends.tasksDone} empty="لم تُنجز مهام في هذه الفترة." />
         </div>
       )}

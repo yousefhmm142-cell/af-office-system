@@ -20,6 +20,8 @@
   --nx-sky-bg: #E6EFFC;    --nx-sky: #2C5FAE;
   --nx-violet-bg: #EFEAFB; --nx-violet: #5C41AE;
   --nx-slate-bg: #F1EFEE;  --nx-slate: #8A8185;
+  /* لونا التشغيل: التوليد لهب برتقالي (طاقة تُنتج)، والتوزيع بنفسجي كهربائي (تيار يصل للناس) */
+  --nx-gen: #DD5A12; --nx-dist: #5B3FD0;
   --nx-rose-fill: #E7A1AE; --nx-mint-fill: #7CCBA3; --nx-amber-fill: #F0BF73; --nx-sky-fill: #94B8EC; --nx-violet-fill: #B3A2E6; --nx-slate-fill: #E4E0DD;
 }
 :root[data-theme='dark'] {
@@ -37,6 +39,7 @@
   --nx-sky-bg: #16273F;    --nx-sky: #8DB8F5;
   --nx-violet-bg: #261F3D; --nx-violet: #BBA8F5;
   --nx-slate-bg: #1F2228;  --nx-slate: #7D848F;
+  --nx-gen: #FF8F4A; --nx-dist: #A08BFF;
   --nx-rose-fill: #C4566A; --nx-mint-fill: #3FA878; --nx-amber-fill: #D29A3C; --nx-sky-fill: #4D82CF; --nx-violet-fill: #7F68C9; --nx-slate-fill: #2A2E36;
 }
 
@@ -1969,8 +1972,6 @@ html { scroll-behavior: smooth; }
 .nx-gm-nav a[aria-current] svg { color: currentColor; }
 .cc:has(.nx-gm-nav) [id^='gm-']:target { outline: 0; }
 
-.nx [data-series='generation'] { --series: color-mix(in srgb, var(--nx-amber) 62%, var(--nx-amber-fill)); }
-.nx [data-series='distribution'] { --series: color-mix(in srgb, var(--nx-sky) 62%, var(--nx-sky-fill)); }
 .nx-gm-pulse-note { display: inline-flex; align-items: center; gap: 12px; color: var(--nx-mute); font-size: .78rem; font-weight: 700; }
 
 .nx-gm-branches { grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 12px; margin-block-start: 4px; }
@@ -2318,15 +2319,12 @@ button.ex-kpi:focus-visible { outline: 2px solid var(--nx-rose-fill); outline-of
 @media (max-width: 640px) { .ex-panel-h { flex-wrap: wrap; } .ex-legend { display: none; } }
 
 /* ════════ تهذيب اللوحة التنفيذية: لون للحالة فقط، وأرقام أوضح، ورسوم أنعم ════════ */
-/* لونا السلسلتين مُتحقَّق منهما لعمى الألوان والتباين، نهاراً وليلاً */
-.nx [data-series='generation'] { --series: #C2761B; }
-.nx [data-series='distribution'] { --series: #3A6CC6; }
-:root[data-theme='dark'] .nx [data-series='generation'] { --series: #C88A34; }
-:root[data-theme='dark'] .nx [data-series='distribution'] { --series: #5E90E3; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .nx [data-series='generation'] { --series: #C88A34; }
-  :root:not([data-theme='light']) .nx [data-series='distribution'] { --series: #5E90E3; }
-}
+/* لونا السلسلتين رمزان (--nx-gen و--nx-dist) مُتحقَّق منهما لعمى الألوان والتباين، نهاراً وليلاً */
+[data-series='generation'] { --series: var(--nx-gen); }
+[data-series='distribution'] { --series: var(--nx-dist); }
+/* المساحتان تتراكبان: التوزيع أوضح فوق التوليد كي لا يختلطا لوناً رمادياً */
+.nx-gm-chart-stop[data-series='generation'][offset='0'] { stop-opacity: .13; }
+.nx-gm-chart-stop[data-series='distribution'][offset='0'] { stop-opacity: .24; }
 .nx-gm-chart[data-compact] .nx-gm-chart-line { stroke-width: 2; }
 .nx-gm-chart-dot { stroke-width: 2.5; }
 

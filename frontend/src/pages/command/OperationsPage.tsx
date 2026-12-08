@@ -85,7 +85,7 @@ function Figures({ days }: { days: Day[] }) {
     {cards.map(([m, label, icon, unit]) => {
       const total = periodValue(days, m)
       const perDay = m === 'efficiency' ? null : reported && total != null ? total / reported : null
-      return <article key={m} className="op-fig">
+      return <article key={m} className="op-fig" data-series={m}>
         <span className="op-fig-l">{icon}{label}</span>
         <b className="num">{fmt(total, m === 'efficiency' ? 2 : 0)}<small>{unit}</small></b>
         <Spark values={days.map((d) => dayValue(d, m))} />
@@ -101,7 +101,7 @@ function Compare({ rows, metric, onOpen }: { rows: BranchRow[]; metric: Metric; 
   const list = rows.map((r) => ({ r, v: periodValue(r.days, metric) })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1))
   const max = Math.max(1, ...list.map((x) => x.v ?? 0))
   const total = metric === 'efficiency' || metric === 'peak' ? null : list.reduce((a, x) => a + (x.v ?? 0), 0)
-  return <ol className="op-rank">
+  return <ol className="op-rank" data-series={metric}>
     {list.map(({ r, v }, i) => <li key={r.id}>
       <button type="button" onClick={() => onOpen(r.id)} aria-label={`${r.name}: ${fmt(v, metric === 'efficiency' ? 2 : 0)} ${unit}، افتح صفحة الفرع`}>
         <span className="op-rank-n num">{i + 1}</span>
@@ -122,7 +122,7 @@ function DayGrid({ rows, metric, onOpen }: { rows: BranchRow[]; metric: Metric; 
   const values = rows.flatMap((r) => r.days.map((d) => dayValue(d, metric))).filter((v): v is number => v != null)
   const lo = values.length ? Math.min(...values) : 0, hi = values.length ? Math.max(...values) : 1
   const share = (v: number) => (hi > lo ? (v - lo) / (hi - lo) : 1)
-  return <div className="op-grid-wrap" tabIndex={0} role="region" aria-label="مقارنة الفروع يوماً بيوم، قابلة للتمرير">
+  return <div className="op-grid-wrap" data-series={metric} tabIndex={0} role="region" aria-label="مقارنة الفروع يوماً بيوم، قابلة للتمرير">
     <table className="op-grid">
       <thead><tr><th scope="col">الفرع</th>{days.map((d) => <th key={d.date} scope="col"><span>{describeDay(d.date).weekday}</span><span className="num">{shortDate(d.date)}</span></th>)}</tr></thead>
       <tbody>{rows.map((r) => <tr key={r.id}>
