@@ -52,6 +52,7 @@ echo [4/7] Database: backup copy, then new tables...
 rem Stop the server of an earlier run first: nobody may use the site while the tables change.
 taskkill /fi "WINDOWTITLE eq AF Office - server*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq AF Office - interface*" /t /f >nul 2>&1
+taskkill /fi "WINDOWTITLE eq AF Office - scheduler*" /t /f >nul 2>&1
 cmd /c php "%ROOT%\tools\backup.php" > "%TEMP%\af-office-backup.txt" 2>&1
 set "BACKUPERR=%errorlevel%"
 type "%TEMP%\af-office-backup.txt"
@@ -81,16 +82,19 @@ echo [6/7] Starting the server and the interface...
 rem Close windows left from an earlier run, so the new ones can use ports 8000 and 5173.
 taskkill /fi "WINDOWTITLE eq AF Office - server*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq AF Office - interface*" /t /f >nul 2>&1
+taskkill /fi "WINDOWTITLE eq AF Office - scheduler*" /t /f >nul 2>&1
 start "AF Office - server - keep open" /d "%ROOT%\backend" cmd /k php artisan serve --host=127.0.0.1 --port=8000
 start "AF Office - interface - keep open" /d "%ROOT%\frontend" cmd /k npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+rem The scheduler runs timed jobs (late-report, mass-absence and late-task notices every 15 minutes).
+start "AF Office - scheduler - keep open" /min /d "%ROOT%\backend" cmd /k php artisan schedule:work
 
 echo [7/7] Opening the browser...
 timeout /t 10 /nobreak >nul
 start "" http://127.0.0.1:5173
 
 echo.
-echo Done. Two new windows are open: keep them open while you work.
-echo To stop the system, close those two windows.
+echo Done. Three new windows are open (the scheduler one is minimized): keep them open while you work.
+echo To stop the system, close those three windows.
 echo You can close this window.
 goto :eof
 
