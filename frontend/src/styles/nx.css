@@ -2404,3 +2404,30 @@ button.ex-kpi:hover .ex-go, button.ex-kpi:focus-visible .ex-go { opacity: 1; tra
   .ex-hero { grid-template-columns: minmax(0, 1fr); }
   .ex-hero-side { justify-content: space-between; }
 }
+
+/* frontend: batch A — office screen clock */
+.tv-clock { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 18px 28px; margin-block-end: 8px; border-radius: var(--nx-r); background: var(--nx-card); box-shadow: var(--nx-shadow); }
+.tv-clock-time { display: flex; align-items: baseline; color: var(--nx-ink); line-height: 1; }
+.tv-clock-time b { font-size: clamp(4rem, 9vw, 8.5rem); font-weight: 800; letter-spacing: -.02em; }
+.tv-clock-time small { font-size: clamp(1.6rem, 3vw, 2.8rem); color: var(--nx-mute); margin-inline-start: 4px; }
+.tv-clock-side { display: grid; gap: 4px; }
+.tv-clock-side em { font-style: normal; font-size: clamp(1.6rem, 3vw, 2.6rem); font-weight: 800; color: var(--nx-rose); }
+.tv-clock-side span { font-size: clamp(1rem, 1.6vw, 1.4rem); font-weight: 700; color: var(--nx-ink-2); }
+.tv-clock-side small { font-size: .95rem; color: var(--nx-mute); }
+.cc[data-tv] .ex-hero-main .cc-eyebrow { display: none; }
+@media (max-width: 700px) { .tv-clock { flex-direction: column; gap: 6px; padding: 14px; } .tv-clock-side { text-align: center; } }
+
+/* frontend: batch A — language switch and open pages */
+.lang-toggle { font: inherit; font-weight: 800; font-size: .82rem; letter-spacing: .02em; }
+.entry-theme { display: flex; gap: 8px; }
+.open-tabs { max-width: 1344px; margin: 8px auto 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
+.open-tabs::-webkit-scrollbar { display: none; }
+.open-tab { flex: none; display: inline-flex; align-items: center; max-inline-size: 210px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: 0 4px 12px -10px #0006; transition: background .15s, border-color .15s; }
+.open-tab a { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 4px 6px 0; padding-inline: 13px 4px; color: var(--muted); font-size: .8rem; font-weight: 700; text-decoration: none; }
+.open-tab button { display: grid; place-items: center; inline-size: 24px; block-size: 24px; margin-inline-end: 4px; border: 0; border-radius: 50%; background: transparent; color: var(--faint); cursor: pointer; }
+.open-tab button:hover, .open-tab button:focus-visible { background: var(--brand-soft); color: var(--ink); }
+.open-tab:hover { border-color: color-mix(in srgb, var(--brand) 30%, var(--line)); }
+.open-tab[aria-current] { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 45%, transparent); }
+.open-tab[aria-current] a { color: var(--ink); }
+@media (max-width: 900px) { .open-tabs { display: none; } }
+@media (max-width: 640px) { .topbar .lang-toggle { display: none; } }

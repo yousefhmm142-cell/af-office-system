@@ -4,6 +4,7 @@ import { useConfirm } from '../ui/Confirm'
 import { PageHead } from '../ui/PageHead'
 import { Avatar, Button } from '../ui/primitives'
 import { ChangePasswordForm } from './ChangePassword'
+import { lang, setLang, t } from '../lib/i18n'
 
 export function Account() {
   const user = useUser()
@@ -24,6 +25,8 @@ export function Account() {
           <div className="rows" style={{ marginTop: 12 }}>
             <div className="row"><span className="row-label">الدور</span><span className="row-value">{user.role?.name}</span></div>
             <div className="row"><span className="row-label">الفرع</span><span className="row-value">{user.branch?.name ?? 'كل الفروع'}</span></div>
+            <div className="row"><span className="row-label">{t('اللغة')}</span>
+              <span className="row-value"><button type="button" className="link-btn" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'العربية'}</button></span></div>
           </div>
           <Button icon={<LogOut size={16} />} onClick={async () => { if (await confirm({ title: 'تسجيل الخروج؟', confirmLabel: 'خروج' })) await signOut() }} style={{ marginTop: 12 }}>تسجيل الخروج</Button>
         </section>

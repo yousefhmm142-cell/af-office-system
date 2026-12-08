@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 interface DialogProps {
@@ -44,7 +45,7 @@ export function Dialog({ open, onClose, title, children, footer, aside, subtitle
               <h2 id={titleId}>{title}</h2>
               {subtitle && <p>{subtitle}</p>}
             </div>
-            <button type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق">
+            <button type="button" className="icon-btn" onClick={onClose} aria-label={t('إغلاق')}>
               <X size={18} />
             </button>
           </header>
