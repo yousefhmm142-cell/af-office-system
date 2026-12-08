@@ -9,10 +9,15 @@ if not "%~1"=="run" (
 )
 chcp 65001 >nul
 cd /d "%~dp0backend"
-cmd /c php artisan migrate --force
+cmd /c php artisan migrate --force --no-ansi
+if errorlevel 1 goto migratefailed
 echo Adding demo data... (about half a minute)
 cmd /c php artisan app:demo
-if not errorlevel 3 goto done
+if errorlevel 3 goto old
+if errorlevel 1 goto demofailed
+goto done
+
+:old
 
 echo.
 echo Demo data already exists, made on an earlier day.
@@ -20,10 +25,24 @@ echo Rebuild it for today? This ERASES everything in this test database and star
 choice /c YN /m "Rebuild demo data (Y = yes, N = no)"
 if errorlevel 2 goto :eof
 echo Erasing the test database and adding fresh demo data... (about half a minute)
-cmd /c php artisan migrate:fresh --force
+cmd /c php artisan migrate:fresh --force --no-ansi
+if errorlevel 1 goto migratefailed
 cmd /c php artisan app:demo
+if errorlevel 1 goto demofailed
 
 :done
 echo.
 echo Demo accounts use the code 123456  (mgmt.demo, hr.demo, gaza.manager, camp2.c1)
+goto :eof
+
+:migratefailed
+echo.
+echo ERROR: updating the database tables failed (the message is above).
+echo No demo data was added. Send a photo of this window to the developers.
+goto :eof
+
+:demofailed
+echo.
+echo ERROR: adding demo data failed (the message is above).
+echo Send a photo of this window to the developers.
 goto :eof
