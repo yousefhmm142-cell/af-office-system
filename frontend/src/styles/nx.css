@@ -2431,3 +2431,15 @@ button.ex-kpi:hover .ex-go, button.ex-kpi:focus-visible .ex-go { opacity: 1; tra
 .open-tab[aria-current] a { color: var(--ink); }
 @media (max-width: 900px) { .open-tabs { display: none; } }
 @media (max-width: 640px) { .topbar .lang-toggle { display: none; } }
+
+/* frontend: batch A — report paper: filters line and page numbers on the landscape report */
+.ps-filters { display: none; }
+@media print {
+  @page attendance-landscape {
+    @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font: 9pt 'Almarai', sans-serif; color: #444; }
+  }
+  .print-sheet .ps-filters { display: block; margin: 0 0 8px; padding: 4px 8px; border: 1px solid #000; font-size: 10pt; text-align: center; }
+  .report-print .rp-block { break-inside: auto; }
+  .report-print .rp-block table { margin-bottom: 4px; }
+}
+@media print { .ai-fab, .ai-layer, .ai-panel, .open-tabs { display: none !important; } }

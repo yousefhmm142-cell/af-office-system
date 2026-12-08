@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileSpreadsheet, Printer, ScrollText } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, Printer, ScrollText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useUser } from '../../app/auth'
@@ -16,6 +16,7 @@ import { weekStart } from '../attendance/WeekSheet'
 import { SignFooter } from '../sheets/SignFooter'
 import { buildReport, compareSection, dailySeries, daysOf, periodMetrics, type Cell, type ReportData, type Section } from './build'
 import { downloadExcel } from './excel'
+import { printToPdf } from '../../lib/printPdf'
 import { TrendChart } from './TrendChart'
 
 type Period = 'week' | 'month'
@@ -98,7 +99,8 @@ export function ReportsPage() {
         <button type="button" className="icon-btn" aria-label="الفترة التالية" disabled={isCurrent} onClick={() => move(1)}><ChevronLeft size={18} /></button>
         <div className="ph-actions">
           <Button variant="secondary" icon={<ScrollText size={17} />} onClick={() => navigate('/tasks/seal-work')}>كشف أعمال الأختام</Button>
-          <Button variant="secondary" icon={<Printer size={17} />} onClick={() => window.print()}>طباعة / PDF</Button>
+          <Button variant="secondary" icon={<Printer size={17} />} disabled={!sections} onClick={() => window.print()}>طباعة</Button>
+          <Button variant="secondary" icon={<FileDown size={17} />} disabled={!sections} onClick={() => printToPdf(`تقرير ${branchName} · ${label}`)}>تنزيل PDF</Button>
           <Button variant="primary" icon={<FileSpreadsheet size={17} />} busy={busy} disabled={!sections} onClick={() => void excel()}>Excel</Button>
         </div>
       </div>
@@ -121,8 +123,9 @@ export function ReportsPage() {
               <b>تقرير {branchName} · {period === 'week' ? 'أسبوعي' : 'شهري'}</b>
               <span className="num">{label}</span>
             </div>
-            <div className="ps-date">طُبع: <span className="num">{stamp(new Date().toISOString())}</span></div>
+            <div className="ps-date">تاريخ الإصدار: <span className="num">{stamp(new Date().toISOString())}</span></div>
           </header>
+          <p className="ps-filters">الفرع: <b>{branchName || '—'}</b> · نوع التقرير: <b>{period === 'week' ? 'أسبوعي' : 'شهري'}</b> · الفترة: <b className="num">{describeDay(from).date} ← {describeDay(to).date}</b>{isCurrent && ' · الفترة لم تنتهِ بعد'}</p>
           {sections.map((s) => (
             <div key={s.key} className="rp-block">
               <h2>{s.title}</h2>
