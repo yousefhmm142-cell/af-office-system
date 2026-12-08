@@ -82,7 +82,7 @@ class AttendancePolicyTest extends TestCase
     {
         $this->at('2026-11-26 07:55');
         $me = $this->actAs(Role::EMPLOYEE, $this->branch);
-        DB::table('annual_leave_allowances')->insert(['user_id' => $me->id, 'year' => 2026, 'days' => 14]);
+        DB::table('leave_balances')->insert(['user_id' => $me->id, 'leave_type_id' => DB::table('leave_types')->where('code', 'annual')->value('id'), 'year' => 2026, 'entitled' => 14]);
         $this->postJson('/api/attendance/punch', ['method' => 'app'])->assertJsonPath('status', 'in');
         $this->postJson('/api/leaves', ['kind' => 'sick', 'starts' => '2026-11-29', 'ends' => '2026-11-29', 'reason' => 'مراجعة طبية'])->assertSuccessful();
 

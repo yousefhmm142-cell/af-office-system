@@ -299,6 +299,19 @@ class AttendanceController extends Controller
             'reason' => ['nullable', 'string', 'max:300'],
         ]);
         $target = User::with('role', 'employee')->findOrFail($data['user_id']);
+
+        return response()->json(['day' => $this->day($this->applyDay($actor, $target, $data))]);
+    }
+
+    /**
+     * Enters or corrects one day for someone, as the branch manager or HR would by hand. Used by the
+     * form above and by an approved attendance-fix request. Every change is kept.
+     *
+     * @param  array{date:string, check_in:?string, check_out:?string, reason:?string}  $data
+     */
+    public function applyDay(User $actor, User $target, array $data): AttendanceDay
+    {
+        $data += ['check_in' => null, 'check_out' => null, 'reason' => null];
         abort_if($actor->id === $target->id && ! $actor->isSuperAdmin(), 403, 'لا يمكنك تعديل حضورك بنفسك.');
         UserController::assertCanManage($actor, $target->role, $target->branch_id, 'attendance.manage');
         if ($data['date'] > $this->svc->now()->toDateString()) {
@@ -351,7 +364,7 @@ class AttendanceController extends Controller
             return $day;
         });
 
-        return response()->json(['day' => $this->day($day->fresh())]);
+        return $day->fresh();
     }
 
     public function approve(Request $request): JsonResponse

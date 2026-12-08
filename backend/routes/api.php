@@ -137,6 +137,24 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             ->whereIn('action', ['add-roll', 'update-roll', 'delete-roll', 'issue', 'assign-batch', 'update-batch', 'add-to-batch', 'delete-batch', 'record', 'return-to-stock']);
         Route::get('attendance/me', [AttendanceController::class, 'me']);
         Route::get('me/home', [\App\Http\Controllers\Api\MeController::class, 'home']);
+        Route::get('me/documents', [\App\Http\Controllers\Api\MeController::class, 'documents']);
+        Route::patch('me/contact', [\App\Http\Controllers\Api\MeController::class, 'contact'])->middleware('throttle:20,1');
+        Route::get('leave-types', [\App\Http\Controllers\Api\LeaveTypeController::class, 'index']);
+        Route::post('leave-types', [\App\Http\Controllers\Api\LeaveTypeController::class, 'store'])->middleware('perm:leaves.decide');
+        Route::patch('leave-types/{id}', [\App\Http\Controllers\Api\LeaveTypeController::class, 'update'])->whereNumber('id')->middleware('perm:leaves.decide');
+        Route::get('leave-balances', [\App\Http\Controllers\Api\LeaveTypeController::class, 'balances']);
+        Route::put('employees/{user}/leave-balances', [\App\Http\Controllers\Api\LeaveTypeController::class, 'setBalances']);
+        Route::post('leaves/{id}/cancel', [LeaveController::class, 'cancel'])->whereNumber('id');
+        Route::get('requests', [\App\Http\Controllers\Api\EmployeeRequestController::class, 'index']);
+        Route::post('requests', [\App\Http\Controllers\Api\EmployeeRequestController::class, 'store'])->middleware('throttle:30,1');
+        Route::post('requests/{id}/cancel', [\App\Http\Controllers\Api\EmployeeRequestController::class, 'cancel'])->whereNumber('id');
+        Route::get('requests/{id}/document', [\App\Http\Controllers\Api\EmployeeRequestController::class, 'document'])->whereNumber('id');
+        Route::get('approvals', [\App\Http\Controllers\Api\ApprovalController::class, 'index']);
+        Route::post('approvals/{type}/{id}', [\App\Http\Controllers\Api\ApprovalController::class, 'decide'])
+            ->whereIn('type', ['leave', 'request', 'payslip_objection', 'payroll_batch'])->whereNumber('id');
+        Route::post('payroll/mine/{item}/acknowledge', [PayrollController::class, 'acknowledge']);
+        Route::post('payroll/mine/{item}/objection', [PayrollController::class, 'objection'])->middleware('throttle:10,1');
+        Route::post('payroll/items/{item}/objection/resolve', [PayrollController::class, 'resolveObjection'])->middleware('perm:payroll.manage');
         Route::get('attendance/matrix', [AttendanceController::class, 'matrix'])->middleware('perm:attendance.view');
         Route::get('settings/attendance-policy', [\App\Http\Controllers\Api\AttendancePolicyController::class, 'show'])->middleware('perm:attendance.policy');
         Route::put('settings/attendance-policy', [\App\Http\Controllers\Api\AttendancePolicyController::class, 'update'])->middleware('perm:attendance.policy');

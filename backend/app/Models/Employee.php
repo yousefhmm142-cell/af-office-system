@@ -20,7 +20,7 @@ class Employee extends Model
 
     public const STATUSES = ['active', 'trainee', 'suspended', 'terminated'];
 
-    protected $fillable = ['user_id', ...self::PERSONAL, ...self::JOB, 'status', 'termination_reason', 'avatar_path'];
+    protected $fillable = ['user_id', ...self::PERSONAL, ...self::JOB, 'status', 'termination_reason', 'avatar_path', 'email'];
 
     protected function casts(): array
     {

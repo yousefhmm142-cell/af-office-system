@@ -380,7 +380,7 @@ class EmployeeController extends Controller
         $summary = app(PayrollService::class)->attendanceSummary($user, $month);
 
         return [
-            'annual_leave' => ['year' => (int) substr($month, 0, 4), 'days' => DB::table('annual_leave_allowances')->where('user_id', $user->id)->where('year', substr($month, 0, 4))->value('days'), 'used' => LeaveController::annualUsed($user->id, (int) substr($month, 0, 4))],
+            'annual_leave' => ['year' => (int) substr($month, 0, 4), 'days' => LeaveController::annualDays($user->id, (int) substr($month, 0, 4)), 'used' => LeaveController::annualUsed($user->id, (int) substr($month, 0, 4))],
             'attendance' => ['month' => $month, 'late_minutes' => $summary['late_minutes'], 'absent_days' => $summary['absent_days']],
             'user' => Present::user($user),
             'personal' => $emp->only(Employee::PERSONAL),

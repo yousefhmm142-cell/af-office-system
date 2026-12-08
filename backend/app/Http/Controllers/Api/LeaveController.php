@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AttendanceService;
+use App\Services\LeaveBook;
 use App\Support\Access;
 use App\Support\Audit;
 use Carbon\CarbonImmutable;
@@ -21,8 +22,17 @@ class LeaveController extends Controller
 
     public static function annualUsed(int $userId, int $year): int
     {
-        return DB::table('leave_days as d')->join('leave_requests as l', 'l.id', '=', 'd.request_id')->where('l.user_id', $userId)
-            ->where('l.kind', 'annual')->where('l.status', 'approved')->whereYear('d.date', $year)->count();
+        $annual = DB::table('leave_types')->where('code', 'annual')->value('id');
+
+        return $annual ? app(LeaveBook::class)->used($userId, $annual, $year) : 0;
+    }
+
+    /** The annual entitlement (entitled + carried) for a year, or null when none was set. */
+    public static function annualDays(int $userId, int $year): ?int
+    {
+        $annual = DB::table('leave_types')->where('code', 'annual')->value('id');
+
+        return $annual ? app(LeaveBook::class)->entitlement($userId, $annual, $year) : null;
     }
 
     public function allowance(Request $request, User $user): JsonResponse
@@ -33,7 +43,9 @@ class LeaveController extends Controller
         DB::transaction(function () use ($user, $data) {
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             abort_if($data['days'] < self::annualUsed($user->id, $data['year']), 422, 'الرصيد أقل من الأيام المعتمدة.');
-            DB::table('annual_leave_allowances')->updateOrInsert(['user_id' => $user->id, 'year' => $data['year']], ['days' => $data['days']]);
+            DB::table('leave_balances')->updateOrInsert(
+                ['user_id' => $user->id, 'leave_type_id' => DB::table('leave_types')->where('code', 'annual')->value('id'), 'year' => $data['year']],
+                ['entitled' => $data['days'], 'updated_at' => now(), 'created_at' => now()]);
             Audit::log('leave.allowance', $user, null, $data);
         });
 
@@ -86,13 +98,20 @@ class LeaveController extends Controller
         $actor = $request->user();
         abort_unless($actor->branch_id, 422, 'يلزم تحديد الفرع في ملف الموظف.');
         $data = $request->validate([
-            'kind' => ['required', Rule::in(['annual', 'sick', 'other', 'permission'])],
+            'kind' => ['required_without:leave_type_id', Rule::in(['annual', 'sick', 'other', 'permission'])],
+            'leave_type_id' => ['nullable', 'integer', Rule::exists('leave_types', 'id')->where('active', true)],
             'starts' => ['required', 'date_format:Y-m-d'],
             'ends' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts'],
             'from_time' => ['required_if:kind,permission', 'prohibited_unless:kind,permission', 'date_format:H:i'],
             'to_time' => ['required_if:kind,permission', 'prohibited_unless:kind,permission', 'date_format:H:i'],
             'reason' => ['required', 'string', 'max:300'],
         ]);
+        if (! empty($data['leave_type_id'])) {
+            abort_if(($data['kind'] ?? null) === 'permission', 422, 'الإذن لا يحمل نوع إجازة.');
+            $data['kind'] = LeaveBook::kindOf(DB::table('leave_types')->find($data['leave_type_id']));
+        } else {
+            $data['leave_type_id'] = app(LeaveBook::class)->typeFor($data['kind'], null)?->id;
+        }
         $id = DB::transaction(function () use ($actor, $data) {
             User::whereKey($actor->id)->lockForUpdate()->firstOrFail();
             $days = $this->scheduledDays($actor, $data);
@@ -153,9 +172,43 @@ class LeaveController extends Controller
 
     public function decide(Request $request, int $id): JsonResponse
     {
-        $actor = $request->user();
         $action = $request->validate(['action' => ['required', Rule::in(['approved', 'rejected', 'cancelled', 'escalated'])]])['action'];
         $note = $request->validate(['note' => ['nullable', 'string', 'max:500']])['note'] ?? null;
+        $this->decideAs($request->user(), $id, $action, $note);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** The requester withdraws a request that nobody decided yet. */
+    public function cancel(Request $request, int $id): JsonResponse
+    {
+        $row = DB::table('leave_requests')->find($id);
+        abort_unless($row && $row->user_id === $request->user()->id, 404);
+        abort_unless(in_array($row->status, ['pending', 'escalated'], true), 422, 'لا يمكن إلغاء طلب بعد القرار عليه.');
+        $this->decideAs($request->user(), $id, 'cancelled', null);
+
+        return response()->json(['ok' => true, 'status' => 'cancelled']);
+    }
+
+    /** Which actions this person may take on a request, by the existing rules (none on their own but cancelling). */
+    public static function actionsFor(User $actor, object $row): array
+    {
+        if ($row->user_id == $actor->id) {
+            return in_array($row->status, ['pending', 'escalated'], true) ? ['cancelled'] : [];
+        }
+        $actions = [];
+        if (Access::allowsBranch($actor, 'leaves.decide', $row->branch_id)) {
+            $actions = $row->status === 'pending' ? ['approved', 'rejected', 'escalated', 'cancelled'] : ($row->status === 'approved' ? ['cancelled'] : []);
+        }
+        if ($row->status === 'escalated' && Access::allowsBranch($actor, 'leaves.final', $row->branch_id)) {
+            $actions = array_merge($actions, ['approved', 'rejected']);
+        }
+
+        return array_values(array_unique($actions));
+    }
+
+    public function decideAs(User $actor, int $id, string $action, ?string $note): void
+    {
         DB::transaction(function () use ($id, $actor, $action, $note) {
             $row = DB::table('leave_requests')->where('id', $id)->lockForUpdate()->first();
             abort_unless($row, 404);
@@ -170,11 +223,13 @@ class LeaveController extends Controller
             if ($action === 'approved') {
                 abort_unless($target->branch_id == $row->branch_id, 422, 'تغيّر فرع الموظف منذ تقديم الطلب.');
                 $dates = $this->scheduledDays($target, (array) $row);
-                if ($row->kind === 'annual') {
+                $type = $row->kind === 'permission' ? null : app(LeaveBook::class)->typeFor($row->kind, $row->leave_type_id);
+                if ($type?->deducts_balance) {
+                    $book = app(LeaveBook::class);
                     foreach (collect($dates)->countBy(fn ($date) => substr($date, 0, 4)) as $year => $count) {
-                        $allowance = DB::table('annual_leave_allowances')->where('user_id', $target->id)->where('year', $year)->value('days');
-                        abort_if($allowance === null, 422, 'حدّد رصيد الإجازة السنوية للموظف لسنة '.$year.' قبل الاعتماد.');
-                        abort_if(self::annualUsed($target->id, $year) + $count > $allowance, 422, 'رصيد الإجازة السنوية غير كافٍ.');
+                        $allowance = $book->entitlement($target->id, $type->id, (int) $year);
+                        abort_if($allowance === null, 422, 'حدّد رصيد إجازة «'.$type->name.'» للموظف لسنة '.$year.' قبل الاعتماد.');
+                        abort_if($book->used($target->id, $type->id, (int) $year) + $count > $allowance, 422, 'رصيد إجازة «'.$type->name.'» غير كافٍ.');
                     }
                 }
                 $this->saveDays($id, $dates);
@@ -183,7 +238,5 @@ class LeaveController extends Controller
             DB::table('leave_request_reads')->where('leave_request_id', $id)->where('user_id', '!=', $actor->id)->delete();
             Audit::log('leave.decision', $target, ['status' => $row->status], ['request_id' => $id, 'status' => $action], $management && in_array($action, ['approved', 'rejected'], true) ? $note : null);
         });
-
-        return response()->json(['ok' => true]);
     }
 }
