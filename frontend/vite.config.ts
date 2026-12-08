@@ -36,6 +36,14 @@ export default defineConfig({
       workbox: {
         // The whole app is kept on the phone, so it opens without internet.
         globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg}'],
+        // Big libraries used only for Excel/PDF files are not part of the install: they are fetched the first
+        // time someone needs them and kept after that (their names change with every version, so keeping is safe).
+        globIgnores: ['**/assets/exceljs*', '**/assets/pdf.worker*', '**/assets/subscriberPdf*', '**/assets/html2canvas*'],
+        runtimeCaching: [{
+          urlPattern: ({ url }) => url.origin === self.location.origin && /\/assets\/(exceljs|pdf\.worker|subscriberPdf|html2canvas)[^/]*\.m?js$/.test(url.pathname),
+          handler: 'CacheFirst',
+          options: { cacheName: 'af-heavy-libs', expiration: { maxEntries: 12 } },
+        }],
         skipWaiting: false,
         clientsClaim: false,
         navigateFallback: '/index.html',
