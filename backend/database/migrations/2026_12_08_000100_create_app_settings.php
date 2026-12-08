@@ -24,6 +24,8 @@ return new class extends Migration
 
     public function down(): void
     {
+        \Illuminate\Support\Facades\DB::table('work_schedules')->whereNull('grace_minutes')->update(['grace_minutes' => 10]);
+        \Illuminate\Support\Facades\DB::table('work_schedules')->whereNull('overtime_min_minutes')->update(['overtime_min_minutes' => 15]);
         Schema::table('work_schedules', function (Blueprint $table) {
             $table->unsignedSmallInteger('grace_minutes')->nullable(false)->default(10)->change();
             $table->unsignedSmallInteger('overtime_min_minutes')->nullable(false)->default(15)->change();
