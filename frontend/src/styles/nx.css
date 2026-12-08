@@ -2475,3 +2475,19 @@ button.ex-kpi:hover .ex-go, button.ex-kpi:focus-visible .ex-go { opacity: 1; tra
   .pm-row { flex-direction: column; align-items: stretch; gap: 8px; }
   .pm-ctrl { justify-content: space-between; }
 }
+
+/* frontend: batch A — my profile: last 30 days, PIN */
+.nx-emp > .my30, .nx-emp > .my-pin { margin-block: 0; }
+.my30-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.my30-top span { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--nx-sunk); }
+.my30-top b { font-size: 1.5rem; font-weight: 800; color: var(--nx-ink); }
+.my30-top small { color: var(--nx-mute); font-size: .76rem; font-weight: 700; }
+.my30-bar { display: flex; gap: 3px; height: 12px; border-radius: 8px; overflow: hidden; background: var(--nx-sunk); }
+.my30-bar i { display: block; min-inline-size: 6px; background: var(--h-fill); }
+.my30-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; color: var(--nx-ink-2); font-size: .82rem; }
+.my30-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.my30-legend i { inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--h-fill); }
+.my30-skel { height: 120px; border-radius: 14px; background: linear-gradient(90deg, var(--nx-sunk), color-mix(in srgb, var(--nx-sunk) 45%, var(--nx-card)), var(--nx-sunk)); background-size: 200% 100%; animation: cc-shim 1.4s linear infinite; }
+.my-pin { max-inline-size: 560px; }
+@media (max-width: 480px) { .my30-top b { font-size: 1.2rem; } }
+.nx-hero { grid-template-columns: minmax(0, 1fr); }
