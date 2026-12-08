@@ -15,6 +15,7 @@ use App\Support\Access;
 use App\Support\Audit;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -384,7 +385,8 @@ class PayrollController extends Controller
         $advances = Advance::where('user_id', $request->user()->id)->get()->map(fn ($a) => $this->presentAdvance($a))->filter(fn ($a) => $a['remaining'] > 0)->values();
 
         return response()->json([
-            'items' => $items->map(fn ($i) => $this->presentItem($i) + ['batch' => $this->presentBatch($i->batch)]),
+            // The batch as the employee sees it: its name and state, not the whole payroll's total or headcount.
+            'items' => $items->map(fn ($i) => $this->presentItem($i) + ['batch' => Arr::except($this->presentBatch($i->batch), ['total_net', 'employees_count', 'created_by', 'approved_by'])]),
             'advances' => $advances,
         ]);
     }

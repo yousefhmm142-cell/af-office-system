@@ -289,8 +289,9 @@ class CommandOperations
             $now->subDays($span - 1)->toDateString(), $today,
         ])->where(fn ($query) => $query->whereNotNull('check_in')->orWhereNotNull('check_out'))->get()->groupBy(fn ($day) => $day->date->toDateString());
         $people = [];
+        $boards = $attendance->boardRowsFor($ids, $days->keys()->map(fn ($date) => (string) $date)->all());
         foreach ($days as $date => $logs) {
-            $rows = $attendance->boardRows($ids, $date)->flatten(1)->keyBy('user.id');
+            $rows = $boards[(string) $date]->flatten(1)->keyBy('user.id');
             foreach ($logs as $log) {
                 $row = $rows->get($log->user_id);
                 if (! $row) {

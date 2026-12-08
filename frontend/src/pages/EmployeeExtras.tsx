@@ -43,7 +43,7 @@ export function ProfilePhoto({ file, size = 96, hue, onChange }: { file: File_; 
     if (f.size > 4 * 1024 * 1024) return toast('الصورة كبيرة، الحد الأقصى ٤ ميغابايت.', 'danger')
     setBusy(true)
     try {
-      const body = new FormData(); body.append('avatar', f)
+      const body = new FormData(); body.append('avatar', await shrinkPhoto(f))
       onChange?.(await api<File_>(`/employees/${id}/avatar`, { method: 'POST', body }))
       toast('حُدّثت الصورة الشخصية')
     } catch (e) { toast(e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'تعذّر رفع الصورة', 'danger') }
@@ -187,3 +187,29 @@ export function TaskLogCard({ file }: { file: File_ }) {
   )
 }
 
+/**
+ * A phone photo can be several megabytes while it is shown at most a few hundred pixels wide:
+ * it is reduced to 512 pixels on its longer side before upload, so the file opens fast on weak connections.
+ * If the browser cannot do it, the original is sent as before.
+ */
+async function shrinkPhoto(f: globalThis.File, max = 512): Promise<Blob | globalThis.File> {
+  try {
+    const url = URL.createObjectURL(f)
+    try {
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
+      if (scale === 1 && f.size <= 300 * 1024) return f
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(img.naturalWidth * scale)
+      canvas.height = Math.round(img.naturalHeight * scale)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return f
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      const type = f.type === 'image/png' ? 'image/png' : 'image/jpeg'
+      const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.86))
+      return blob && blob.size < f.size ? new globalThis.File([blob], f.name.replace(/\.[^.]+$/, type === 'image/png' ? '.png' : '.jpg'), { type }) : f
+    } finally { URL.revokeObjectURL(url) }
+  } catch { return f }
+}
