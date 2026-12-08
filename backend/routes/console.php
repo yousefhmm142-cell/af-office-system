@@ -33,3 +33,6 @@ Artisan::command('app:super-admin {username} {--name=}', function (string $usern
     $user->save();
     $this->info("تم: أصبح {$username} سوبر أدمن.");
 })->purpose('Create or restore a super admin account');
+
+// Late reports, mass absence and overdue tasks become notices (each sent once).
+\Illuminate\Support\Facades\Schedule::command('app:notify-scan')->everyFifteenMinutes()->withoutOverlapping();

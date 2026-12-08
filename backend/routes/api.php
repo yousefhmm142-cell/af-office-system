@@ -136,6 +136,16 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('seals/{action}', [SealController::class, 'update'])
             ->whereIn('action', ['add-roll', 'update-roll', 'delete-roll', 'issue', 'assign-batch', 'update-batch', 'add-to-batch', 'delete-batch', 'record', 'return-to-stock']);
         Route::get('attendance/me', [AttendanceController::class, 'me']);
+        Route::put('permissions/roles/{role}/{perm}', [PermissionController::class, 'toggleRole'])->where('perm', '[a-z_]+\.[a-z_]+')->middleware('perm:permissions.manage');
+        Route::put('permissions/users/{user}/{perm}', [PermissionController::class, 'toggleUser'])->where('perm', '[a-z_]+\.[a-z_]+')->middleware('perm:permissions.manage');
+        Route::get('notifications', [\App\Http\Controllers\Api\NotificationController::class, 'index']);
+        Route::get('notifications/count', [\App\Http\Controllers\Api\NotificationController::class, 'count']);
+        Route::post('notifications/read-all', [\App\Http\Controllers\Api\NotificationController::class, 'readAll']);
+        Route::post('notifications/{id}/read', [\App\Http\Controllers\Api\NotificationController::class, 'read'])->whereNumber('id');
+        Route::get('org-chart', [\App\Http\Controllers\Api\DirectoryController::class, 'orgChart'])->middleware('perm:employees.view');
+        Route::get('search', [\App\Http\Controllers\Api\DirectoryController::class, 'search'])->middleware('throttle:60,1');
+        Route::get('employees/{user}/offboarding', [\App\Http\Controllers\Api\OffboardingController::class, 'show'])->middleware('perm:employees.manage');
+        Route::post('employees/{user}/offboarding', [\App\Http\Controllers\Api\OffboardingController::class, 'store'])->middleware('perm:employees.manage');
         Route::get('me/home', [\App\Http\Controllers\Api\MeController::class, 'home']);
         Route::get('me/documents', [\App\Http\Controllers\Api\MeController::class, 'documents']);
         Route::patch('me/contact', [\App\Http\Controllers\Api\MeController::class, 'contact'])->middleware('throttle:20,1');

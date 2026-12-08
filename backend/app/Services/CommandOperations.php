@@ -198,7 +198,7 @@ class CommandOperations
         return $hours === null ? null : round($hours, 1);
     }
 
-    private function peak(?array $report, Collection $equipment): array
+    public function peak(?array $report, Collection $equipment): array
     {
         $best = ['peak_pct' => null, 'worst_generator' => null];
         $generators = $equipment->keyBy('id');

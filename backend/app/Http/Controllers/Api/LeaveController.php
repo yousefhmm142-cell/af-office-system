@@ -9,6 +9,7 @@ use App\Services\AttendanceService;
 use App\Services\LeaveBook;
 use App\Support\Access;
 use App\Support\Audit;
+use App\Support\Notify;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -120,6 +121,8 @@ class LeaveController extends Controller
             $id = DB::table('leave_requests')->insertGetId($data + ['user_id' => $actor->id, 'branch_id' => $actor->branch_id, 'created_at' => now(), 'updated_at' => now()]);
             $this->saveDays($id, $days);
             Audit::log('leave.requested', $actor, null, ['request_id' => $id]);
+            Notify::event('leave.requested', ['title' => ($data['kind'] === 'permission' ? 'طلب إذن من ' : 'طلب إجازة من ').$actor->name,
+                'body' => $data['starts'].($data['ends'] !== $data['starts'] ? ' → '.$data['ends'] : ''), 'link' => '/leaves'], $actor->branch_id);
 
             return $id;
         });
@@ -236,6 +239,11 @@ class LeaveController extends Controller
             }
             DB::table('leave_requests')->where('id', $id)->update(['status' => $action, 'updated_at' => now()]);
             DB::table('leave_request_reads')->where('leave_request_id', $id)->where('user_id', '!=', $actor->id)->delete();
+            $labels = ['approved' => 'اعتُمد', 'rejected' => 'رُفض', 'escalated' => 'أُحيل إلى الإدارة', 'cancelled' => 'أُلغي'];
+            if ($row->user_id !== $actor->id) {
+                Notify::event('leave.decided', ['title' => ($row->kind === 'permission' ? 'طلب الإذن ' : 'طلب الإجازة ').$labels[$action],
+                    'body' => $note, 'link' => '/leaves', 'to' => [$row->user_id]], null, $action === 'escalated' ? 'important' : 'normal');
+            }
             Audit::log('leave.decision', $target, ['status' => $row->status], ['request_id' => $id, 'status' => $action], $management && in_array($action, ['approved', 'rejected'], true) ? $note : null);
         });
     }

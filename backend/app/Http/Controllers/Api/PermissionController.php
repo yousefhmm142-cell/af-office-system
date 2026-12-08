@@ -201,6 +201,40 @@ class PermissionController extends Controller
         return response()->json($payload);
     }
 
+    /** Flip one permission of a role: scope own|branch|all, or null to take it away. Same rules as the full form. */
+    public function toggleRole(Request $request, Role $role, string $perm): JsonResponse
+    {
+        $scope = $request->validate(['scope' => ['present', 'nullable', Rule::in(Access::SCOPES)]])['scope'];
+
+        return $this->updateRole($this->sub($request, 'PATCH', ['grants' => [$perm => $scope]]), $role);
+    }
+
+    /** Set one personal exception: effect allow|deny (with a scope for allow), or null to remove it. */
+    public function toggleUser(Request $request, User $user, string $perm): JsonResponse
+    {
+        $data = $request->validate([
+            'effect' => ['present', 'nullable', Rule::in(['allow', 'deny'])],
+            'scope' => ['nullable', Rule::in(Access::SCOPES)],
+        ]);
+        $actor = $request->user();
+        $mine = $actor->isSuperAdmin() ? null : array_keys(Access::effective($actor));
+        $overrides = collect($this->userPayload($user)['overrides'])->reject(fn ($o) => $o['key'] === $perm)
+            ->filter(fn ($o) => $mine === null || in_array($o['key'], $mine, true))->values()->all();
+        if ($data['effect']) {
+            $overrides[] = ['key' => $perm, 'effect' => $data['effect'], 'scope' => $data['effect'] === 'allow' ? ($data['scope'] ?? 'branch') : null];
+        }
+
+        return $this->updateUser($this->sub($request, 'PUT', ['overrides' => $overrides]), $user);
+    }
+
+    private function sub(Request $request, string $method, array $body): Request
+    {
+        $sub = Request::create($request->getPathInfo(), $method, $body);
+        $sub->setUserResolver(fn () => $request->user());
+
+        return $sub;
+    }
+
     private function userPayload(User $user): array
     {
         $overrides = DB::table('user_permissions')->join('permissions', 'permissions.id', '=', 'permission_id')

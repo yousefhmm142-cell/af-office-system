@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AttendanceService;
 use App\Support\Access;
 use App\Support\Audit;
+use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -75,6 +76,7 @@ class EmployeeRequestController extends Controller
             'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
         ]);
         Audit::log('request.created', $actor, null, ['request_id' => $id, 'kind' => $kind]);
+        Notify::event('request.created', ['title' => self::KINDS[$kind].' من '.$actor->name, 'body' => $payload['date'] ?? null, 'link' => '/approvals'], $actor->branch_id);
 
         return response()->json(['request' => self::present(DB::table('employee_requests')->find($id))], 201);
     }
@@ -118,6 +120,8 @@ class EmployeeRequestController extends Controller
             DB::table('employee_requests')->where('id', $id)->update([
                 'status' => $status, 'decided_by' => $actor->id, 'decided_at' => now(), 'note' => $note, 'updated_at' => now(),
             ]);
+            Notify::event('request.decided', ['title' => self::KINDS[$row->kind].($status === 'approved' ? ': اعتُمد' : ': رُفض'),
+                'body' => $note, 'link' => '/requests', 'to' => [$row->user_id]], null);
             Audit::log('request.decided', User::find($row->user_id), ['status' => 'pending'], ['request_id' => $id, 'kind' => $row->kind, 'status' => $status], $note, $row->branch_id);
         });
 

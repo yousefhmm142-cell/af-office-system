@@ -15,6 +15,7 @@ use App\Services\AttendanceService;
 use App\Services\PayrollService;
 use App\Support\Access;
 use App\Support\Audit;
+use App\Support\Notify;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -166,6 +167,8 @@ class EmployeeController extends Controller
                 $user->forceFill(['is_active' => true])->save();
             }
             Audit::log('employee.status', $user, ['status' => $old], ['status' => $data['status']], $data['reason'] ?? null);
+            Notify::event('employee.status', ['title' => 'تغيّرت حالة '.$user->name.': '.(Employee::STATUS_LABELS[$data['status']] ?? $data['status']),
+                'body' => $data['reason'] ?? null, 'link' => '/employees/'.$user->id], $user->branch_id, 'important');
         });
 
         return response()->json($this->payload($actor, $user->fresh()));

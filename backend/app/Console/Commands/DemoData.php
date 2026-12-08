@@ -262,6 +262,7 @@ class DemoData extends Command
 
         // Generation reports, distribution sheets and seals, through the same functions as the pages.
         $this->call('app:demo-operations');
+        $this->call('app:demo-self-service');
         $this->newLine();
         $this->info('تمت إضافة البيانات التجريبية. كلمة السر لجميع الحسابات التجريبية: '.self::PASSWORD);
         $this->table(['الدور', 'اسم المستخدم'], [
