@@ -306,7 +306,7 @@ class CommandOperations
                     if ($end < $start) {
                         $expected = $expected->addDay();
                     }
-                    if ($log->check_out->lessThan($expected->subMinutes(config('operations.early_minutes')))) {
+                    if ($log->check_out->lessThan($expected->subMinutes(\App\Support\AttendancePolicy::value('early_leave_minutes')))) {
                         $kind = 'early';
                     }
                 }

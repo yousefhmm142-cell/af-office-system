@@ -136,6 +136,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('seals/{action}', [SealController::class, 'update'])
             ->whereIn('action', ['add-roll', 'update-roll', 'delete-roll', 'issue', 'assign-batch', 'update-batch', 'add-to-batch', 'delete-batch', 'record', 'return-to-stock']);
         Route::get('attendance/me', [AttendanceController::class, 'me']);
+        Route::get('me/home', [\App\Http\Controllers\Api\MeController::class, 'home']);
+        Route::get('attendance/matrix', [AttendanceController::class, 'matrix'])->middleware('perm:attendance.view');
+        Route::get('settings/attendance-policy', [\App\Http\Controllers\Api\AttendancePolicyController::class, 'show'])->middleware('perm:attendance.policy');
+        Route::put('settings/attendance-policy', [\App\Http\Controllers\Api\AttendancePolicyController::class, 'update'])->middleware('perm:attendance.policy');
         Route::get('attendance/days/{day}/history', [AttendanceController::class, 'history']);
         Route::get('command/attendance', [AttendanceController::class, 'command'])->middleware('perm:attendance.view');
         Route::get('command/operations/{branch}/{module}/{date}', [\App\Http\Controllers\Api\OperationsReportController::class, 'show'])
