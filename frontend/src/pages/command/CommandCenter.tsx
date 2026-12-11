@@ -1,4 +1,4 @@
-import { DashboardClock } from './DashboardNavigation'
+import { BoardClock, TvClock } from './LiveClock'
 import { HealthScore, OperationsDecisions, Trends, type OperationsData } from './Operations'
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronDown, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -76,7 +76,7 @@ export function CommandCenter() {
 
   // Live: the board refreshes every minute; the clock every second.
   useEffect(() => { const t = window.setInterval(() => { void board.reload().then(() => setStamp(Date.now())); void dash.reload(); void center.reload() }, 60_000); return () => window.clearInterval(t) }, [board.reload, dash.reload, center.reload]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const t = window.setInterval(() => setNow(new Date()), 1000); return () => window.clearInterval(t) }, [])
+  useEffect(() => { const t = window.setInterval(() => setNow(new Date()), 10_000); return () => window.clearInterval(t) }, [])
   useEffect(() => { if (board.data) setStamp(Date.now()) }, [board.data])
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); searchRef.current?.focus() } }
@@ -115,7 +115,6 @@ export function CommandCenter() {
 
   const totals = data?.totals ?? null
   const sumT = (k: keyof Totals) => base.reduce((n, r) => n + (totals?.[r.user.id]?.[k] ?? 0), 0)
-  const ago = Math.max(0, Math.round((now.getTime() - stamp) / 1000))
 
   const cards: Array<{ key: Pulse; label: string; value: number | string; unit?: string; sub: string; hue: Hue; icon: ReactNode; ring?: number }> = period === 'today' ? [
     { key: 'all', label: 'الموظفون', value: counts.all, sub: `${data?.branches.length ?? 0} فروع`, hue: 'violet', icon: <Users size={19} /> },
@@ -177,11 +176,7 @@ export function CommandCenter() {
           <p>{counts.in && period === 'today' ? `حضر ${counts.in} من ${expected} حتى الآن${counts.late ? `، وتأخر ${counts.late}` : ''}.` : 'نظرة واحدة على الشركة كلها.'}</p>
           {isExecutive && tools}
         </div>
-        {isExecutive ? <DashboardClock now={now} updating={board.loading && !!data} health={gm?.health} /> :
-        <div className="cc-clock" aria-label="الساعة الآن">
-          <b className="num"><span dir="ltr">{clock12(now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit' })).replace(/ (ص|م)$/, '')}<small>:{now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', second: '2-digit' }).padStart(2, '0')}</small></span><em>{Number(now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit' })) < 12 ? 'صباحاً' : 'مساءً'}</em></b>
-          <span>{board.loading && data ? 'جارٍ التحديث…' : `حُدّث قبل ${ago < 60 ? `${ago} ث` : `${Math.round(ago / 60)} د`}`}</span>
-        </div>}
+        <BoardClock stamp={stamp} updating={board.loading && !!data} />
       </header>
   )
   const filtersNode = (
@@ -285,6 +280,7 @@ export function CommandCenter() {
 
   if (gm) return (
     <div className="nx cc cc-in cc-exec" ref={rootRef} data-tv={tv || undefined}>
+      {tv && <TvClock />}
       {execHeader}
       <ExecutiveBoard gm={gm} rows={data?.rows ?? []} branches={data?.branches ?? []} decisions={decisionCount} onPerson={setPerson}
         attendance={<>

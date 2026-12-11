@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\BranchModule;
 use App\Support\Access;
 use App\Support\Audit;
+use App\Support\Notify;
 use App\Support\DistributionLoads;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -160,6 +161,15 @@ class GenerationController extends Controller
             };
             abort_unless(in_array($current->status, $allowed, true), 409, 'لا يمكن تنفيذ هذا الإجراء في حالة التقرير الحالية.');
             $query->update($changes + ['version' => $current->version + 1, 'updated_at' => $now]);
+            if ($action === 'submit') {
+                Notify::event('report.submitted', ['title' => 'تقرير التوليد أُرسل: '.$branch->name, 'body' => $date, 'link' => '/generation/'.$date], $branch->id);
+                $peak = app(\App\Services\CommandOperations::class)->peak(['figures' => json_decode($current->figures, true) ?: []],
+                    DB::table('generation_generators')->where('branch_id', $branch->id)->where('is_active', true)->get());
+                if ($peak['peak_pct'] !== null && $peak['peak_pct'] >= config('operations.safe_load_pct')) {
+                    Notify::event('load.high', ['title' => 'حمل مرتفع في '.$branch->name.': '.$peak['peak_pct'].'%', 'body' => $peak['worst_generator'].' — '.$date,
+                        'link' => '/generation/'.$date, 'dedupe' => "load.high:{$branch->id}:{$date}"], $branch->id, 'important');
+                }
+            }
             Audit::log('generation.'.$action, null, ['status' => $current->status], ['date' => $date, 'status' => $changes['status']], $data['reason'] ?? null, $branch->id);
 
             return $this->reports($branch)->where('report_date', $date)->first();
