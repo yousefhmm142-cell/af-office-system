@@ -8,6 +8,8 @@ if not "%~1"=="run" (
   exit /b
 )
 chcp 65001 >nul
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\need.ps1"
+if errorlevel 1 goto :eof
 cd /d "%~dp0backend"
 cmd /c php artisan migrate --force --no-ansi
 if errorlevel 1 goto migratefailed
