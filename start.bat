@@ -81,13 +81,22 @@ cd /d "%ROOT%\frontend"
 cmd /c npm install --no-audit --no-fund >> "%LOG%" 2>&1
 if errorlevel 1 goto failed
 
+rem Settings, routes and views are cached once: the server starts each request far faster.
+cd /d "%ROOT%\backend"
+cmd /c php artisan optimize >> "%LOG%" 2>&1
+cd /d "%ROOT%\frontend"
+rem The interface is built once and served ready-made (the dev server compiles hundreds of files in the browser and is very slow).
+echo [5b/7] Building the interface (one minute, makes the system much faster)...
+cmd /c npx vite build >> "%LOG%" 2>&1
+if errorlevel 1 goto failed
+
 echo [6/7] Starting the server and the interface...
 rem Close windows left from an earlier run, so the new ones can use ports 8000 and 5173.
 taskkill /fi "WINDOWTITLE eq AF Office - server*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq AF Office - interface*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq AF Office - scheduler*" /t /f >nul 2>&1
 start "AF Office - server - keep open" /d "%ROOT%\backend" cmd /k php artisan serve --host=127.0.0.1 --port=8000
-start "AF Office - interface - keep open" /d "%ROOT%\frontend" cmd /k npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+start "AF Office - interface - keep open" /d "%ROOT%\frontend" cmd /k npm run preview -- --host 127.0.0.1 --port 5173 --strictPort
 rem The scheduler runs timed jobs (late-report, mass-absence and late-task notices every 15 minutes).
 start "AF Office - scheduler - keep open" /min /d "%ROOT%\backend" cmd /k php artisan schedule:work
 
