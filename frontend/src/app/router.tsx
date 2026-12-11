@@ -62,6 +62,7 @@ import { Login } from '../pages/Login'
 const Permissions = lazy(page(() => import('../pages/Permissions'), (m) => m.Permissions))
 const Users = lazy(page(() => import('../pages/Users'), (m) => m.Users))
 const MyRequests = lazy(page(() => import('../pages/self/MyRequests'), (m) => m.MyRequests))
+const MyDocuments = lazy(page(() => import('../pages/self/MyDocuments'), (m) => m.MyDocuments))
 const RequestDocument = lazy(page(() => import('../pages/self/RequestDocument'), (m) => m.RequestDocument))
 import { AppShell } from './AppShell'
 import { can, useAuth, useUser } from './auth'
@@ -146,6 +147,7 @@ export const router = createBrowserRouter([
           { path: 'leaves', element: <Navigate replace to="/messages?folder=leaves" /> },
           { path: 'my-pay', element: <MyPay /> },
           { path: 'requests', element: <MyRequests /> },
+          { path: 'my-documents', element: <MyDocuments /> },
           { path: 'requests/:id/document', element: <RequestDocument /> },
           { path: 'payroll', element: <NeedAny permissions={['payroll.view', 'payroll.manage']}><PayrollHome /></NeedAny> },
           { path: 'payroll/extras', element: <Need permission="payroll.manage"><Extras /></Need> },

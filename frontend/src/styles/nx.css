@@ -2619,3 +2619,15 @@ a.eh-tile:hover { box-shadow: var(--nx-shadow-hi); }
   body:has(.rdoc) .sb, body:has(.rdoc) .topbar-row, body:has(.rdoc) .tabbar, body:has(.rdoc) .crumbs, body:has(.rdoc) nav[aria-label='مسار الصفحة'] { display: none !important; }
   .rdoc-paper { box-shadow: none; border-radius: 0; inline-size: 210mm; min-block-size: 297mm; }
 }
+
+/* frontend: batch B — my documents */
+.mdoc { display: grid; gap: 16px; }
+.mdoc-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.mdoc-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.mdoc-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-block-start: 1px solid var(--nx-hair); }
+.mdoc-list li:first-child { border: 0; }
+.mdoc-ico { display: grid; place-items: center; inline-size: 38px; block-size: 38px; border-radius: 12px; background: var(--nx-sky-bg); color: var(--nx-sky); flex: none; }
+.mdoc-main { flex: 1; display: grid; gap: 2px; min-inline-size: 0; }
+.mdoc-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mdoc-main small { color: var(--nx-mute); font-size: .78rem; }
+@media (max-width: 860px) { .mdoc-grid { grid-template-columns: minmax(0, 1fr); } }

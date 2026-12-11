@@ -47,7 +47,7 @@ export function RequestDocument() {
             {data.employee.start_date ? '، ولا يزال على رأس عمله حتى تاريخه.' : '، ولا يزال على رأس عمله.'}
             {data.kind === 'salary_certificate' && data.salary && <> ويتقاضى راتباً {SALARY_TYPE[data.salary.type] ?? ''} قدره <b className="num">{money(data.salary.amount)}</b> شيكل.</>}
           </p>
-          <p className="rdoc-body">{data.purpose ? <>وقد أُعطي هذا {data.kind === 'salary_certificate' ? 'الشهادة' : 'الخطاب'} بناءً على طلبه لغرض: <b>{data.purpose}</b>، </> : 'وقد أُعطي هذا بناءً على طلبه، '}دون أدنى مسؤولية على الشركة.</p>
+          <p className="rdoc-body">{data.kind === 'salary_certificate' ? 'وقد أُعطيت هذه الشهادة' : 'وقد أُعطي هذا الخطاب'} بناءً على طلبه{data.purpose ? <> لغرض: <b>{data.purpose}</b></> : ''}، دون أدنى مسؤولية على الشركة.</p>
           <footer className="rdoc-sign">
             <div><b>شؤون الموظفين</b><span>التوقيع: ....................</span></div>
             <div><b>الختم</b><span className="rdoc-stamp" /></div>
