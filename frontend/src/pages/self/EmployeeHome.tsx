@@ -1,4 +1,4 @@
-import { BadgeCheck, CalendarDays, ChevronLeft, Clock3, FileText, HandCoins, IdCard, Mail, MessageSquareWarning, Palmtree, Timer, Wallet } from 'lucide-react'
+import { BadgeCheck, Building2, LogIn, CalendarDays, ChevronLeft, Clock3, FileText, HandCoins, IdCard, Mail, MessageSquareWarning, Palmtree, Timer, Wallet } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { fetchBlobUrl } from '../../api/client'
 import { Link } from 'react-router'
@@ -36,33 +36,31 @@ export function EmployeeHome() {
 
   return (
     <div className="nx eh">
-      <section className="eh-hero" data-tracks={tracks || undefined}>
-        <div className="eh-id">
-          <Photo id={user.id} name={user.name} has={!!data?.profile?.has_avatar} />
-          <div className="eh-who">
-            <span className="eh-date">{formatWeekday(now)} {formatLongDate(now)}</span>
-            <h1>{greeting(now)}، {firstName(user.name)}</h1>
-            <p className="eh-name">{user.name}</p>
-            <div className="eh-tags">
-              <span>{user.job_title || 'موظف'}</span>
-              {data?.profile?.department && <span>{data.profile.department}</span>}
-              {user.branch && <span>فرع {user.branch.name}</span>}
-              {data?.profile?.status === 'trainee' && <span data-hue="amber">متدرّب</span>}
+      <div className="eh-top" data-tracks={tracks || undefined}>
+        <section className="nx-hero eh-profile">
+          <div className="nx-hero-cover"><span>{greeting(now)}، {firstName(user.name)}</span><span className="eh-date">{formatWeekday(now)} {formatLongDate(now)}</span></div>
+          <div className="nx-hero-main">
+            <div className="nx-hero-photo"><Photo id={user.id} name={user.name} has={!!data?.profile?.has_avatar} /></div>
+            <div className="nx-hero-id">
+              <h1>{user.name}</h1>
+              <p>{[user.job_title || 'موظف', data?.profile?.department].filter(Boolean).join(' · ')}</p>
+              <div className="nx-hero-meta">
+                {user.branch && <span><Building2 size={15} /> فرع {user.branch.name}</span>}
+                {data?.schedule && <span><Clock3 size={15} /> دوامي <span className="num">{clock12(data.schedule.start)} – {clock12(data.schedule.end)}</span></span>}
+                {data?.schedule && <span><LogIn size={15} /> حضور <span className="num">{clock12(data.today.in) || '—'}</span> · انصراف <span className="num">{clock12(data.today.out) || '—'}</span></span>}
+              </div>
             </div>
-            {data?.schedule && <div className="eh-meta">
-              <span><Clock3 size={14} aria-hidden="true" /> <b className="num">{clock12(data.schedule.start)} – {clock12(data.schedule.end)}</b></span>
-              <span>حضور <b className="num">{clock12(data.today.in) || '—'}</b></span>
-              <span>انصراف <b className="num">{clock12(data.today.out) || '—'}</b></span>
-              {data.today.status && <span className="nx-chip nx-chip-dot" data-hue={dayStatus(data.today.status).hue}>{dayStatus(data.today.status).label}</span>}
-            </div>}
+            <div className="nx-hero-side">
+              {data?.profile?.status === 'trainee' && <span className="nx-chip nx-chip-dot" data-hue="amber">متدرّب</span>}
+              {data?.today.status && <span className="nx-chip nx-chip-dot" data-hue={dayStatus(data.today.status).hue}>اليوم: {dayStatus(data.today.status).label}</span>}
+            </div>
           </div>
-        </div>
+          <nav className="eh-quick" aria-label="حركات سريعة">
+            {QUICK.map((q) => <Link key={q.to} to={q.to} className="eh-q" data-hue={q.hue}><span className="eh-q-ico">{q.icon}</span><span>{q.label}</span></Link>)}
+          </nav>
+        </section>
         {tracks && <div className="eh-punch"><PunchCard reminder onRecorded={() => void reload()} /></div>}
-      </section>
-
-      <nav className="eh-quick" aria-label="حركات سريعة">
-        {QUICK.map((q) => <Link key={q.to} to={q.to} className="eh-q" data-hue={q.hue}><span className="eh-q-ico">{q.icon}</span>{q.label}</Link>)}
-      </nav>
+      </div>
 
       {loading && !data && <div className="eh-skel" />}
       <ErrorBanner text={error} />
@@ -129,9 +127,8 @@ function Photo({ id, name, has }: { id: number; name: string; has: boolean }) {
     return () => { dead = true; if (made) URL.revokeObjectURL(made) }
   }, [id, has])
   return (
-    <Link to="/me" className="eh-photo" aria-label="ملفي" title={has ? 'ملفي' : 'أضف صورتك من ملفي'}>
-      {url ? <img src={url} alt="" /> : <NxAvatar name={name} size={76} />}
-      <i aria-hidden="true" />
+    <Link to="/me" className="nx-photo eh-photo" style={{ width: 96, height: 96 }} aria-label="ملفي" title="ملفي">
+      {url ? <img src={url} alt="" className="nx-photo-img" style={{ width: 96, height: 96 }} /> : <NxAvatar name={name} size={96} hue="rose" />}
     </Link>
   )
 }
