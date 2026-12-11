@@ -1,4 +1,4 @@
-import { FileBarChart, FileText, FolderOpen, Building2, CalendarCheck2, ClipboardCheck, ClipboardList, ListTodo, History, House, IdCard, KeyRound, Mail, Settings, UserRound, Users, UsersRound, Wallet, WalletCards, Zap, LayoutGrid, Stamp } from 'lucide-react'
+import { FileBarChart, FileText, FolderOpen, Inbox, Building2, CalendarCheck2, ClipboardCheck, ClipboardList, ListTodo, History, House, IdCard, KeyRound, Mail, Settings, UserRound, Users, UsersRound, Wallet, WalletCards, Zap, LayoutGrid, Stamp } from 'lucide-react'
 import { t } from '../lib/i18n'
 import type { User } from '../api/types'
 import { can, scopeOf } from './auth'
@@ -14,6 +14,8 @@ export function navFor(user: User): NavItem[] {
   // Personal pay and file only for people who have an employee record.
   if (user.status) items.push({ to: '/requests', label: t('طلباتي'), icon: FileText }, { to: '/my-pay', label: t('رواتبي'), icon: Wallet }, { to: '/me', label: t('ملفي'), icon: IdCard }, { to: '/my-documents', label: t('مستنداتي'), icon: FolderOpen })
   const manager = user.role?.key === 'branch_manager'
+  // Whoever decides on something (leaves, requests, payslip notes, pay batches) gets one box for all of it.
+  if (['leaves.decide', 'leaves.final', 'payroll.approve', 'payroll.manage', 'attendance.manage'].some((p) => can(user, p))) items.push({ to: '/approvals', label: t('صندوق الاعتماد'), icon: Inbox })
   if (can(user, 'tasks.view') || can(user, 'tasks.manage')) items.push({ to: '/tasks', label: manager ? t('المهام') : t('المهام الميدانية'), icon: ClipboardList })
   if (can(user, 'payroll.view') || can(user, 'payroll.manage')) items.push({ to: '/payroll', label: t('الرواتب'), icon: WalletCards })
   if (can(user, 'attendance.view')) items.push({ to: '/attendance', label: scopeOf(user, 'attendance.view') === 'all' ? t('حضور الفروع') : manager ? t('الحضور') : t('الحضور والانصراف'), icon: ClipboardCheck })

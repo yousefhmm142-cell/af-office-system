@@ -1,5 +1,5 @@
 import { ChoiceField } from '../../ui/ChoiceField'
-import { CheckCheck, Clock3, History, Pencil, QrCode, UserCheck, UserX, Users, WifiOff } from 'lucide-react'
+import { CheckCheck, Clock3, History, Pencil, QrCode, UserCheck, UserX, Users, WifiOff, CalendarRange } from 'lucide-react'
 import { clock12, span12 } from '../../lib/format'
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -97,7 +97,7 @@ export function Board() {
       ) : (
         <>
           <PageHead title={all ? 'حضور الفروع' : 'الحضور والانصراف'} eyebrow={view === 'day' ? dayName(date) : undefined}
-            actions={view !== 'overview' && showPoints && chosen && <Link to={`/attendance/points?branch_id=${chosen}`} className="btn"><QrCode size={18} /> أوراق الـQR</Link>} />
+            actions={<>{view !== 'overview' && showPoints && chosen && <Link to={`/attendance/points?branch_id=${chosen}`} className="btn"><QrCode size={18} /> أوراق الـQR</Link>}<Link to="/attendance/matrix" className="btn"><CalendarRange size={18} /> كشف الشهر</Link></>} />
           {tabs}
         </>
       )}
