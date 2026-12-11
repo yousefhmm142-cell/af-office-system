@@ -35,6 +35,7 @@ return [
         'attendance.view' => ['عرض حضور الموظفين', 'الحضور'],
         'attendance.manage' => ['اعتماد الحضور وتعديله وإدخاله يدوياً', 'الحضور'],
         'attendance.points' => ['أوراق الـQR وشبكة المكتب', 'الحضور'],
+        'attendance.policy' => ['سياسة الحضور (السماح، الغياب، الانصراف المبكر)', 'الحضور'],
         'generation.view' => ['عرض تقارير التوليد', 'التوليد'],
         'generation.fill' => ['تعبئة تقارير التوليد وإعداد معدات الفرع', 'التوليد'],
         'generation.approve' => ['اعتماد تقارير التوليد وإعادة فتحها', 'التوليد'],
@@ -85,6 +86,7 @@ return [
             'employees.manage' => 'all',
             'attendance.view' => 'all',
             'attendance.manage' => 'all',
+            'attendance.policy' => 'all',
             'payroll.view' => 'all',
             'payroll.manage' => 'all',
             'payroll.approve' => 'all',
@@ -141,5 +143,10 @@ return [
         'offline_max_hours' => 48,   // a punch saved on a phone without internet is accepted up to two days later
         'max_ips' => 5,
         'gps_slack_m' => 50,         // the phone's own accuracy allowance
+        // Defaults of the attendance policy HR can change (App\Support\AttendancePolicy).
+        'grace_minutes' => 10,           // late only after this, unless the schedule sets its own
+        'absent_after' => null,          // minutes after the start with no punch = absent; null = end of shift
+        'early_leave_minutes' => 15,     // leaving earlier than this before the end counts as early
+        'overtime_after_minutes' => 15,  // extra time counts once it passes this, unless the schedule sets its own
     ],
 ];

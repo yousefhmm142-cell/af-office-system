@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\BranchModule;
 use App\Support\Access;
 use App\Support\Audit;
+use App\Support\Notify;
 use App\Support\DistributionLoads;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -152,6 +153,9 @@ class DistributionController extends Controller
             };
             abort_unless(in_array($current->status, $allowed, true), 409, 'لا يمكن تنفيذ هذا الإجراء في حالة الكشف الحالية.');
             $query->update($changes + ['version' => $current->version + 1, 'updated_at' => $now]);
+            if ($action === 'submit') {
+                Notify::event('report.submitted', ['title' => 'كشف التوزيع أُرسل: '.$branch->name, 'body' => $date, 'link' => '/distribution/'.$date], $branch->id);
+            }
             Audit::log('distribution.'.$action, null, ['status' => $current->status], ['date' => $date, 'status' => $changes['status']], $data['reason'] ?? null, $branch->id);
 
             return $this->reports($branch)->where('sheet_date', $date)->first();

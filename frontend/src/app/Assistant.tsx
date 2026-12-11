@@ -1,4 +1,5 @@
 import { ArrowUp, BookOpen, CalendarClock, ClipboardList, Lock, RotateCcw, Users, Wallet, X, type LucideIcon } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
@@ -82,8 +83,8 @@ export function AssistantButton() {
     return () => root.classList.remove('ai-docked')
   }, [open, leaving])
   return <>
-    <button type="button" className="ai-trigger" onClick={() => (open ? close() : setOpen(true))} aria-label="المساعد الذكي (Ctrl+J)" title="المساعد الذكي (Ctrl+J)" aria-expanded={open}>
-      <AiOrb size={26} /><span>المساعد الذكي</span>
+    <button type="button" className="ai-trigger" onClick={() => (open ? close() : setOpen(true))} aria-label={t('المساعد الذكي (Ctrl+J)')} title={t('المساعد الذكي (Ctrl+J)')} aria-expanded={open}>
+      <AiOrb size={26} /><span>{t('المساعد الذكي')}</span>
     </button>
     {!open && createPortal(<button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label="اسأل المساعد الذكي" title="اسأل المساعد الذكي"><AiOrb size={54} /></button>, document.body)}
     {open && createPortal(<AssistantPanel enabled={enabled} seed={seed} leaving={leaving} onSeeded={() => setSeed(null)} onClose={close} />, document.body)}
@@ -124,12 +125,12 @@ function AssistantPanel({ enabled, seed, leaving, onSeeded, onClose }: { enabled
   return (
     <>
     <div className="ai-layer" data-leaving={leaving || undefined} onMouseDown={onClose} />
-    <aside className="ai-panel" data-leaving={leaving || undefined} role="dialog" aria-label="المساعد الذكي">
+    <aside className="ai-panel" data-leaving={leaving || undefined} role="dialog" aria-label={t('المساعد الذكي')}>
         <header className="ai-head">
           <AiOrb size={38} />
-          <span className="ai-title"><b>المساعد الذكي</b><small><i className={`ai-dot${enabled === false ? ' off' : ''}`} />{enabled === false ? 'غير مفعّل بعد' : 'يجيب من بيانات النظام وبحسب صلاحياتك'}</small></span>
-          {messages.length > 0 && <button type="button" className="ai-icon" onClick={() => setMessages([])} aria-label="محادثة جديدة" title="محادثة جديدة"><RotateCcw size={16} /></button>}
-          <button type="button" className="ai-icon" onClick={onClose} aria-label="إغلاق" title="إغلاق (Esc)"><X size={18} /></button>
+          <span className="ai-title"><b>{t('المساعد الذكي')}</b><small><i className={`ai-dot${enabled === false ? ' off' : ''}`} />{enabled === false ? 'غير مفعّل بعد' : 'يجيب من بيانات النظام وبحسب صلاحياتك'}</small></span>
+          {messages.length > 0 && <button type="button" className="ai-icon" onClick={() => setMessages([])} aria-label={t('محادثة جديدة')} title={t('محادثة جديدة')}><RotateCcw size={16} /></button>}
+          <button type="button" className="ai-icon" onClick={onClose} aria-label={t('إغلاق')} title="إغلاق (Esc)"><X size={18} /></button>
         </header>
 
         <div className="ai-body">
@@ -162,7 +163,7 @@ function AssistantPanel({ enabled, seed, leaving, onSeeded, onClose }: { enabled
           <textarea ref={input} rows={1} value={text} maxLength={2000} placeholder="اسأل عن الحضور، الإجازات، الرواتب…" aria-label="سؤالك" disabled={enabled === false}
             onChange={(e) => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px` }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ask(text) } }} />
-          <button type="submit" className="ai-send" disabled={!text.trim() || busy || enabled === false} aria-label="إرسال"><ArrowUp size={18} /></button>
+          <button type="submit" className="ai-send" disabled={!text.trim() || busy || enabled === false} aria-label={t('إرسال')}><ArrowUp size={18} /></button>
         </form>
         <p className="ai-foot"><Lock size={11} /> يرى المساعد ما تسمح به صلاحياتك فقط. تحقق من الأرقام المهمة في صفحاتها.</p>
     </aside>

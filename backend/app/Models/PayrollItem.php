@@ -10,6 +10,7 @@ class PayrollItem extends Model
     protected $fillable = [
         'batch_id', 'user_id', 'branch_id', 'salary_type', 'salary_amount', 'base', 'overtime', 'bonuses',
         'auto_deductions', 'manual_deductions', 'advance_deduction', 'net', 'details', 'payment',
+        'acknowledged_at', 'objection', 'objection_at', 'objection_status', 'objection_reply', 'objection_resolved_by', 'objection_resolved_at',
     ];
 
     protected function casts(): array
@@ -18,6 +19,7 @@ class PayrollItem extends Model
             'salary_amount' => 'float', 'base' => 'float', 'overtime' => 'float', 'bonuses' => 'float',
             'auto_deductions' => 'float', 'manual_deductions' => 'float', 'advance_deduction' => 'float', 'net' => 'float',
             'details' => 'array', 'payment' => 'array',
+            'acknowledged_at' => 'datetime', 'objection_at' => 'datetime', 'objection_resolved_at' => 'datetime',
         ];
     }
 

@@ -1,4 +1,5 @@
 import { CloudOff, RefreshCw } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import { useOnline } from '../lib/useOnline'
 
@@ -9,7 +10,7 @@ export function OfflineBar() {
   return (
     <div className="af-bar warn" role="status" aria-live="polite">
       <CloudOff size={17} aria-hidden="true" />
-      <span><b>بدون إنترنت</b> · زر الحضور يعمل ويحفظ التسجيل على جوالك. بقية الصفحات تحتاج إلى الإنترنت.</span>
+      <span><b>{t('بدون إنترنت')}</b>{t(' · زر الحضور يعمل ويحفظ التسجيل على جوالك. بقية الصفحات تحتاج إلى الإنترنت.')}</span>
     </div>
   )
 }
@@ -41,8 +42,8 @@ export function UpdateBar() {
   return (
     <div className="af-bar info" role="status">
       <RefreshCw size={17} aria-hidden="true" />
-      <span>يتوفر تحديث جديد للنظام.</span>
-      <button type="button" className="link-btn" onClick={() => void applyUpdate?.(true)}>تحديث الآن</button>
+      <span>{t('يتوفر تحديث جديد للنظام.')}</span>
+      <button type="button" className="link-btn" onClick={() => void applyUpdate?.(true)}>{t('تحديث الآن')}</button>
     </div>
   )
 }

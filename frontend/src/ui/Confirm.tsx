@@ -1,4 +1,5 @@
 import { TriangleAlert } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Dialog } from './Dialog'
 import { Button } from './primitives'
@@ -19,7 +20,7 @@ const ConfirmContext = createContext<Ask>(() => Promise.resolve(false))
 
 /**
  * «هل أنت متأكد؟» as a proper window instead of pressing the same button twice:
- * `if (await confirm({ title: 'تسجيل الخروج؟' })) …`. Cancel, Esc or a tap outside answers no.
+ * `if (await confirm({ title: t('تسجيل الخروج؟') })) …`. Cancel, Esc or a tap outside answers no.
  */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [options, setOptions] = useState<ConfirmOptions | null>(null)
@@ -52,9 +53,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           title={options.title}
           footer={
             <>
-              <Button variant="ghost" onClick={() => close(false)}>إلغاء</Button>
+              <Button variant="ghost" onClick={() => close(false)}>{t('إلغاء')}</Button>
               <Button variant={options.danger ? 'danger' : 'primary'} onClick={() => close(true)} autoFocus>
-                {options.confirmLabel ?? 'تأكيد'}
+                {options.confirmLabel ?? t('تأكيد')}
               </Button>
             </>
           }
@@ -62,7 +63,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           <div className="confirm-body">
             <span className={`confirm-ico${options.danger ? ' danger' : ''}`} aria-hidden="true"><TriangleAlert size={22} /></span>
             <div>
-              <b>هل أنت متأكد؟</b>
+              <b>{t('هل أنت متأكد؟')}</b>
               {options.message && <p>{options.message}</p>}
             </div>
           </div>

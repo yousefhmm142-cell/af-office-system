@@ -12,6 +12,7 @@ use App\Models\BranchModule;
 use App\Models\Holiday;
 use App\Models\User;
 use App\Models\WorkSchedule;
+use App\Services\AttendanceCalendar;
 use App\Services\AttendanceService;
 use App\Support\Access;
 use App\Support\Audit;
@@ -71,6 +72,56 @@ class AttendanceController extends Controller
             'schedule' => $schedule ? Present::schedule($schedule) : null,
             'days' => $days->map(fn ($d) => $this->day($d)),
             'totals' => $this->totals($days),
+            // The last ten scans or entries, and every day of the month read against the schedule.
+            'recent_punches' => AttendancePunch::where('user_id', $user->id)->with('point:id,name')->latest('at')->limit(10)->get()
+                ->map(fn (AttendancePunch $p) => ['at' => $p->at->toIso8601String(), 'kind' => $p->kind, 'source' => $p->recorded_offline ? 'offline' : $p->method, 'point' => $p->point?->name]),
+            'summary' => $user->employee ? app(AttendanceCalendar::class)->build(collect([$user]), $from, $to)[$user->id] : [],
+        ]);
+    }
+
+    /**
+     * The monthly sheet: one row per person, one cell per day, for every branch the viewer may see.
+     * Filters: branch, department and a name or username search.
+     */
+    public function matrix(Request $request, AttendanceCalendar $calendar): JsonResponse
+    {
+        $actor = $request->user();
+        $data = $request->validate([
+            'month' => ['required', 'date_format:Y-m'],
+            'branch_id' => ['nullable', 'integer'],
+            'department_id' => ['nullable', 'integer'],
+            'q' => ['nullable', 'string', 'max:60'],
+        ]);
+        $scope = Access::scope($actor, 'attendance.view');
+        abort_unless($scope, 403, 'ليست لديك صلاحية على الحضور.');
+        if (! empty($data['branch_id'])) {
+            abort_unless(Access::allowsBranch($actor, 'attendance.view', (int) $data['branch_id']), 403, 'ليست لديك صلاحية على حضور هذا الفرع.');
+        }
+        [$from, $to] = $this->monthRange($data['month']);
+        $users = Access::limit(User::query(), $actor, 'attendance.view', 'branch_id', 'id')
+            ->where('is_active', true)->whereNotNull('branch_id')
+            ->with('employee.department:id,name', 'branch:id,name')
+            ->whereHas('employee', fn ($q) => $q->where('tracks_attendance', true)->where('status', '!=', 'terminated')
+                ->where(fn ($h) => $h->whereNull('hire_date')->orWhere('hire_date', '<=', $to))
+                ->when($data['department_id'] ?? null, fn ($d, $v) => $d->where('department_id', $v)))
+            ->when($data['branch_id'] ?? null, fn ($q, $v) => $q->where('branch_id', $v))
+            ->when($data['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w->where('name', 'like', "%{$v}%")->orWhere('username', 'like', "%{$v}%")))
+            ->orderBy('branch_id')->orderBy('name')->limit(1500)->get();
+        $cells = $calendar->build($users, $from, $to);
+        $holidays = Holiday::whereBetween('date', [$from, $to])->whereNull('branch_id')->get()->keyBy(fn ($h) => $h->date->format('Y-m-d'));
+        $days = [];
+        for ($d = CarbonImmutable::parse($from); $d->toDateString() <= $to; $d = $d->addDay()) {
+            $days[] = ['date' => $d->toDateString(), 'dow' => $d->dayOfWeekIso, 'holiday' => $holidays->get($d->toDateString())?->name];
+        }
+
+        return response()->json([
+            'month' => $data['month'],
+            'days' => $days,
+            'rows' => $users->map(fn (User $u) => [
+                'user' => ['id' => $u->id, 'name' => $u->name, 'code' => $u->username, 'branch' => $u->branch?->name, 'department' => $u->employee?->department?->name],
+                'cells' => array_map(fn ($c) => array_intersect_key($c, array_flip(['date', 'status', 'in', 'out', 'late_min', 'note'])), $cells[$u->id]),
+                'totals' => AttendanceCalendar::totals($cells[$u->id]),
+            ])->values(),
         ]);
     }
 
@@ -292,6 +343,19 @@ class AttendanceController extends Controller
             'reason' => ['nullable', 'string', 'max:300'],
         ]);
         $target = User::with('role', 'employee')->findOrFail($data['user_id']);
+
+        return response()->json(['day' => $this->day($this->applyDay($actor, $target, $data))]);
+    }
+
+    /**
+     * Enters or corrects one day for someone, as the branch manager or HR would by hand. Used by the
+     * form above and by an approved attendance-fix request. Every change is kept.
+     *
+     * @param  array{date:string, check_in:?string, check_out:?string, reason:?string}  $data
+     */
+    public function applyDay(User $actor, User $target, array $data): AttendanceDay
+    {
+        $data += ['check_in' => null, 'check_out' => null, 'reason' => null];
         abort_if($actor->id === $target->id && ! $actor->isSuperAdmin(), 403, 'لا يمكنك تعديل حضورك بنفسك.');
         UserController::assertCanManage($actor, $target->role, $target->branch_id, 'attendance.manage');
         if ($data['date'] > $this->svc->now()->toDateString()) {
@@ -344,7 +408,7 @@ class AttendanceController extends Controller
             return $day;
         });
 
-        return response()->json(['day' => $this->day($day->fresh())]);
+        return $day->fresh();
     }
 
     public function approve(Request $request): JsonResponse
@@ -391,15 +455,7 @@ class AttendanceController extends Controller
 
     private function isAbsent(CarbonImmutable $date, CarbonImmutable $now, $schedule): bool
     {
-        if (! $schedule) {
-            return $date->toDateString() < $now->toDateString();
-        }
-        $cut = $date->setTimeFromTimeString($schedule->absent_after ?: $schedule->end_time);
-        if ($schedule->end_time < $schedule->start_time && $cut->lt($date->setTimeFromTimeString($schedule->start_time))) {
-            $cut = $cut->addDay();
-        }
-
-        return $now->gte($cut);
+        return $this->svc->isAbsent($date, $now, $schedule);
     }
 
     private function monthRange(string $month): array
