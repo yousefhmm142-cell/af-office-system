@@ -63,6 +63,8 @@ const Permissions = lazy(page(() => import('../pages/Permissions'), (m) => m.Per
 const Users = lazy(page(() => import('../pages/Users'), (m) => m.Users))
 const MyRequests = lazy(page(() => import('../pages/self/MyRequests'), (m) => m.MyRequests))
 const MyDocuments = lazy(page(() => import('../pages/self/MyDocuments'), (m) => m.MyDocuments))
+const Approvals = lazy(page(() => import('../pages/self/Approvals'), (m) => m.Approvals))
+const AttendanceMatrix = lazy(page(() => import('../pages/attendance/Matrix'), (m) => m.AttendanceMatrix))
 const RequestDocument = lazy(page(() => import('../pages/self/RequestDocument'), (m) => m.RequestDocument))
 import { AppShell } from './AppShell'
 import { can, useAuth, useUser } from './auth'
@@ -147,6 +149,7 @@ export const router = createBrowserRouter([
           { path: 'leaves', element: <Navigate replace to="/messages?folder=leaves" /> },
           { path: 'my-pay', element: <MyPay /> },
           { path: 'requests', element: <MyRequests /> },
+          { path: 'approvals', element: <Approvals /> },
           { path: 'my-documents', element: <MyDocuments /> },
           { path: 'requests/:id/document', element: <RequestDocument /> },
           { path: 'payroll', element: <NeedAny permissions={['payroll.view', 'payroll.manage']}><PayrollHome /></NeedAny> },
@@ -164,6 +167,7 @@ export const router = createBrowserRouter([
             { path: 'log', element: <SealLogPage /> },
           ] },
           { path: 'attendance', element: <Need permission="attendance.view"><Board /></Need> },
+          { path: 'attendance/matrix', element: <Need permission="attendance.view"><AttendanceMatrix /></Need> },
           { path: 'generation', element: <Need permission="generation.view"><GenerationReportPage /></Need> },
           { path: 'generation/:date', element: <Need permission="generation.view"><GenerationReportPage /></Need> },
           { path: 'entry/:date', element: <Need permission="generation.fill"><GenerationEntryPage /></Need> },
