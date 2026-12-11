@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\Task;
 use App\Models\TaskType;
 use App\Models\User;
+use App\Services\AttendanceCalendar;
 use App\Services\AttendanceService;
 use App\Support\Access;
 use Carbon\CarbonImmutable;
@@ -70,41 +71,18 @@ class ReportsController extends Controller
         ]);
     }
 
-    /** Per person who records attendance: days present, absent, on leave, overtime and hours worked. */
+    /** Per person who records attendance: days present, absent, on leave, overtime and hours worked (read from AttendanceCalendar). */
     private function attendanceRows(int $branchId, string $from, string $to): array
     {
-        $tz = config('app.business_timezone');
-        $today = CarbonImmutable::now($tz)->startOfDay();
         $people = User::where('branch_id', $branchId)->where('is_active', true)->with('employee')
             ->whereHas('employee', fn ($q) => $q->where('tracks_attendance', true))->orderBy('name')->get();
-        $days = AttendanceDay::whereIn('user_id', $people->pluck('id'))->whereBetween('date', [$from, $to])->get()->groupBy('user_id');
-        $leave = DB::table('leave_days as d')->join('leave_requests as l', 'l.id', '=', 'd.request_id')->where('l.status', 'approved')
-            ->whereIn('l.user_id', $people->pluck('id'))->whereBetween('d.date', [$from, $to])->get(['l.user_id', 'd.date'])
-            ->groupBy('user_id')->map(fn ($rows) => $rows->pluck('date')->flip());
-        $rows = [];
-        foreach ($people as $u) {
-            $schedule = $this->attendance->scheduleFor($u);
-            $mine = ($days[$u->id] ?? collect())->keyBy(fn ($d) => $d->date->toDateString());
-            $present = $absent = $onLeave = 0;
-            $overtime = $worked = 0;
-            for ($d = CarbonImmutable::parse($from, $tz); $d->lte(CarbonImmutable::parse($to, $tz)) && $d->lt($today); $d = $d->addDay()) {
-                $day = $mine[$d->toDateString()] ?? null;
-                if ($day?->check_in) {
-                    $present++;
-                    $overtime += (int) $day->overtime_minutes;
-                    if ($day->check_out) {
-                        $worked += $day->check_in->diffInMinutes($day->check_out);
-                    }
-                } elseif (isset($leave[$u->id][$d->toDateString()])) {
-                    $onLeave++;
-                } elseif ($schedule && $this->attendance->isWorkDay($schedule, $d, $branchId)) {
-                    $absent++;
-                }
-            }
-            $rows[] = ['name' => $u->name, 'schedule' => $schedule?->name, 'present' => $present, 'absent' => $absent, 'leave' => $onLeave,
-                'overtime' => $overtime, 'hours' => round($worked / 60, 1)];
-        }
+        $cells = app(AttendanceCalendar::class)->build($people, $from, $to);
 
-        return $rows;
+        return $people->map(function (User $u) use ($cells) {
+            $t = AttendanceCalendar::totals($cells[$u->id]);
+
+            return ['name' => $u->name, 'schedule' => $this->attendance->scheduleFor($u)?->name, 'present' => $t['present'], 'absent' => $t['absent'],
+                'leave' => $t['leave'], 'overtime' => $t['overtime_minutes'], 'hours' => round($t['worked_minutes'] / 60, 1)];
+        })->all();
     }
 }

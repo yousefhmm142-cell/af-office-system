@@ -11,6 +11,7 @@ use App\Models\EmployeeStatusLog;
 use App\Models\PayrollItem;
 use App\Models\User;
 use App\Models\WorkSchedule;
+use App\Services\AttendanceCalendar;
 use App\Services\AttendanceService;
 use App\Services\PayrollService;
 use App\Support\Access;
@@ -316,37 +317,25 @@ class EmployeeController extends Controller
         $month = $request->validate(['month' => ['required', 'date_format:Y-m']])['month'];
         $start = CarbonImmutable::parse($month.'-01', $attendance->tz());
         $end = $start->endOfMonth();
-        $days = AttendanceDay::where('user_id', $user->id)->whereBetween('date', [$start->toDateString(), $end->toDateString()])->get()->keyBy(fn ($d) => $d->date->toDateString());
         $leaves = DB::table('leave_days as d')->join('leave_requests as l', 'l.id', '=', 'd.request_id')->where('l.user_id', $user->id)->where('l.status', 'approved')
             ->whereBetween('d.date', [$start->toDateString(), $end->toDateString()])->pluck('l.kind', 'd.date');
-        $calendar = [];
-        $today = $attendance->now()->toDateString();
-        for ($date = $start; $date->lte($end); $date = $date->addDay()) {
-            $key = $date->toDateString();
-            $day = $days->get($key);
-            $schedule = $attendance->scheduleFor($user, $date);
-            $work = $schedule && $attendance->isWorkDay($schedule, $date, $user->branch_id);
-            $leave = $leaves->get($key);
-            $state = match (true) {
-                (bool) $day?->check_in => $day->late_minutes ? 'late' : 'present',
-                $leave && $leave !== 'permission' => 'leave',
-                ! $work => 'off',
-                $key < $today && $user->employee?->tracks_attendance && (! $user->employee->hire_date || $key >= $user->employee->hire_date->toDateString()) => 'absent',
-                default => 'scheduled',
-            };
-            $calendar[] = ['date' => $key, 'state' => $state, 'permission' => $leave === 'permission',
-                'in' => $day?->check_in?->setTimezone($attendance->tz())->format('H:i'),
-                'out' => $day?->check_out?->setTimezone($attendance->tz())->format('H:i'),
-                'minutes' => $day?->worked_minutes ?? 0,
-                'shift' => $work ? substr($schedule->start_time, 0, 5).'–'.substr($schedule->end_time, 0, 5) : null];
-        }
+        // Read from AttendanceCalendar, like the monthly sheet, the branch report and the command board.
+        $user->loadMissing('employee');
+        $cells = $user->employee && $user->branch_id ? app(AttendanceCalendar::class)->build(collect([$user]), $start->toDateString(), $end->toDateString())[$user->id] : [];
+        $states = ['present' => 'present', 'late' => 'late', 'missing' => 'present', 'leave' => 'leave', 'holiday' => 'off', 'off' => 'off', 'absent' => 'absent'];
+        $calendar = array_map(fn ($c) => [
+            'date' => $c['date'], 'state' => $c['status'] === 'missing' && $c['late_min'] > 0 ? 'late' : ($states[$c['status']] ?? 'scheduled'),
+            'status' => $c['status'], 'permission' => $leaves->get($c['date']) === 'permission',
+            'in' => $c['in'], 'out' => $c['out'], 'minutes' => $c['worked_min'],
+            'shift' => $c['shift'], 'note' => $c['note'],
+        ], $cells);
         $canPay = $actor->id === $user->id || Access::allowsBranch($actor, 'payroll.view', $user->branch_id);
         $pay = $canPay ? PayrollItem::where('user_id', $user->id)->whereHas('batch', fn ($q) => $q->where('month', $month)->whereIn('status', ['approved', 'paid']))
             ->with('batch:id,title')->get()->map(fn ($item) => $item->only('id', 'base', 'overtime', 'bonuses', 'auto_deductions', 'manual_deductions', 'advance_deduction', 'net') + ['title' => $item->batch->title]) : null;
         $reports = DB::table('employee_field_reports')->where('user_id', $user->id)->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->orderByDesc('date')->get()->map(fn ($row) => ['date' => $row->date, 'kind' => $row->kind, 'metrics' => json_decode($row->metrics, true)]);
 
-        return response()->json(['calendar' => $calendar, 'pay' => $pay, 'reports' => $reports, 'leave_counts' => $leaves->countBy()]);
+        return response()->json(['calendar' => $calendar, 'totals' => AttendanceCalendar::totals($cells), 'pay' => $pay, 'reports' => $reports, 'leave_counts' => $leaves->countBy()]);
     }
 
     public function saveFieldReport(Request $request, User $user): JsonResponse
