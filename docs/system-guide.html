@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دليل نظام مكاتب أبناء فارس أبو زايد</title>
+<style>
+:root{--bg:#faf8f6;--card:#fff;--ink:#241c20;--mut:#6e656a;--line:#e9e4df;--brand:#8e1b2b;--ok:#157347;--gen:#dd5a12;--dist:#5b3fd0}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1c1f25;--ink:#ece8ea;--mut:#a3aab5;--line:#2a2e36;--brand:#e0788a;--ok:#4cc38a;--gen:#ff8f4a;--dist:#a08bff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Segoe UI",Tahoma,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:1.9rem;margin:.2em 0}h2{font-size:1.35rem;margin:2em 0 .6em;border-inline-start:5px solid var(--brand);padding-inline-start:10px}
+h3{font-size:1.05rem;margin:1.2em 0 .3em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-size:.8rem}
+.tw{overflow-x:auto}
+code{background:var(--line);padding:1px 6px;border-radius:6px;direction:ltr;unicode-bidi:embed}
+.step{display:grid;grid-template-columns:44px 1fr;gap:12px}
+.n{width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800}
+.tag{display:inline-block;font-size:.75rem;padding:1px 9px;border-radius:99px;border:1px solid var(--line);margin-inline-end:4px}
+.gen{color:var(--gen)}.dist{color:var(--dist)}.ok{color:var(--ok)}
+ul{margin:.3em 0;padding-inline-start:1.3em}
+@media print{body{background:#fff;color:#000}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1>نظام مكاتب «أبناء فارس أبو زايد»</h1>
+<p class="mut">دليل شرح النظام للمهندس: بأي ترتيب نعرضه، وبأي حساب، وما الذي يميّزنا. جميع الحسابات رمزها <code>123456</code>.</p>
+
+<div class="card">
+<b>ما هو النظام؟</b> نظام داخلي لتسعة فروع (كهرباء ومولدات في غزة): حضور وانصراف، رواتب، رسائل وطلبات، مهام ميدانية، تقارير التوليد والتوزيع، وأختام العدادات. الخادم Laravel 13 مع MariaDB، والواجهة React 19 تطبيق ويب يعمل على الهاتف (PWA) ويعمل دون إنترنت للبصمة.
+</div>
+
+<h2>١. ترتيب العرض المقترح</h2>
+
+<div class="card step"><div class="n">1</div><div>
+<h3>الموظف العادي — الحساب <code>camp2.c1</code></h3>
+<ul>
+<li><b>الرئيسية:</b> زر الحضور، وردية اليوم وفترة السماح، آخر بصمة، الطلبات المعلّقة، أرصدة الإجازات، آخر قسيمة، تقويم الشهر.</li>
+<li><b>حضوري:</b> آخر عشر بصمات وسطر لكل يوم (الحالة، الفعلي والمطلوب، التأخير، الخروج المبكر، الإضافي).</li>
+<li><b>طلباتي:</b> ستة أنواع (إضافي، تصحيح حضور، خطاب تعريف، شهادة راتب...) مع إلغاء الطلب وهو معلّق.</li>
+<li><b>مستنداتي:</b> ملفات سجلّي، وتعديل البريد والهاتف فقط.</li>
+<li><b>رواتبي:</b> القسيمة، وإقرار الاستلام أو إرسال اعتراض.</li>
+<li><b>خاصية التميّز:</b> البصمة تعمل دون إنترنت وتُرسَل عند عودة الاتصال.</li>
+</ul></div></div>
+
+<div class="card step"><div class="n">2</div><div>
+<h3>مدير الفرع — الحساب <code>gaza.manager</code></h3>
+<p>صفحاته بشكل النظام القديم عمداً (قاعدة ثابتة): التوليد، التوزيع، المهام، الأختام، الإعدادات، رئيسيته.</p>
+<ul>
+<li>إدخال تقرير التوليد والتوزيع اليومي، وكشف الفنيين، ومهام الأختام.</li>
+<li>فريق الفرع وحضوره، ويصله كل الإشعارات (للنشطين فقط).</li>
+<li><span class="gen">التوليد برتقالي</span> و<span class="dist">التوزيع بنفسجي</span> في كل الرسوم.</li>
+</ul></div></div>
+
+<div class="card step"><div class="n">3</div><div>
+<h3>شؤون الموظفين — الحساب <code>hr.demo</code></h3>
+<ul>
+<li><b>صندوق الاعتماد:</b> الإجازات والطلبات في مكان واحد مع عدّاد في القائمة.</li>
+<li><b>مصفوفة الحضور الشهرية:</b> أسماء وأيام ثابتة، خلايا ملوّنة، فلاتر، تفاصيل اليوم، طباعة وExcel وPDF.</li>
+<li><b>الإعدادات:</b> سياسة الحضور (فترة السماح، الخروج المبكر، الإضافي)، أنواع الإجازات، العطل الرسمية.</li>
+<li><b>ملف الموظف:</b> إنهاء الخدمة، أرصدة الإجازات، الهيكل التنظيمي.</li>
+</ul></div></div>
+
+<div class="card step"><div class="n">4</div><div>
+<h3>المدير العام — الحساب <code>mgmt.demo</code></h3>
+<ul>
+<li><b>مركز القيادة:</b> لوحة حيّة، ووضع شاشة المكتب <code>?screen=1</code> مع ساعة.</li>
+<li><b>التقارير:</b> التوليد والتوزيع بين الفروع، اتجاهات، ترتيب الفروع.</li>
+<li><b>الإشعارات:</b> للأحداث المهمة فقط.</li>
+<li>أرقام الحضور والغياب موحّدة في كل الصفحات (اختبار <code>AttendanceConsistencyTest</code>).</li>
+</ul></div></div>
+
+<div class="card step"><div class="n">5</div><div>
+<h3>مسؤول النظام — الحساب <code>yousef</code></h3>
+<ul>
+<li><b>الصلاحيات:</b> مفتاح تشغيل وإيقاف بنقرة واحدة لكل صلاحية، على مستوى الدور أو المستخدم.</li>
+<li><b>سجل الحركات (Audit)</b>، والبحث السريع <code>Ctrl+K</code>.</li>
+<li>الحساب بلا فرع ولا حضور.</li>
+</ul></div></div>
+
+<h2>٢. الأدوار والصلاحيات</h2>
+<div class="card tw"><table>
+<tr><th>الدور</th><th>النطاق</th><th>أبرز ما يفعله</th></tr>
+<tr><td>مسؤول النظام</td><td>الكل</td><td>الصلاحيات، سياسة الحضور، الإعدادات</td></tr>
+<tr><td>الإدارة</td><td>الكل</td><td>التقارير، الاعتماد، سياسة الحضور والعطل</td></tr>
+<tr><td>المالية</td><td>الكل</td><td>الرواتب</td></tr>
+<tr><td>شؤون الموظفين</td><td>الكل</td><td>الموظفون، الإجازات، الحضور</td></tr>
+<tr><td>مدير الفرع</td><td>الفرع</td><td>التوليد، التوزيع، المهام، الأختام، فريقه</td></tr>
+<tr><td>الموظف</td><td>نفسه</td><td>حضوره وطلباته ومستنداته ورواتبه</td></tr>
+</table></div>
+<p class="mut">مصدر الحقيقة: <code>backend/config/access.php</code>. وتظهر في الواجهة بحسب الدور فقط.</p>
+
+<h2>٣. ما الذي يميّزنا عن نظام «داهم» (HRMS)</h2>
+<div class="card tw"><table>
+<tr><th>عندنا</th><th>عندهم</th></tr>
+<tr><td>تقارير التوليد والتوزيع والأختام والمهام الميدانية، وهي صلب عملنا</td><td>موارد بشرية عامة فقط</td></tr>
+<tr><td>بصمة تعمل دون إنترنت</td><td>لا</td></tr>
+<tr><td>أرقام موحّدة بين الصفحات</td><td>تناقضات (حضور 100% مع 24 يوم غياب)</td></tr>
+<tr><td>واجهة عربية كاملة، أرقام لاتينية، أوقات 12 ساعة</td><td>إنجليزية مختلطة، نحو 21 صفحة تظهر «تعذّر تحميل هذا القسم»</td></tr>
+<tr><td>صفحات مدير الفرع بالشكل الذي اعتاده</td><td>—</td></tr>
+</table></div>
+<p>أخذنا منهم: مصفوفة الحضور الشهرية، أنواع الإجازات وأرصدتها، الطلبات الذاتية، صندوق الاعتماد، البحث <code>Ctrl+K</code>، التبديل إلى الإنجليزية، الهيكل التنظيمي، إنهاء الخدمة. وتجنّبنا نظام الأعمال المبني على الضرائب والتأمينات الأجنبية.</p>
+
+<h2>٤. ما أُضيف في هذه الجولة</h2>
+<div class="card tw"><table>
+<tr><th>القسم</th><th>الإضافة</th></tr>
+<tr><td>الخادم</td><td>سياسة الحضور القابلة للضبط، أنواع الإجازات وأرصدتها، الطلبات الذاتية، صندوق الاعتماد، إقرار القسيمة، المستندات، الإشعارات المجدولة، الهيكل التنظيمي، البحث، إنهاء الخدمة، تبديل الصلاحيات، حساب <code>yousef</code></td></tr>
+<tr><td>الواجهة</td><td>رئيسية الموظف، حضوري، طلباتي، مستنداتي، صندوق الاعتماد، المصفوفة الشهرية، صفحة الإعدادات، طبقة جداول موحّدة، ألوان جديدة للتوليد والتوزيع</td></tr>
+<tr><td>الأمان والسرعة</td><td>ترويسات أمان، قفل الدخول يتضاعف، إعدادات إنتاج افتراضية، سقف 62 يوماً للحضور، فهرس للإجازات، تحميل كسول لمكتبات Excel وPDF، حذف 1380 قاعدة CSS ميتة (601KB إلى 484KB)، لوحة القيادة 331ms إلى 233ms، التقارير 88ms إلى 40ms</td></tr>
+<tr><td>النشر</td><td><code>start.bat</code> مع نسخة احتياطية قبل الهجرة، <code>screen.bat</code> لشاشة المكتب، المهام المجدولة، أدلة النشر في <code>docs/deploy</code></td></tr>
+<tr><td>الجودة</td><td>اختبارات الخادم 172 ناجحة، منها 13 اختبار حدود</td></tr>
+</table></div>
+
+<h2>٥. قرارات تنتظر صاحب المشروع</h2>
+<div class="card"><ul>
+<li>من يعتمد الرواتب ومن يسجّل الصرف.</li>
+<li>هل تمرّ الإجازة على مدير الفرع.</li>
+<li>خصم التأخير والغياب التلقائي (واعتماد الإضافي لا يؤثر الآن في الراتب).</li>
+<li>من يعتمد الحضور، وراتب موظف يضيفه مدير الفرع.</li>
+<li>ألوان أزرار الإرسال والاعتماد.</li>
+<li>أمنياً: الرمز المميز لا تنتهي صلاحيته، وCORS مفتوح، وتقديم الملفات من القرص المحلي.</li>
+<li>تنبيه تشغيل: الإشعارات تحتاج تشغيل المجدوِل (<code>schedule:work</code>)، وهو مضمّن في <code>start.bat</code>.</li>
+</ul></div>
+
+<h2>٦. ما زال قيد العمل</h2>
+<div class="card"><ul>
+<li>إعادة تصميم صفحات الإدارة المتبقية (المصمم): سجل الحركات، الحضور، الرواتب، المهام الميدانية، المزيد، الدليل.</li>
+<li>صفحة الهيكل التنظيمي، وجرس الإشعارات، ونافذة إنهاء الخدمة في الواجهة (دفعة المطور القادمة).</li>
+<li>تقرير الجودة في <code>docs/qa</code> لم يُرفع بعد.</li>
+</ul></div>
+
+<h2>٧. للتشغيل</h2>
+<div class="card"><ul>
+<li>محلياً: <code>demo.bat</code> للتجربة، و<code>start.bat</code> للتشغيل مع المجدوِل.</li>
+<li>قبل أي commit: <code>npx tsc -b</code> في <code>frontend/</code>، و<code>php artisan test</code> في <code>backend/</code>.</li>
+<li>مراجع: <code>docs/CODEX-NEXT.md</code> و<code>docs/team/README.md</code> و<code>docs/deploy/</code>.</li>
+</ul></div>
+</main>
+</body>
+</html>
