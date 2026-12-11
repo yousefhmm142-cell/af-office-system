@@ -3,6 +3,7 @@ import { t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useLoad } from '../lib/useLoad'
+import { markAllRead, markRead, useLatestNotifs, useNotifCount, type Notif } from './notifs'
 import { useNow } from '../lib/useNow'
 
 // Two buttons in the top bar, as in the office's old system:
@@ -151,18 +152,19 @@ const ATTENTION: Record<string, { title: (n: number) => string; tone: 'warn' | '
 /** The bell: what needs attention now, and (for a branch manager) the movements not read yet. */
 export function NotificationsBell({ withFeed }: { withFeed: boolean }) {
   const now = useNow(60_000)
+  const server = useNotifCount()
   const dashboard = usePolled<{ attention: Attention[] }>('/dashboard')
   const attention = (dashboard.data?.attention ?? []).filter((a) => ATTENTION[a.kind])
   const feed = useFeed(withFeed)
   const navigate = useNavigate()
   const [seen, markAll] = useSeen()
   const unread = useMemo(() => (feed ?? []).filter((e) => e.at > seen), [feed, seen])
-  const count = attention.length + unread.length
+  const count = attention.length + unread.length + server.unread
   return (
     <TopPanel label={t('الإشعارات')} button={(open, toggle) => (
       <button type="button" className="rbtn bell" aria-label={count ? `الإشعارات: ${count} جديدة` : t('الإشعارات')} title={t('الإشعارات')} aria-expanded={open} onClick={toggle}>
         <Bell size={19} aria-hidden="true" />
-        {count > 0 && <span className="bell-n num">{count > 9 ? '9+' : count}</span>}
+        {count > 0 && <span className="bell-n num" data-important={server.important_unread > 0 || undefined}>{count > 9 ? '9+' : count}</span>}
       </button>
     )}>
       {(close) => {
@@ -173,8 +175,9 @@ export function NotificationsBell({ withFeed }: { withFeed: boolean }) {
               <b>{t('الإشعارات')}</b>
               {count > 0 && <span className="sb-cnt red num">{count}</span>}
               <span className="grow" />
-              {unread.length > 0 && <button type="button" className="link-btn" onClick={markAll}>{t('تعليم الكل كمقروء')}</button>}
+              {(unread.length > 0 || server.unread > 0) && <button type="button" className="link-btn" onClick={() => { markAll(); if (server.unread > 0) void markAllRead() }}>{t('تعليم الكل كمقروء')}</button>}
             </div>
+            <ServerList go={go} server={server} />
             {attention.length > 0 && (
               <>
                 <small className="notif-sec">{t('تحتاج انتباهك')}</small>
@@ -200,10 +203,37 @@ export function NotificationsBell({ withFeed }: { withFeed: boolean }) {
                 <FeedRows rows={unread} seen={seen} now={now} go={go} empty={t('كل شيء مقروء.')} />
               </>
             )}
-            {!withFeed && attention.length === 0 && <p className="notif-empty">{t('لا توجد إشعارات جديدة.')}</p>}
+            {!withFeed && attention.length === 0 && server.unread === 0 && <p className="notif-empty">{t('لا توجد إشعارات جديدة.')}</p>}
+            <button type="button" className="notif-all" onClick={() => go('/notifications')}>كل الإشعارات</button>
           </>
         )
       }}
     </TopPanel>
+  )
+}
+
+/** The server's notifications inside the bell: the latest, the important ones marked, a tap marks one as read and opens it. */
+function ServerList({ go, server }: { go(to?: string): void; server: { unread: number } }) {
+  const [rows, setRows] = useLatestNotifs(true)
+  const now = useNow(60_000)
+  if (!rows?.length) return null
+  const open = (n: Notif) => {
+    if (!n.read_at) { setRows((r) => r?.map((x) => x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x) ?? null); void markRead(n.id) }
+    go(n.link ?? undefined)
+  }
+  return (
+    <>
+      <small className="notif-sec">الإشعارات {server.unread > 0 && <span className="num">({server.unread})</span>}</small>
+      <ul className="notif-list">
+        {rows.map((n) => (
+          <li key={n.id}>
+            <button type="button" className="notif-i" data-tone={n.level === 'important' ? 'warn' : 'info'} data-read={n.read_at ? true : undefined} onClick={() => open(n)}>
+              <span className="ni">{n.level === 'important' ? <AlertTriangle size={16} aria-hidden="true" /> : <Info size={16} aria-hidden="true" />}</span>
+              <span className="nt"><b>{n.title}</b>{n.body && <small>{n.body}</small>}<small className="num">{ago(n.created_at, now)}</small></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
