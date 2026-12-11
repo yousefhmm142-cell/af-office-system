@@ -2558,3 +2558,17 @@ a.eh-tile:hover { box-shadow: var(--nx-shadow-hi); }
 .eh-legend i { inline-size: 9px; block-size: 9px; border-radius: 3px; background: var(--h-fill); }
 @media (max-width: 860px) { .eh-top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 420px) { .eh-inout { grid-template-columns: 1fr 1fr; } .eh-inout > span:last-child { grid-column: 1 / -1; } }
+
+/* frontend: batch B — my attendance detail */
+.md { display: grid; gap: 14px; margin-block-start: 14px; }
+.md-grace { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--nx-sky-bg); color: var(--nx-ink-2); font-size: .88rem; line-height: 1.7; }
+.md-grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.md-punches { display: grid; margin: 0; padding: 0; list-style: none; }
+.md-punches li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 8px 0; border-block-start: 1px solid var(--nx-hair); }
+.md-punches li:first-child { border: 0; }
+.md-punches small { grid-column: 2; color: var(--nx-mute); font-size: .76rem; }
+.md-tbl th small { display: block; font-weight: 400; color: var(--nx-mute); }
+.md-tbl td[data-warn] { color: var(--nx-amber); font-weight: 700; }
+.md-tbl td[data-ok] { color: var(--nx-mint); font-weight: 700; }
+.md-tbl td, .md-tbl th { white-space: nowrap; }
+@media (max-width: 980px) { .md-grid { grid-template-columns: minmax(0, 1fr); } }
