@@ -8,7 +8,6 @@ import { OfflineBar, UpdateBar } from '../ui/NetBars'
 import { Avatar, Logo } from '../ui/primitives'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import { LangToggle } from '../ui/LangToggle'
-import { OpenTabs } from './OpenTabs'
 import { can, useUser } from './auth'
 import { GlobalSearch, openSearch, SearchButton } from './GlobalSearch'
 import { AssistantButton } from './Assistant'
@@ -103,7 +102,6 @@ export function AppShell() {
           </header>
         </div>
 
-        <OpenTabs />
         <GlobalSearch />
         <OfflineBar />
         <UpdateBar />

@@ -2418,16 +2418,6 @@ button.ex-kpi:hover .ex-go, button.ex-kpi:focus-visible .ex-go { opacity: 1; tra
 /* frontend: batch A — language switch and open pages */
 .lang-toggle { font: inherit; font-weight: 800; font-size: .82rem; letter-spacing: .02em; }
 .entry-theme { display: flex; gap: 8px; }
-.open-tabs { max-width: 1344px; margin: 8px auto 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
-.open-tabs::-webkit-scrollbar { display: none; }
-.open-tab { flex: none; display: inline-flex; align-items: center; max-inline-size: 210px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: 0 4px 12px -10px #0006; transition: background .15s, border-color .15s; }
-.open-tab a { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 4px 6px 0; padding-inline: 13px 4px; color: var(--muted); font-size: .8rem; font-weight: 700; text-decoration: none; }
-.open-tab button { display: grid; place-items: center; inline-size: 24px; block-size: 24px; margin-inline-end: 4px; border: 0; border-radius: 50%; background: transparent; color: var(--faint); cursor: pointer; }
-.open-tab button:hover, .open-tab button:focus-visible { background: var(--brand-soft); color: var(--ink); }
-.open-tab:hover { border-color: color-mix(in srgb, var(--brand) 30%, var(--line)); }
-.open-tab[aria-current] { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 45%, transparent); }
-.open-tab[aria-current] a { color: var(--ink); }
-@media (max-width: 900px) { .open-tabs { display: none; } }
 @media (max-width: 640px) { .topbar .lang-toggle { display: none; } }
 
 /* frontend: batch A — report paper: filters line and page numbers on the landscape report */
@@ -2489,3 +2479,18 @@ button.ex-kpi:hover .ex-go, button.ex-kpi:focus-visible .ex-go { opacity: 1; tra
 .my-pin { max-inline-size: 560px; }
 @media (max-width: 480px) { .my30-top b { font-size: 1.2rem; } }
 .nx-hero { grid-template-columns: minmax(0, 1fr); }
+
+/* ════════ إعدادات الإدارة والموارد (واجهة): سياسة الحضور وأنواع الإجازات والعطل ════════ */
+.set-page { display: grid; gap: 18px; }
+.set-cols { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.set-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.set-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-block-start: 16px; }
+.set-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.set-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; background: var(--nx-slate-bg, var(--hc-inset)); }
+.set-list li[data-off] { opacity: .55; }
+.set-list strong { display: block; font-weight: 800; }
+.set-list small { color: var(--muted); font-weight: 700; font-size: .78rem; }
+.set-pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.set-add { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; margin-block-start: 16px; padding-block-start: 16px; border-block-start: 1px dashed var(--hc-border, rgba(0,0,0,.12)); }
+.set-date { display: grid; gap: 6px; font-weight: 700; font-size: .85rem; }
+.set-date input { min-block-size: 46px; border-radius: 12px; border: 1px solid var(--hc-border, rgba(0,0,0,.15)); background: var(--surface); color: var(--ink); padding: 0 12px; font: inherit; }

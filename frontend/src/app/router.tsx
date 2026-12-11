@@ -51,6 +51,7 @@ const Points = lazy(page(() => import('../pages/attendance/Points'), (m) => m.Po
 const Scan = lazy(page(() => import('../pages/attendance/Scan'), (m) => m.Scan))
 const BranchDetail = lazy(page(() => import('../pages/BranchDetail'), (m) => m.BranchDetail))
 const BranchSettings = lazy(page(() => import('../pages/BranchSettings'), (m) => m.BranchSettings))
+const SystemSettings = lazy(page(() => import('../pages/settings/SystemSettings'), (m) => m.SystemSettings))
 const BranchTeam = lazy(page(() => import('../pages/BranchTeam'), (m) => m.BranchTeam))
 const Branches = lazy(page(() => import('../pages/Branches'), (m) => m.Branches))
 const EmployeeFile = lazy(page(() => import('../pages/EmployeeFile'), (m) => m.EmployeeFile))
@@ -90,9 +91,9 @@ function NeedAny({ permissions, children }: { permissions: string[]; children: R
 
 function BranchSettingsGate() {
   const user = useUser()
-  return user.role?.key === 'branch_manager' && (can(user, 'permissions.branch_manage') || can(user, 'users.manage'))
-    ? <BranchSettings />
-    : <Navigate to="/" replace />
+  if (user.role?.key === 'branch_manager' && (can(user, 'permissions.branch_manage') || can(user, 'users.manage'))) return <BranchSettings />
+  if (can(user, 'attendance.policy') || can(user, 'holidays.manage') || can(user, 'leaves.decide')) return <SystemSettings />
+  return <Navigate to="/" replace />
 }
 
 function ExecutiveGate({ children }: { children: React.ReactNode }) {
