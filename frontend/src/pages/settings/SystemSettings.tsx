@@ -183,7 +183,7 @@ export function SystemSettings() {
   const user = useUser()
   return (
     <div className="page set-page">
-      <PageHead title="الإعدادات" eyebrow="الإدارة" />
+      <PageHead title="الإعدادات" eyebrow={can(user, 'attendance.policy') || can(user, 'holidays.manage') || can(user, 'leaves.decide') || user.role?.key === 'management' ? 'الإدارة' : 'حسابي'} />
       <div className="set-cols">
         {can(user, 'attendance.policy') && <PolicyCard />}
         {(can(user, 'leaves.decide') || user.role?.key === 'management' || user.role?.key === 'super_admin') && <LeaveTypesCard />}
