@@ -181,3 +181,16 @@ a.dash-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 /* «بدها انتباهك»: a heading, the first five as buttons, and a window for each */
 button.attention { width: 100%; border: 0; font: inherit; text-align: start; cursor: pointer; }
 .attention[data-tone='info'] svg:first-child { color: var(--info); }
+
+/* Staff import from Excel */
+.import-box .import-sum:has(> :nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+.import-map { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.import-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.import-table th, .import-table td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: start; }
+.import-table th { color: var(--muted); font-weight: 700; font-size: 0.78125rem; }
+.import-errors { margin: 0; padding: 10px 14px; list-style: none; display: grid; gap: 4px; max-height: 180px; overflow: auto; border-radius: var(--r-in); background: var(--sunken); font-size: 0.8125rem; }
+.import-errors b { color: var(--danger, #b42318); }
+.import-files { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.import-files li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: var(--r-in); background: var(--surface-2); border: 1px solid var(--line); }
+.import-files li[data-saved] { opacity: 0.7; }
+@media (max-width: 560px) { .import-map { grid-template-columns: 1fr; } }

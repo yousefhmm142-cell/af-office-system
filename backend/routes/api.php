@@ -90,6 +90,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('roles', [UserController::class, 'roles'])->middleware('perm:users.view,users.manage,permissions.manage');
         Route::get('users', [UserController::class, 'index'])->middleware('perm:users.view');
         Route::post('users', [UserController::class, 'store'])->middleware('perm:users.manage');
+        Route::post('users/import', [\App\Http\Controllers\Api\UserImportController::class, 'store'])->middleware(['perm:users.manage', 'throttle:10,1']);
         Route::get('users/{user}', [UserController::class, 'show']);
         Route::patch('users/{user}', [UserController::class, 'update'])->middleware('perm:users.manage');
         Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->middleware('perm:users.manage');

@@ -1,7 +1,7 @@
 import { AccountHandoff } from './AccountHandoff'
 import { salaryLabel } from '../api/types'
 import { ChoiceField } from '../ui/ChoiceField'
-import { Building2, FileWarning, GraduationCap, KeyRound, LayoutGrid, List, Lock, Pencil, Plus, Power, Search, Trash2, UserCheck, UserPlus, Users as UsersIcon, UserX } from 'lucide-react'
+import { Building2, FileSpreadsheet, FileWarning, GraduationCap, KeyRound, LayoutGrid, List, Lock, Pencil, Plus, Power, Search, Trash2, UserCheck, UserPlus, Users as UsersIcon, UserX } from 'lucide-react'
 import { NxAvatar, NxEmpty, type Hue } from '../ui/nx'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -16,6 +16,7 @@ import { Loading, PageHead } from '../ui/PageHead'
 import { Avatar, Button, Pill } from '../ui/primitives'
 import { useToast } from '../ui/Toast'
 import { PasswordInput } from './Login'
+import { UserImportDialog } from './UserImport'
 
 /** A short temporary code the manager reads out; the person changes it at first sign-in. */
 function tempPassword() {
@@ -37,6 +38,7 @@ export function Users({ embedded = false }: { embedded?: boolean }) {
   const incompleteOnly = filters.get('profile') === 'incomplete'
   const [editing, setEditing] = useState<User | 'new' | null>(null)
   const [resetting, setResetting] = useState<User | null>(null)
+  const [importing, setImporting] = useState(false)
   const [status, setStatus] = useState<'all' | 'active' | 'trainee' | 'off'>('all')
   const [view, setView] = useState<'grid' | 'list'>(() => { try { return localStorage.getItem('af-users-view') === 'list' ? 'list' : 'grid' } catch { return 'grid' } })
   const pickView = (v: 'grid' | 'list') => { setView(v); try { localStorage.setItem('af-users-view', v) } catch { /* not kept */ } }
@@ -72,13 +74,19 @@ export function Users({ embedded = false }: { embedded?: boolean }) {
   }
 
   const selectedBranch = branchFilter || (branches.data?.branches.length === 1 ? String(branches.data.branches[0]!.id) : '')
-  const create = manages && <Button variant="primary" icon={<UserPlus size={18} />} disabled={!roles.data} onClick={() => setEditing('new')}>حساب جديد</Button>
+  const create = manages && (
+    <>
+      {scopeOf(me, 'users.manage') === 'all' && <Button icon={<FileSpreadsheet size={18} />} onClick={() => setImporting(true)}>استيراد من Excel</Button>}
+      <Button variant="primary" icon={<UserPlus size={18} />} disabled={!roles.data} onClick={() => setEditing('new')}>حساب جديد</Button>
+    </>
+  )
   const dialogs = (
     <>
       {editing && (
         <UserDialog user={editing === 'new' ? null : editing} roles={roles.data?.roles ?? []} branches={branches.data?.branches ?? []}
           onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload() }} />
       )}
+      {importing && <UserImportDialog onClose={() => setImporting(false)} onDone={() => void reload()} />}
       {resetting && <ResetDialog user={resetting} onClose={() => setResetting(null)} onSaved={() => { setResetting(null); void reload() }} />}
     </>
   )
