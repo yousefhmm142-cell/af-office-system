@@ -1,3 +1,4 @@
+import { TimeField } from '../ui/TimeField'
 import { ArrowLeft, Building2, CalendarCheck, ClipboardList, LayoutGrid, MessageSquare, Plus, Search, Stamp, UserRound, Users, Zap } from 'lucide-react'
 import { NxAvatar, NxDonut, NxEmpty, NxStat } from '../ui/nx'
 import { useState, type FormEvent } from 'react'
@@ -110,7 +111,7 @@ function NewBranch({ open, onClose, onSaved }: { open: boolean; onClose(): void;
       <form className="form-grid" onSubmit={save}>
         <Field label="اسم الفرع" error={fields.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: مخيم 2" />}</Field>
         <div className="af-row2">
-          <Field label="بداية الدوام" error={fields.start_time}>{(id) => <input id={id} className="input num" type="time" value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
+          <Field label="بداية الدوام" error={fields.start_time}>{(id) => <TimeField id={id} label="بداية الدوام" value={start} onChange={setStart} />}</Field>
           <Field label="عدد الساعات" error={fields.work_hours}>{(id) => <input id={id} className="input num" type="number" min={1} max={16} value={hours} onChange={(e) => setHours(e.target.value)} />}</Field>
         </div>
         <ErrorBanner text={error} />

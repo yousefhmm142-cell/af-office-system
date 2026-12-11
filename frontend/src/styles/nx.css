@@ -2494,3 +2494,19 @@ button.ex-kpi:hover .ex-go, button.ex-kpi:focus-visible .ex-go { opacity: 1; tra
 .set-add { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; margin-block-start: 16px; padding-block-start: 16px; border-block-start: 1px dashed var(--hc-border, rgba(0,0,0,.12)); }
 .set-date { display: grid; gap: 6px; font-weight: 700; font-size: .85rem; }
 .set-date input { min-block-size: 46px; border-radius: 12px; border: 1px solid var(--hc-border, rgba(0,0,0,.15)); background: var(--surface); color: var(--ink); padding: 0 12px; font: inherit; }
+
+/* frontend: quality fixes — assistant orb on small screens; branch team list on phones */
+@media (max-width: 760px) { .ai-trigger > .ai-ball { display: inline-flex; } }
+@media (max-width: 640px) {
+  .team-admin li { flex-wrap: wrap; gap: 8px 10px; padding-inline: 14px; }
+  .team-admin li > .gen-main { flex: 1 1 calc(100% - 50px); min-inline-size: 0; }
+  .team-admin li > .gen-main b { overflow-wrap: anywhere; }
+  .team-admin li > .pill, .team-admin li > [class*='pill'] { margin-inline-start: 46px; }
+  .team-admin li > .icon-btn { inline-size: 36px; block-size: 36px; min-width: 36px; min-height: 36px; }
+  .team-admin li { gap: 8px 6px; }
+}
+
+/* frontend: office screen (?screen=1 / kiosk): the board alone, filling the window */
+body.af-screen .sb, body.af-screen .topbar-row, body.af-screen .tabbar, body.af-screen .ai-fab, body.af-screen .scene { display: none !important; }
+body.af-screen .page, body.af-screen .page-enter, body.af-screen .shell-main { transform: none !important; animation: none !important; filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; contain: none !important; overflow: visible !important; }
+.cc[data-tv] .cc-top .cc-clock { display: none; }

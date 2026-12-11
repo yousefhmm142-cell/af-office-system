@@ -50,13 +50,20 @@ export function CommandCenter() {
   const [grouped, setGrouped] = useState(true)
   const [person, setPerson] = useState<number | null>(null)
   const [editing, setEditing] = useState<Row | null>(null)
-  const [tv, setTv] = useState(false)
+  // ?screen=1 (the office screen opened by screen.bat in kiosk mode): straight into the screen view, already full-screen.
+  const kiosk = new URLSearchParams(window.location.search).get('screen') === '1'
+  const [tv, setTv] = useState(kiosk)
   const [report, setReport] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const off = () => { if (!document.fullscreenElement) setTv(false) }
+    const off = () => { if (!document.fullscreenElement && !kiosk) setTv(false) }
     document.addEventListener('fullscreenchange', off); return () => document.removeEventListener('fullscreenchange', off)
-  }, [])
+  }, [kiosk])
+  // The screen view covers the whole window: the shell steps aside while it is on (in kiosk mode there is no full-screen API to lift it).
+  useEffect(() => {
+    document.body.classList.toggle('af-screen', tv)
+    return () => document.body.classList.remove('af-screen')
+  }, [tv])
   const toggleTv = () => {
     if (tv) { setTv(false); if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined); return }
     setTv(true); void rootRef.current?.requestFullscreen?.().catch(() => undefined)
@@ -304,6 +311,7 @@ export function CommandCenter() {
 
   return (
     <div className="nx cc cc-in" ref={rootRef} data-tv={tv || undefined}>
+      {tv && <TvClock />}
       {headerNode}
       {!isExecutive && tools}
 
