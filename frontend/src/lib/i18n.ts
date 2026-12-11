@@ -35,7 +35,7 @@ export function tf(arabic: string, values: Record<string, string | number>): str
 
 const EN: Record<string, string> = {
   // Menu and pages
-  'الرئيسية': 'Home', 'طلباتي': 'My requests', 'مستنداتي': 'My documents', 'مهامي': 'My tasks', 'حضوري': 'My attendance', 'التوليد والتوزيع': 'Generation & distribution',
+  'الرئيسية': 'Home', 'طلباتي': 'My requests', 'مستنداتي': 'My documents', 'صندوق الاعتماد': 'Approvals', 'مهامي': 'My tasks', 'حضوري': 'My attendance', 'التوليد والتوزيع': 'Generation & distribution',
   'المراسلات': 'Messages', 'رواتبي': 'My pay', 'ملفي': 'My profile', 'المهام': 'Tasks', 'المهام الميدانية': 'Field tasks',
   'الرواتب': 'Payroll', 'حضور الفروع': 'Branch attendance', 'الحضور': 'Attendance', 'الحضور والانصراف': 'Attendance',
   'التوليد': 'Generation', 'التوزيع': 'Distribution', 'الأختام': 'Seals', 'كشف أعمال الأختام': 'Seal work sheet',
