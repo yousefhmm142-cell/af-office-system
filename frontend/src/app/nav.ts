@@ -1,4 +1,4 @@
-import { FileBarChart, FileText, FolderOpen, Inbox, Building2, CalendarCheck2, ClipboardCheck, ClipboardList, ListTodo, History, House, IdCard, KeyRound, Mail, Settings, UserRound, Users, UsersRound, Wallet, WalletCards, Zap, LayoutGrid, Stamp } from 'lucide-react'
+import { Network, FileBarChart, FileText, FolderOpen, Inbox, Building2, CalendarCheck2, ClipboardCheck, ClipboardList, ListTodo, History, House, IdCard, KeyRound, Mail, Settings, UserRound, Users, UsersRound, Wallet, WalletCards, Zap, LayoutGrid, Stamp } from 'lucide-react'
 import { t } from '../lib/i18n'
 import type { User } from '../api/types'
 import { can, scopeOf } from './auth'
@@ -26,11 +26,12 @@ export function navFor(user: User): NavItem[] {
   // Weekly and monthly reports of the branch (generation, distribution, tasks, attendance).
   if (user.branch && (can(user, 'permissions.branch_manage') || can(user, 'generation.view') || can(user, 'tasks.view'))) items.push({ to: '/reports', label: t('التقارير'), icon: FileBarChart })
   if (can(user, 'branches.view')) items.push({ to: '/branches', label: t('الفروع'), icon: Building2 })
+  if (can(user, 'employees.view') && !manager) items.push({ to: '/org-chart', label: t('الهيكل التنظيمي'), icon: Network })
   if (can(user, 'users.view')) items.push({ to: '/users', label: t('الموظفين'), icon: Users })
   if (manager && user.branch) items.push({ to: '/team', label: t('فريق الفرع'), icon: UsersRound })
   if (can(user, 'permissions.manage')) items.push({ to: '/permissions', label: t('الصلاحيات'), icon: KeyRound })
   if (user.role?.key === 'branch_manager' && (can(user, 'users.manage') || can(user, 'permissions.branch_manage'))) items.push({ to: '/settings', label: t('الإعدادات'), icon: Settings })
-  else if (can(user, 'attendance.policy') || can(user, 'holidays.manage') || can(user, 'leaves.decide')) items.push({ to: '/settings', label: t('الإعدادات'), icon: Settings })
+  else if (can(user, 'attendance.policy') || can(user, 'holidays.manage') || can(user, 'leaves.decide') || user.role?.key === 'management') items.push({ to: '/settings', label: t('الإعدادات'), icon: Settings })
   if (can(user, 'audit.view')) items.push({ to: '/audit', label: t('سجل الحركات'), icon: History })
   items.push({ to: '/account', label: t('حسابي'), icon: UserRound })
   return items

@@ -133,7 +133,7 @@ function LeaveTypesCard() {
 
 interface Holiday { id: number; branch_id: number | null; date: string; name: string }
 
-function HolidaysCard() {
+function HolidaysCard({ canEdit = true }: { canEdit?: boolean }) {
   const year = new Date().getFullYear()
   const { data, error, loading, reload } = useLoad<{ holidays: Holiday[] }>(`/holidays?year=${year}`)
   const [date, setDate] = useState('')
@@ -164,16 +164,16 @@ function HolidaysCard() {
           {data.holidays.map((h) => (
             <li key={h.id}>
               <div><strong>{h.name}</strong><small>{fmt(h.date)}{h.branch_id ? ' · فرع محدد' : ' · كل الفروع'}</small></div>
-              <Button variant="ghost" icon={<Trash2 size={16} />} onClick={() => remove(h)} aria-label={`حذف ${h.name}`}>حذف</Button>
+              {canEdit && <Button variant="ghost" icon={<Trash2 size={16} />} onClick={() => remove(h)} aria-label={`حذف ${h.name}`}>حذف</Button>}
             </li>
           ))}
         </ul>
       ) : <p className="card-empty">لا توجد عطل مسجّلة لهذه السنة.</p>}
-      <div className="set-add">
+      {canEdit && <div className="set-add">
         <label className="set-date"><span>التاريخ</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <TextField label="اسم العطلة" value={name} onChange={setName} placeholder="مثال: عيد الفطر" />
         <Button variant="primary" icon={<Plus size={18} />} busy={busy} disabled={!date || name.trim().length < 2} onClick={add}>إضافة</Button>
-      </div>
+      </div>}
     </section>
   )
 }
@@ -186,7 +186,8 @@ export function SystemSettings() {
       <div className="set-cols">
         {can(user, 'attendance.policy') && <PolicyCard />}
         <LeaveTypesCard />
-        {can(user, 'holidays.manage') && <HolidaysCard />}
+        {/* Management sees the holidays even without the right to change them. */}
+        {(can(user, 'holidays.manage') || user.role?.key === 'management') && <HolidaysCard canEdit={can(user, 'holidays.manage')} />}
       </div>
     </div>
   )

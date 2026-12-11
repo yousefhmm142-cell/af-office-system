@@ -4,6 +4,7 @@ import { ChoiceField } from '../ui/ChoiceField'
 import { idError, JobDescription, onlyDigits, ProfilePhoto, TaskLogCard, WalletInline } from './EmployeeExtras'
 import { EmployeeBody, type EmpTab } from './EmployeeOverview'
 import { MyLast30 } from './MyLast30'
+import { LeaveBalances } from './self/LeaveBalances'
 import { ChangePasswordForm } from './ChangePassword'
 import { Crumbs } from '../ui/Crumbs'
 import { NxCard, NxEmpty, NxTabs, type Hue } from '../ui/nx'
@@ -147,7 +148,7 @@ export function EmployeeFile() {
         <div className="nx-progress" data-hue="sky"><i style={{ width: leave.days ? `${Math.min(100, (leave.used / leave.days) * 100)}%` : '0%' }} /></div>
         <div className="nx-leave-row"><span>المستخدم <b className="num">{leave.used}</b></span><span>الرصيد الكلي <b className="num">{leave.days ?? '—'}</b></span></div>
       </div>
-      {leaveForm}
+      {can(me, 'leaves.decide') && !mine ? null : leaveForm}
     </NxCard>
   )
 
@@ -182,7 +183,7 @@ export function EmployeeFile() {
       {f.status === 'terminated' && f.termination_reason && <div className="banner danger"><p>سبب الفصل: {f.termination_reason}</p></div>}
       {mine && tab === 'overview' && f.job.tracks_attendance && <MyLast30 userId={f.user.id} />}
       {tab === 'pin' ? <NxCard title="تغيير رمز الدخول" icon={<KeyRound size={17} />} className="my-pin"><ChangePasswordForm /></NxCard> :
-      <EmployeeBody key={f.user.id} file={f} tab={tab} profile={profile} leave={leaveCard} personal={<>{f.can.edit_personal && <WalletInline key={JSON.stringify(f.personal)} file={f} onSaved={setData} />}{personalCard}</>} jobdesc={<JobDescription file={f} />} tasks={<TaskLogCard file={f} />}
+      <EmployeeBody key={f.user.id} file={f} tab={tab} profile={profile} leave={<>{leaveCard}{can(me, 'leaves.decide') && <LeaveBalances userId={f.user.id} />}</>} personal={<>{f.can.edit_personal && <WalletInline key={JSON.stringify(f.personal)} file={f} onSaved={setData} />}{personalCard}</>} jobdesc={<JobDescription file={f} />} tasks={<TaskLogCard file={f} />}
         documents={<Attachments file={f} onChange={(attachments) => setData({ ...f, attachments })} />} />}
 
       {(edit === 'personal' || edit === 'wallet') && <PersonalDialog file={f} part={edit} onClose={() => setEdit(null)} onSaved={(nf) => { setData(nf); setEdit(null) }} />}
