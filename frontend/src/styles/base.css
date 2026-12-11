@@ -38,8 +38,6 @@ img { display: block; max-width: 100%; }
   :root .app-brand, :root .seals-tabs a, :root .guide-toc a { min-height: 44px; }
   :root .datenav button, :root .day-jump button { min-width: 44px; min-height: 44px; }
   /* A small link in a row: the tap area grows, the look does not. */
-  :root .feed-open { position: relative; }
-  :root .feed-open::after { content: ''; position: absolute; inset: -12px -14px; }
   /* Search boxes: the field fills its box. */
   :root .feed-search input, :root .uq-search input, :root .task-search input { min-height: 44px; }
 }

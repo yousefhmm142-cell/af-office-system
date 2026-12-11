@@ -8,11 +8,14 @@ use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    private const LOCKS = 'login-locks:';
+
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -42,14 +45,19 @@ class AuthController extends Controller
         if (! Hash::check($data['password'], $user->password)) {
             $user->failed_logins++;
             if ($user->failed_logins >= $cfg['max_failures']) {
+                // Each lock within a day is twice as long as the one before (15, 30, 60 … minutes, at most a day),
+                // so a 6-digit code cannot be tried hundreds of times a day.
+                $locks = (int) Cache::get(self::LOCKS.$user->id, 0);
                 $user->failed_logins = 0;
-                $user->locked_until = now()->addMinutes($cfg['lock_minutes']);
+                $user->locked_until = now()->addMinutes(min($cfg['lock_minutes'] * 2 ** $locks, $cfg['lock_max_minutes'] ?? 1440));
+                Cache::put(self::LOCKS.$user->id, $locks + 1, now()->addDay());
             }
             $user->save();
             $wrong();
         }
 
         $user->forceFill(['failed_logins' => 0, 'locked_until' => null, 'last_login_at' => now()])->save();
+        Cache::forget(self::LOCKS.$user->id);
         $token = $user->createToken($data['device_name'] ?? 'جهاز')->plainTextToken;
 
         return response()->json(['token' => $token, 'user' => Present::user($user, true)]);
