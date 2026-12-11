@@ -65,6 +65,7 @@ const MyRequests = lazy(page(() => import('../pages/self/MyRequests'), (m) => m.
 const MyDocuments = lazy(page(() => import('../pages/self/MyDocuments'), (m) => m.MyDocuments))
 const Approvals = lazy(page(() => import('../pages/self/Approvals'), (m) => m.Approvals))
 const AttendanceMatrix = lazy(page(() => import('../pages/attendance/Matrix'), (m) => m.AttendanceMatrix))
+const OrgChart = lazy(page(() => import('../pages/OrgChart'), (m) => m.OrgChart))
 const RequestDocument = lazy(page(() => import('../pages/self/RequestDocument'), (m) => m.RequestDocument))
 import { AppShell } from './AppShell'
 import { can, useAuth, useUser } from './auth'
@@ -125,6 +126,7 @@ export const router = createBrowserRouter([
           { index: true, element: <Home /> },
           { path: 'branches', element: <Need permission="branches.view"><Branches /></Need> },
           { path: 'branches/:id', element: <Need permission="branches.view"><BranchDetail /></Need> },
+          { path: 'org-chart', element: <Need permission="employees.view"><OrgChart /></Need> },
           { path: 'users', element: <Need permission="users.view"><Users /></Need> },
           { path: 'settings', element: <BranchSettingsGate /> },
           { path: 'team', element: <BranchTeamGate /> },
