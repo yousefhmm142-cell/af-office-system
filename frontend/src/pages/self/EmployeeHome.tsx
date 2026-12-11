@@ -1,4 +1,4 @@
-import { BadgeCheck, CalendarDays, ChevronLeft, Clock3, FileText, Fingerprint, FolderOpen, HandCoins, IdCard, Mail, MessageSquareWarning, Palmtree, Timer, Wallet } from 'lucide-react'
+import { BadgeCheck, CalendarDays, ChevronLeft, Clock3, FileText, HandCoins, IdCard, Mail, MessageSquareWarning, Palmtree, Timer, Wallet } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { fetchBlobUrl } from '../../api/client'
 import { Link } from 'react-router'
@@ -9,7 +9,7 @@ import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { ErrorBanner } from '../../ui/Field'
 import { NxAvatar, NxCard, NxEmpty } from '../../ui/nx'
 import { PunchCard } from '../attendance/PunchCard'
-import { dayStatus, DAY_STATUS, money, monthTitle, PUNCH_SOURCE, requestStatus, shortDay, when } from './lib'
+import { dayStatus, DAY_STATUS, money, monthTitle, requestStatus, shortDay } from './lib'
 
 export type MeHome = {
   profile?: { has_avatar: boolean; department: string | null; hire_date: string | null; status: string | null }
@@ -49,28 +49,21 @@ export function EmployeeHome() {
               {user.branch && <span>فرع {user.branch.name}</span>}
               {data?.profile?.status === 'trainee' && <span data-hue="amber">متدرّب</span>}
             </div>
-            <div className="eh-meta">
-              {data?.schedule && <span><Clock3 size={14} aria-hidden="true" /> دوامي <b className="num">{clock12(data.schedule.start)} – {clock12(data.schedule.end)}</b></span>}
-            </div>
+            {data?.schedule && <div className="eh-meta">
+              <span><Clock3 size={14} aria-hidden="true" /> <b className="num">{clock12(data.schedule.start)} – {clock12(data.schedule.end)}</b></span>
+              <span>حضور <b className="num">{clock12(data.today.in) || '—'}</b></span>
+              <span>انصراف <b className="num">{clock12(data.today.out) || '—'}</b></span>
+              {data.today.status && <span className="nx-chip nx-chip-dot" data-hue={dayStatus(data.today.status).hue}>{dayStatus(data.today.status).label}</span>}
+            </div>}
           </div>
         </div>
         {tracks && <div className="eh-punch"><PunchCard reminder onRecorded={() => void reload()} /></div>}
       </section>
 
       <nav className="eh-quick" aria-label="حركات سريعة">
-        {QUICK.map((q) => <Link key={q.to} to={q.to} className="eh-q" data-hue={q.hue}><span className="eh-q-ico">{q.icon}</span><b>{q.label}</b></Link>)}
+        {QUICK.map((q) => <Link key={q.to} to={q.to} className="eh-q" data-hue={q.hue}><span className="eh-q-ico">{q.icon}</span>{q.label}</Link>)}
       </nav>
 
-      {data?.schedule && <NxCard title="دوام اليوم" icon={<Clock3 size={17} />} className="eh-today">
-        <p className="eh-shift"><b>{data.schedule.name}</b> <span className="num">{clock12(data.schedule.start)} – {clock12(data.schedule.end)}</span></p>
-        <p className="eh-grace">مهلة السماح <b className="num">{data.schedule.grace_minutes}</b> دقيقة بعد بداية الدوام.</p>
-        <div className="eh-inout">
-          <span><small>الحضور</small><b className="num">{clock12(data.today.in) || '—'}</b></span>
-          <span><small>الانصراف</small><b className="num">{clock12(data.today.out) || '—'}</b></span>
-          <span><small>الحالة</small><b><span className="nx-chip nx-chip-dot" data-hue={dayStatus(data.today.status).hue}>{data.today.status ? dayStatus(data.today.status).label : 'لم تسجّل بعد'}</span></b></span>
-        </div>
-        {data.last_punch && <p className="eh-last"><Fingerprint size={14} aria-hidden="true" /> آخر تسجيل: {data.last_punch.kind === 'in' ? 'حضور' : 'انصراف'} · {when(data.last_punch.at)} · {PUNCH_SOURCE[data.last_punch.source] ?? data.last_punch.source}</p>}
-      </NxCard>}
       {loading && !data && <div className="eh-skel" />}
       <ErrorBanner text={error} />
 
@@ -115,15 +108,14 @@ export function EmployeeHome() {
 }
 
 const QUICK: Array<{ to: string; label: string; icon: ReactNode; hue: string }> = [
-  { to: '/requests?new=leave', label: 'طلب إجازة', icon: <Palmtree size={20} />, hue: 'mint' },
-  { to: '/requests?new=permission', label: 'إذن مغادرة', icon: <Timer size={20} />, hue: 'sky' },
-  { to: '/requests?new=advance', label: 'طلب سلفة', icon: <HandCoins size={20} />, hue: 'amber' },
-  { to: '/requests?new=salary_certificate', label: 'شهادة راتب', icon: <BadgeCheck size={20} />, hue: 'violet' },
-  { to: '/requests?new=complaint', label: 'شكوى', icon: <MessageSquareWarning size={20} />, hue: 'rose' },
-  { to: '/my-pay', label: 'رواتبي', icon: <Wallet size={20} />, hue: 'mint' },
-  { to: '/messages', label: 'رسائلي', icon: <Mail size={20} />, hue: 'sky' },
-  { to: '/me', label: 'ملفي', icon: <IdCard size={20} />, hue: 'slate' },
-  { to: '/my-documents', label: 'مستنداتي', icon: <FolderOpen size={20} />, hue: 'violet' },
+  { to: '/requests?new=leave', label: 'طلب إجازة', icon: <Palmtree size={17} />, hue: 'mint' },
+  { to: '/requests?new=permission', label: 'إذن مغادرة', icon: <Timer size={17} />, hue: 'sky' },
+  { to: '/requests?new=advance', label: 'طلب سلفة', icon: <HandCoins size={17} />, hue: 'amber' },
+  { to: '/requests?new=salary_certificate', label: 'شهادة راتب', icon: <BadgeCheck size={17} />, hue: 'violet' },
+  { to: '/requests?new=complaint', label: 'شكوى', icon: <MessageSquareWarning size={17} />, hue: 'rose' },
+  { to: '/my-pay', label: 'رواتبي', icon: <Wallet size={17} />, hue: 'mint' },
+  { to: '/messages', label: 'رسائلي', icon: <Mail size={17} />, hue: 'sky' },
+  { to: '/me', label: 'ملفي', icon: <IdCard size={17} />, hue: 'slate' },
 ]
 
 /** The person's own photo when there is one, otherwise their initials. */
@@ -138,7 +130,7 @@ function Photo({ id, name, has }: { id: number; name: string; has: boolean }) {
   }, [id, has])
   return (
     <Link to="/me" className="eh-photo" aria-label="ملفي" title={has ? 'ملفي' : 'أضف صورتك من ملفي'}>
-      {url ? <img src={url} alt="" /> : <NxAvatar name={name} size={112} />}
+      {url ? <img src={url} alt="" /> : <NxAvatar name={name} size={76} />}
       <i aria-hidden="true" />
     </Link>
   )
