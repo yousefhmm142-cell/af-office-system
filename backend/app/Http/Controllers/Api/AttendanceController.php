@@ -317,8 +317,8 @@ class AttendanceController extends Controller
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
-        if (CarbonImmutable::parse($data['from'])->diffInDays(CarbonImmutable::parse($data['to'])) > 92) {
-            throw ValidationException::withMessages(['to' => 'أقصى مدة ثلاثة أشهر.']);
+        if (CarbonImmutable::parse($data['from'])->diffInDays(CarbonImmutable::parse($data['to'])) > 62) {
+            throw ValidationException::withMessages(['to' => 'أقصى مدة شهران.']);
         }
         $q = Access::limit(AttendanceDay::query(), $actor, 'attendance.view', 'branch_id', 'user_id')
             ->with('user:id,name')

@@ -110,9 +110,6 @@ button.seal-pill:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--bran
 .search-bar input { flex: 1; min-width: 0; height: 60px; border: 0; background: transparent; font: 700 1.1875rem var(--font); color: var(--ink); outline: none; }
 .search-bar input::placeholder { color: var(--faint); font-weight: 400; font-size: 1rem; }
 .search-bar kbd { padding: 2px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); font: 700 0.8125rem var(--font); color: var(--muted); }
-.search-hints { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted); font-size: 0.8125rem; }
-.search-hints button { border: 1px dashed var(--line); background: transparent; border-radius: 999px; padding: 4px 12px; font: 700 0.8125rem var(--font); color: var(--ink-2); cursor: pointer; }
-.search-hints button:hover { border-color: var(--brand); color: var(--brand-text); }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .filters .select { width: auto; min-width: 150px; min-height: 44px; padding-block: 0; }
 .filters .grow { flex: 1; }
@@ -216,8 +213,6 @@ table.seal-table tbody tr:hover { background: color-mix(in srgb, var(--brand) 5%
 .unnamed li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .unnamed li .muted { flex: 1; min-width: 0; }
 .seals .roll-actions {flex-wrap:wrap;}
-.seal-history-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}.seal-history-tools label{white-space:nowrap;font-size:13px;}.seal-history-tools .input{flex:1;min-width:190px;}
-.seal-history-list{list-style:none;margin:20px 0;padding:0;display:grid;gap:10px;}.seal-history-list li{padding:16px;border:1px solid var(--brand);border-radius:15px;background:var(--surface-2);overflow-wrap:anywhere;}.seal-history-list li>div{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;}.seal-history-list time,.seal-history-list small{font-size: var(--fs-xs);color:var(--muted);}.seal-history-list p{font-size:13px;line-height:1.8;margin:10px 0;}
 
 /* ---------- الأختام غير المسجّلة ---------- */
 .uq-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -256,25 +251,6 @@ table.seal-table tbody tr:hover { background: color-mix(in srgb, var(--brand) 5%
 .uq-search input::-webkit-search-cancel-button, .uq-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 
 /* Subscriber profile */
-.subscriber-page { max-width: 1100px; margin: 0 auto; display: grid; gap: 14px; }
-.sp-matches { list-style: none; margin: -6px 0 0; padding: 6px; display: grid; }
-.sp-matches button { width: 100%; display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border: 0; background: none; border-radius: 10px; font: inherit; text-align: start; cursor: pointer; color: var(--ink); }
-.sp-matches button:hover, .sp-matches button:focus-visible { background: var(--brand-soft); }
-.sp-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px; flex-wrap: wrap; }
-.sp-who { flex: 1; min-width: 200px; }
-.sp-who h2 { margin: 0; font-size: 1.25rem; }
-.sp-who p { margin: 4px 0 0; display: flex; gap: 14px; flex-wrap: wrap; }
-.sp-who p span { display: inline-flex; align-items: center; gap: 4px; }
-.sp-stats { display: flex; gap: 18px; }
-.sp-stats div { display: grid; text-align: center; }
-.sp-stats b { font-size: 1.375rem; }
-.sp-stats small { color: var(--muted); font-size: var(--fs-xs); }
-.sp-list { list-style: none; margin: 0; padding: 0; }
-.sp-list li { padding: 12px 18px; display: grid; gap: 3px; }
-.sp-list li + li { border-top: 1px solid var(--line-2); }
-.sp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.sp-list p { margin: 2px 0 0; font-size: var(--fs-sm); }
-.sp-loading { padding: 24px; text-align: center; color: var(--muted); }
 
 /* Seal checks: the earlier seal on a board, and seals skipped inside a batch */
 .seal-prev { margin: -4px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--info-soft); font-size: var(--fs-sm); }
