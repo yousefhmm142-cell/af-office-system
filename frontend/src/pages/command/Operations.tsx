@@ -215,19 +215,22 @@ function BranchLink({ id, name }: { id: number; name: string }) {
 
 export function TasksBrief({ data }: { data: OperationsData['tasks'] }) {
   const { totals, by_branch: branches, load, hotspot } = data
-  const cols = [['active', 'قيد التنفيذ', 'sky'], ['waiting', 'معلّقة', 'slate'], ['done', 'أُنجزت', 'mint'], ['late', 'متأخرة', 'rose']] as const
+  // The same counting as the four figures above: an overdue task is also in progress or waiting.
+  const cols: Array<[string, string, 'sky' | 'slate' | 'mint' | 'rose', (b: Counts) => number]> = [
+    ['active', 'قيد التنفيذ', 'sky', (b) => b.in_progress], ['waiting', 'معلّقة', 'slate', (b) => Math.max(0, b.open - b.in_progress)],
+    ['done', 'أُنجزت اليوم', 'mint', (b) => b.done_today], ['late', 'منها متأخرة', 'rose', (b) => b.overdue]]
   return <NxCard title="ملخص المهام الميدانية" icon={<ClipboardList size={18} />}>
     <div className="ex-tiles ex-tiles-4">
       <span data-hue="sky"><b className="num">{totals.in_progress}</b><small>قيد التنفيذ</small></span>
       <span data-hue="slate"><b className="num">{Math.max(0, totals.open - totals.in_progress)}</b><small>معلّقة</small></span>
       <span data-hue="mint"><b className="num">{totals.done_today}</b><small>أُنجزت اليوم</small></span>
-      <span data-hue="rose"><b className="num">{totals.overdue}</b><small>متأخرة</small></span>
+      <span data-hue="rose"><b className="num">{totals.overdue}</b><small>منها متأخرة</small></span>
     </div>
     <div className="nx-tbl-wrap"><table className="nx-tbl tb-tasks">
       <thead><tr><th scope="col">الفرع</th>{cols.map(([k, label]) => <th key={k} scope="col">{label}</th>)}</tr></thead>
       <tbody>{branches.map(branch => <tr key={branch.branch_id}>
         <td><BranchLink id={branch.branch_id} name={branch.branch} /></td>
-        {cols.map(([k, , hue]) => <td key={k}><span className="tb-n num" data-hue={hue} data-zero={branch.segments[k] === 0 || undefined}>{branch.segments[k]}</span></td>)}
+        {cols.map(([k, , hue, n]) => <td key={k}><span className="tb-n num" data-hue={hue} data-zero={n(branch) === 0 || undefined}>{n(branch)}</span></td>)}
       </tr>)}</tbody>
     </table></div>
     <p>{load.busiest && `أكثر فني ضغطاً: ${load.busiest.name} (${load.busiest.open} مهام) · `}{load.idle_technicians} فنيين حاضرين بلا مهام</p>
