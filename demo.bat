@@ -11,6 +11,8 @@ chcp 65001 >nul
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\need.ps1"
 if errorlevel 1 goto :eof
 cd /d "%~dp0backend"
+rem The demo data is only allowed in the local environment: this window only, the .env file stays as it is.
+set "APP_ENV=local"
 cmd /c php artisan migrate --force --no-ansi
 if errorlevel 1 goto migratefailed
 echo Adding demo data... (about half a minute)

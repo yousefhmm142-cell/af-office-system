@@ -20,7 +20,6 @@
 .entry-side-in { flex: 1; width: 100%; max-width: 560px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; }
 .entry-page .entry-logo { width: min(100%, 340px); margin: 0 0 10px; }
 .entry-page .entry-side h1 { margin: 0; color: #fff; font-size: clamp(1.9rem, 2.9vw, 2.45rem); font-weight: 800; line-height: 1.35; letter-spacing: -.01em; text-wrap: balance; animation: entry-up .7s .3s var(--ease) both; }
-.entry-two { display: inline-block; margin-inline-start: 4px; background: linear-gradient(180deg, #ffc2cb 0%, #ff7a8c 45%, #e5485b 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .entry-page .entry-side > .entry-side-in > p { margin: 0; max-width: 420px; color: #d8cdd0; font-size: var(--fs-md); line-height: 1.8; animation: entry-up .7s .4s var(--ease) both; }
 /* the four parts of the system */
 .entry-page .login-modules { list-style: none; margin: 26px 0 0; padding: 0; width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border: 0; }
@@ -62,7 +61,6 @@
 .entry-page .login-form label { font-weight: 800; font-size: var(--fs-sm); }
 .entry-page .input { height: 54px; border-radius: 14px; }
 .entry-page .login-form .btn.primary { height: 54px; border-radius: 16px; font-size: var(--fs-md); }
-.entry-page .login-note { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line); font-size: 12px; line-height: 1.8; color: var(--muted); }
 
 /* ---------- The logo and its motion (transform and opacity only) ---------- */
 .ll { position: relative; width: 100%; aspect-ratio: 560 / 326; }
@@ -137,7 +135,6 @@
 :root[data-theme='light'] .entry-side-bg .b2 { background: radial-gradient(circle, #f1d3b499 0%, #f1d3b400 68%); }
 :root[data-theme='light'] .entry-side-bg .grain { opacity: .05; }
 :root[data-theme='light'] .entry-page .entry-side h1 { color: var(--ink); }
-:root[data-theme='light'] .entry-two { background: linear-gradient(180deg, #d0364a 0%, #8e1b2b 70%, #5f0f1b 100%); -webkit-background-clip: text; background-clip: text; }
 :root[data-theme='light'] .entry-page .entry-side > .entry-side-in > p { color: var(--muted); }
 :root[data-theme='light'] .entry-page .login-modules li { background: #ffffffb3; border-color: #ffffff; box-shadow: 0 10px 24px -18px #5f0f1b40; }
 :root[data-theme='light'] .entry-page .login-modules li:hover { background: #ffffffe6; border-color: color-mix(in srgb, var(--brand-hi) 30%, #fff); }

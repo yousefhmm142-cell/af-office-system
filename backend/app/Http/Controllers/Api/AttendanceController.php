@@ -209,52 +209,96 @@ class AttendanceController extends Controller
 
     public function boardRows(array $branchIds, string $date): Collection
     {
-        $dayDate = CarbonImmutable::parse($date, $this->svc->tz());
+        return $this->boardRowsFor($branchIds, [$date])[$date];
+    }
+
+    /** Built boards in this request, by branches and day: the command centre asks for the same day more than once. */
+    private array $boards = [];
+
+    private ?object $boardsFor = null;
+
+    /**
+     * The board of several days at once: the same rows as boardRows() for each day, read with one query per table
+     * instead of one per day.
+     *
+     * @return array<string, Collection> date => branch_id => rows
+     */
+    public function boardRowsFor(array $branchIds, array $dates): array
+    {
+        // The controller outlives one request (the router keeps it), so the boards belong to this request only.
+        if ($this->boardsFor !== request()) {
+            $this->boards = [];
+            $this->boardsFor = request();
+        }
+        $key = implode(',', $branchIds).'|';
+        $missing = array_values(array_filter(array_unique($dates), fn ($date) => ! isset($this->boards[$key.$date])));
+        if ($missing) {
+            $this->buildBoards($branchIds, $missing, $key);
+        }
+
+        return collect($dates)->mapWithKeys(fn ($date) => [$date => $this->boards[$key.$date]])->all();
+    }
+
+    private function buildBoards(array $branchIds, array $dates, string $key): void
+    {
         $now = $this->svc->now();
-        $people = User::whereIn('branch_id', $branchIds)->where('is_active', true)->with('employee.schedule', 'employee.department', 'role')
+        $latest = max($dates);
+        $everyone = User::whereIn('branch_id', $branchIds)->where('is_active', true)->with('employee.schedule', 'employee.department', 'role')
             ->whereHas('employee', fn ($q) => $q->where('tracks_attendance', true)->where('status', '!=', 'terminated')
-                ->where(fn ($employment) => $employment->whereNull('hire_date')->orWhere('hire_date', '<=', $date)))
+                ->where(fn ($employment) => $employment->whereNull('hire_date')->orWhere('hire_date', '<=', $latest)))
             ->orderBy('name')->get();
-        $days = AttendanceDay::where('date', $date)->whereIn('user_id', $people->modelKeys())->get()->keyBy('user_id');
+        $allDays = AttendanceDay::whereIn('date', $dates)->whereIn('user_id', $everyone->modelKeys())->get()
+            ->groupBy(fn ($day) => $day->date->toDateString());
         $defaultSchedules = WorkSchedule::whereIn('branch_id', $branchIds)->orderByDesc('is_default')->orderBy('id')->get()
             ->groupBy('branch_id')->map(fn ($schedules) => $schedules->first());
-        $holidayBranches = Holiday::where('date', $date)
+        $allHolidays = Holiday::whereIn('date', $dates)
             ->where(fn ($query) => $query->whereNull('branch_id')->orWhereIn('branch_id', $branchIds))
-            ->pluck('branch_id');
-        $snapshots = DB::table('employee_shifts')->whereIn('branch_id', $branchIds)->where('date', $date)->get()->keyBy('user_id');
-        $leaves = DB::table('leave_days as d')->join('leave_requests as l', 'l.id', '=', 'd.request_id')
-            ->where('d.date', $date)->where('l.status', 'approved')->whereIn('l.branch_id', $branchIds)->get()->keyBy('user_id');
-        $companyHoliday = $holidayBranches->containsStrict(null);
+            ->get(['date', 'branch_id'])->groupBy(fn ($holiday) => substr((string) $holiday->getRawOriginal('date'), 0, 10));
+        $allSnapshots = DB::table('employee_shifts')->whereIn('branch_id', $branchIds)->whereIn('date', $dates)->get()
+            ->groupBy(fn ($shift) => substr((string) $shift->date, 0, 10));
+        $allLeaves = DB::table('leave_days as d')->join('leave_requests as l', 'l.id', '=', 'd.request_id')
+            ->whereIn('d.date', $dates)->where('l.status', 'approved')->whereIn('l.branch_id', $branchIds)->get()
+            ->groupBy(fn ($leave) => substr((string) $leave->date, 0, 10));
 
-        return $people->groupBy('branch_id')->map(fn ($branchPeople) => $branchPeople->map(function (User $user) use (
-            $days, $dayDate, $now, $defaultSchedules, $holidayBranches, $companyHoliday, $snapshots, $leaves
-        ) {
-            $day = $days->get($user->id);
-            $schedule = $user->employee?->schedule ?? $defaultSchedules->get($user->branch_id);
-            $shift = $snapshots->get($user->id);
-            if ($shift && $shift->branch_id == $user->branch_id) {
-                $schedule = $this->svc->fromSnapshot($shift->schedule);
-            }
-            $work = ! $companyHoliday && ! $holidayBranches->contains($user->branch_id)
-                && (! $schedule || in_array($dayDate->dayOfWeekIso, $schedule->work_days ?? [], true));
-            $state = match (true) {
-                $day && $day->check_out !== null => 'left',
-                $day && $day->check_in !== null => $day->late_minutes > 0 ? 'late' : 'present',
-                ! $work => 'off',
-                $leaves->has($user->id) && $leaves[$user->id]->kind !== 'permission' => 'leave',
-                $this->isAbsent($dayDate, $now, $schedule) => 'absent',
-                default => 'not_yet',
-            };
+        foreach ($dates as $date) {
+            $dayDate = CarbonImmutable::parse($date, $this->svc->tz());
+            $people = $everyone->filter(fn (User $user) => ! $user->employee?->hire_date || $user->employee->hire_date->toDateString() <= $date);
+            $days = ($allDays->get($date) ?? collect())->keyBy('user_id');
+            $holidayBranches = ($allHolidays->get($date) ?? collect())->pluck('branch_id');
+            $snapshots = ($allSnapshots->get($date) ?? collect())->keyBy('user_id');
+            $leaves = ($allLeaves->get($date) ?? collect())->keyBy('user_id');
+            $companyHoliday = $holidayBranches->containsStrict(null);
 
-            return [
-                'user' => ['id' => $user->id, 'name' => $user->name, 'job_title' => $user->employee?->job_title ?? $user->role?->name, 'department' => $user->employee?->department?->name, 'branch_id' => $user->branch_id],
-                'state' => $state,
-                'permission' => ($leaves->get($user->id)?->kind === 'permission') ? substr($leaves[$user->id]->from_time, 0, 5).'–'.substr($leaves[$user->id]->to_time, 0, 5) : null,
-                'schedule_name' => $shift?->is_rest ? 'راحة أسبوعية' : $schedule?->name,
-                'schedule' => $schedule && ! $shift?->is_rest ? substr((string) $schedule->start_time, 0, 5).'–'.substr((string) $schedule->end_time, 0, 5) : null,
-                'day' => $day ? $this->day($day) : null,
-            ];
-        }));
+            $this->boards[$key.$date] = $people->groupBy('branch_id')->map(fn ($branchPeople) => $branchPeople->values()->map(function (User $user) use (
+                $days, $dayDate, $now, $defaultSchedules, $holidayBranches, $companyHoliday, $snapshots, $leaves
+            ) {
+                $day = $days->get($user->id);
+                $schedule = $user->employee?->schedule ?? $defaultSchedules->get($user->branch_id);
+                $shift = $snapshots->get($user->id);
+                if ($shift && $shift->branch_id == $user->branch_id) {
+                    $schedule = $this->svc->fromSnapshot($shift->schedule);
+                }
+                $work = ! $companyHoliday && ! $holidayBranches->contains($user->branch_id)
+                    && (! $schedule || in_array($dayDate->dayOfWeekIso, $schedule->work_days ?? [], true));
+                $state = match (true) {
+                    $day && $day->check_out !== null => 'left',
+                    $day && $day->check_in !== null => $day->late_minutes > 0 ? 'late' : 'present',
+                    ! $work => 'off',
+                    $leaves->has($user->id) && $leaves[$user->id]->kind !== 'permission' => 'leave',
+                    $this->isAbsent($dayDate, $now, $schedule) => 'absent',
+                    default => 'not_yet',
+                };
+
+                return [
+                    'user' => ['id' => $user->id, 'name' => $user->name, 'job_title' => $user->employee?->job_title ?? $user->role?->name, 'department' => $user->employee?->department?->name, 'branch_id' => $user->branch_id],
+                    'state' => $state,
+                    'permission' => ($leaves->get($user->id)?->kind === 'permission') ? substr($leaves[$user->id]->from_time, 0, 5).'–'.substr($leaves[$user->id]->to_time, 0, 5) : null,
+                    'schedule_name' => $shift?->is_rest ? 'راحة أسبوعية' : $schedule?->name,
+                    'schedule' => $schedule && ! $shift?->is_rest ? substr((string) $schedule->start_time, 0, 5).'–'.substr((string) $schedule->end_time, 0, 5) : null,
+                    'day' => $day ? $this->day($day) : null,
+                ];
+            }));
+        }
     }
 
     private function boardSummary(Collection $rows): array
@@ -278,8 +322,8 @@ class AttendanceController extends Controller
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
-        if (CarbonImmutable::parse($data['from'])->diffInDays(CarbonImmutable::parse($data['to'])) > 92) {
-            throw ValidationException::withMessages(['to' => 'أقصى مدة ثلاثة أشهر.']);
+        if (CarbonImmutable::parse($data['from'])->diffInDays(CarbonImmutable::parse($data['to'])) > 62) {
+            throw ValidationException::withMessages(['to' => 'أقصى مدة شهران.']);
         }
         $q = Access::limit(AttendanceDay::query(), $actor, 'attendance.view', 'branch_id', 'user_id')
             ->with('user:id,name')
