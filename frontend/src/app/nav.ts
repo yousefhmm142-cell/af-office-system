@@ -31,7 +31,7 @@ export function navFor(user: User): NavItem[] {
   if (manager && user.branch) items.push({ to: '/team', label: t('فريق الفرع'), icon: UsersRound })
   if (can(user, 'permissions.manage')) items.push({ to: '/permissions', label: t('الصلاحيات'), icon: KeyRound })
   if (user.role?.key === 'branch_manager' && (can(user, 'users.manage') || can(user, 'permissions.branch_manage'))) items.push({ to: '/settings', label: t('الإعدادات'), icon: Settings })
-  else if (can(user, 'attendance.policy') || can(user, 'holidays.manage') || can(user, 'leaves.decide') || user.role?.key === 'management') items.push({ to: '/settings', label: t('الإعدادات'), icon: Settings })
+  else items.push({ to: '/settings', label: t('الإعدادات'), icon: Settings })
   if (can(user, 'audit.view')) items.push({ to: '/audit', label: t('سجل الحركات'), icon: History })
   items.push({ to: '/account', label: t('حسابي'), icon: UserRound })
   return items

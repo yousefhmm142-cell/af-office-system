@@ -68,6 +68,8 @@ return [
             'leaves.final' => 'all',
             'messages.groups' => 'all',
             'attendance.view' => 'all',
+            'attendance.policy' => 'all',
+            'holidays.manage' => 'all',
             'employees.view' => 'all',
             'branches.view' => 'all',
             'schedules.view' => 'all',
@@ -132,6 +134,8 @@ return [
     'login' => [
         'max_failures' => 5,
         'lock_minutes' => 15,
+        // Repeated locks double in length, up to this many minutes.
+        'lock_max_minutes' => 1440,
         'password_min' => 6,
     ],
 

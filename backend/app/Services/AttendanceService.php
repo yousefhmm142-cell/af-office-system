@@ -254,9 +254,19 @@ class AttendanceService
             return false;
         }
 
-        return ! Holiday::where('date', $date->toDateString())
-            ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $branchId))->exists();
+        // Asked once per day and branch in a request: reports and calendars ask for every day of a range.
+        if ($this->holidaysFor !== request()) {
+            $this->holidays = [];
+            $this->holidaysFor = request();
+        }
+
+        return ! ($this->holidays[$date->toDateString().'|'.$branchId] ??= Holiday::where('date', $date->toDateString())
+            ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $branchId))->exists());
     }
+
+    private array $holidays = [];
+
+    private ?object $holidaysFor = null;
 
     public function moduleOn(int $branchId): bool
     {

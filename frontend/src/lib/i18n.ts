@@ -7,7 +7,8 @@ export type Lang = 'ar' | 'en'
 const KEY = 'af-lang'
 
 function read(): Lang {
-  try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'ar' } catch { return 'ar' }
+  try { localStorage.removeItem(KEY) } catch { /* nothing stored */ }
+  return 'ar' // English is switched off by the owner's decision
 }
 
 export const lang: Lang = read()
