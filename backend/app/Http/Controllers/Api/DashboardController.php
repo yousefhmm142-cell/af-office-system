@@ -11,6 +11,7 @@ use App\Models\PayrollBatch;
 use App\Models\PayrollItem;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\WorkSchedule;
 use App\Services\AttendanceService;
 use App\Support\Access;
 use Carbon\CarbonImmutable;
@@ -146,12 +147,16 @@ class DashboardController extends Controller
         $in = AttendanceDay::where('date', $today)->whereIn('user_id', $users->pluck('id'))->whereNotNull('check_in')->pluck('user_id')->flip();
         $onLeave = DB::table('leave_days as d')->join('leave_requests as l', 'l.id', '=', 'd.request_id')
             ->where('d.date', $today)->where('l.branch_id', $branchId)->where('l.status', 'approved')->where('l.kind', '!=', 'permission')->pluck('l.user_id')->flip();
+        // The day's shifts and the branch's schedules are read once, not once per person.
+        $shifts = DB::table('employee_shifts')->where('branch_id', $branchId)->where('date', $today)->pluck('schedule', 'user_id');
+        $schedules = WorkSchedule::where('branch_id', $branchId)->orderByDesc('is_default')->orderBy('id')->get();
         $list = [];
         foreach ($users as $u) {
             if (isset($in[$u->id]) || $onLeave->has($u->id)) {
                 continue;
             }
-            $s = $this->attendance->scheduleFor($u);
+            $s = isset($shifts[$u->id]) ? $this->attendance->fromSnapshot($shifts[$u->id])
+                : ($schedules->firstWhere('id', $u->employee?->work_schedule_id) ?? $schedules->first());
             if ($s && ! $this->attendance->isWorkDay($s, $now->startOfDay(), $branchId)) {
                 continue;
             }
