@@ -16,6 +16,9 @@ export interface Item {
     hourly: number; adjustments: Array<{ type: 'deduction' | 'bonus'; amount: number; reason: string }>; notes: string[]
   } | null
   payment: Payment | null
+  /** The employee's acknowledgement of the payslip, and their note on it. */
+  acknowledged_at?: string | null
+  objection?: { note: string; at: string; status: 'open' | 'resolved' | string; reply: string | null; resolved_at: string | null } | null
 }
 export interface Adjustment {
   id: number; user: { id: number; name: string } | null; type: 'deduction' | 'bonus'; month: string; amount: number; reason: string

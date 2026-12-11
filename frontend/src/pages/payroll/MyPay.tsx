@@ -1,4 +1,5 @@
 import { ChevronDown, HandCoins, Wallet } from 'lucide-react'
+import { PayslipActions } from './PayslipActions'
 import { useState } from 'react'
 import { useLoad } from '../../lib/useLoad'
 import { ErrorBanner } from '../../ui/Field'
@@ -8,7 +9,7 @@ import { fmt, monthLabel, STATUS, type Advance, type Batch, type Item } from './
 
 /** Every pay the person received, clearly: the net in big numbers, the breakdown one tap away. */
 export function MyPay() {
-  const { data, error, loading } = useLoad<{ items: Array<Item & { batch: Batch }>; advances: Advance[] }>('/payroll/mine')
+  const { data, error, loading, setData } = useLoad<{ items: Array<Item & { batch: Batch }>; advances: Advance[] }>('/payroll/mine')
   const [open, setOpen] = useState<number | null>(null)
   if (loading && !data) return <Loading />
   return (
@@ -34,6 +35,7 @@ export function MyPay() {
                 <Pill tone={STATUS[i.batch.status].tone}>{STATUS[i.batch.status].label}</Pill>
                 <ChevronDown size={18} className="af-chev" />
               </button>
+              <PayslipActions item={i} onChange={(next) => setData((d) => d && ({ ...d, items: d.items.map((x) => x.id === next.id ? { ...x, ...next } : x) }))} />
               {open === i.id && (
                 <div className="af-breakdown">
                   <p><span>الأساسي</span><b className="num">{fmt(i.base)}</b></p>
