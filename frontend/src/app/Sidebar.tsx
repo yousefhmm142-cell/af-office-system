@@ -120,7 +120,8 @@ export function Sidebar({ items, mini, onToggle, badge }: { items: NavItem[]; mi
         ))}
       </div>
 
-      {manager && (
+      {/* Settings at the foot: the branch manager's old menu, and everyone else who has a settings page. */}
+      {(manager || settings.length > 0) && (
         <div className="sb-foot">
           <div className="sb-label">{t('النظام')}</div>
           <nav className="sb-nav" aria-label={t('النظام')}>
