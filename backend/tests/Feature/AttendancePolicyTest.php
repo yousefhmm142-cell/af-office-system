@@ -47,7 +47,7 @@ class AttendancePolicyTest extends TestCase
             ->assertJsonPath('policy.grace_minutes', 20)->assertJsonPath('policy.absent_after', 120);
         $this->assertDatabaseHas('audit_logs', ['action' => 'attendance.policy']);
 
-        foreach ([[Role::BRANCH_MANAGER, $this->branch], [Role::MANAGEMENT, null], [Role::EMPLOYEE, $this->branch]] as [$role, $branch]) {
+        foreach ([[Role::BRANCH_MANAGER, $this->branch], [Role::FINANCE, null], [Role::EMPLOYEE, $this->branch]] as [$role, $branch]) {
             $this->actAs($role, $branch);
             $this->getJson('/api/settings/attendance-policy')->assertForbidden();
             $this->putJson('/api/settings/attendance-policy', $this->policy())->assertForbidden();
