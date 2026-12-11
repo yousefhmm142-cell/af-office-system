@@ -33,7 +33,7 @@ function SaveBar({count,busy,reset,save}:{count:number;busy:boolean;reset():void
 }
 
 /** One plain sentence for each permission: what the person can do with it. */
-const EXPLAIN: Record<string, string> = {
+export const EXPLAIN: Record<string, string> = {
   'branches.view': 'يرى قائمة الفروع وبيانات كل فرع.',
   'branches.manage': 'يضيف فرعاً جديداً، ويعدّل بيانات الفروع وأقسامها.',
   'schedules.view': 'يرى الدوامات وأوقاتها.',
@@ -136,7 +136,8 @@ function RoleEditor({ role, permissions, query, onSaved }: { role: RoleGrants; p
     try {
       const updated = await api<Matrix>(`/roles/${role.id}/permissions`, { method: 'PATCH', body: { grants: { [p.key]: value } } })
       onSaved(updated)
-      if (undo) toast(`تم الحفظ · ${p.name}`, 'ok', { label: 'تراجع', run: () => put(p, before, false) })
+      const what = value ? `صار كل من دوره «${role.name}» يملك «${p.name}» على ${SCOPE_LABEL[value]}.` : `لم يعد دور «${role.name}» يملك «${p.name}».`
+      if (undo) toast(`${what} يصلهم التغيير فوراً.`, 'ok', { label: 'تراجع', run: () => put(p, before, false) })
       else toast('أُعيدت كما كانت')
     } catch (e) {
       setError(e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'تعذّر حفظ الصلاحية.')
@@ -158,6 +159,7 @@ function RoleEditor({ role, permissions, query, onSaved }: { role: RoleGrants; p
   if (role.locked) return <p className="pm-note">يملك هذا الدور جميع الصلاحيات تلقائياً، ولا تُعدَّل.</p>
   return (
     <>
+      {editable && <p className="pm-note">أي تغيير هنا يُحفظ فوراً ويصل إلى كل من يحمل دور «{role.name}»، ويمكنك التراجع عنه من الرسالة التي تظهر. النطاق: <b>نفسه</b> = بياناته هو فقط، <b>فرعه</b> = فرعه فقط، <b>الكل</b> = كل الفروع.</p>}
       {!editable && <p className="pm-note">تستطيع رؤية صلاحيات هذا الدور فقط؛ تعديلها لمن هو أعلى منه.</p>}
       <ErrorBanner text={error} />
       {shown.length === 0 && <p className="pm-note">لا توجد صلاحية تطابق «{query}».</p>}
@@ -195,6 +197,7 @@ function RoleEditor({ role, permissions, query, onSaved }: { role: RoleGrants; p
 
 function PersonOverrides({onBlocked}:{onBlocked(v:boolean):void}) {
   const toast = useToast()
+  const confirm = useConfirm()
   const me = useUser()
   const users = useLoad<{ users: User[] }>('/users')
   const matrix = useLoad<Matrix>('/permissions')
@@ -228,6 +231,20 @@ function PersonOverrides({onBlocked}:{onBlocked(v:boolean):void}) {
   useEffect(()=>{onBlocked(changes>0 || busy)},[changes,busy,onBlocked])
 
   async function save() {
+    const person = people.find((u) => String(u.id) === userId)
+    const lines = (matrix.data?.permissions ?? []).flatMap((p) => {
+      const saved = payload?.overrides.find((o) => o.key === p.key)
+      const was = saved?.effect === 'deny' ? 'deny' : (saved?.scope ?? '')
+      const now = draft[p.key] || ''
+      if (now === was) return []
+      const result = now === 'deny' ? null : (now || payload?.role_grants[p.key])
+      return [result ? `• «${p.name}»: يملكها على ${SCOPE_LABEL[result]}.` : `• «${p.name}»: لا يملكها.`]
+    })
+    if (!(await confirm({
+      title: `حفظ استثناءات ${person?.name ?? 'الموظف'}؟`,
+      message: <>بعد الحفظ يصبح:<br />{lines.map((l, i) => <span key={i}>{l}<br /></span>)}يسري التغيير على هذا الشخص وحده، ويتقدّم على صلاحيات دوره.</>,
+      confirmLabel: 'حفظ',
+    }))) return
     setBusy(true)
     try {
       const overrides = Object.entries(draft).filter(([key, v]) => v && (admin || me.permissions?.[key])).map(([key, v]) => (v === 'deny' ? { key, effect: 'deny' } : { key, effect: 'allow', scope: v }))

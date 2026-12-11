@@ -17,6 +17,8 @@ import { Avatar, Button, Pill } from '../ui/primitives'
 import { useToast } from '../ui/Toast'
 import { PasswordInput } from './Login'
 import { UserImportDialog } from './UserImport'
+import { EXPLAIN } from './Permissions'
+import type { RoleGrants, PermissionDef } from '../api/types'
 
 /** A short temporary code the manager reads out; the person changes it at first sign-in. */
 function tempPassword() {
@@ -239,6 +241,8 @@ export function Users({ embedded = false }: { embedded?: boolean }) {
 function UserDialog({ user, roles, branches, onClose, onSaved }: { user: User | null; roles: Role[]; branches: Branch[]; onClose(): void; onSaved(): void }) {
   const me = useUser()
   const toast = useToast()
+  const confirm = useConfirm()
+  const matrix = useLoad<{ permissions: PermissionDef[]; roles: RoleGrants[] }>(user && can(me, 'permissions.manage') ? '/permissions' : null)
   const assignable = roles.filter((r) => r.assignable || r.id === user?.role?.id)
   const [form, setForm] = useState({
     name: user?.name ?? '',
@@ -265,6 +269,7 @@ function UserDialog({ user, roles, branches, onClose, onSaved }: { user: User | 
     setBusy(true); setFields({}); setError(null)
     const body: Record<string, unknown> = { name: form.name, username: form.username, role_id: Number(form.role_id), branch_id: form.branch_id ? Number(form.branch_id) : null }
     if (hiring) Object.assign(body, { ...(typeDepartment ? {department_name:form.department_name.trim()} : {department_id:form.department_id}), salary_type: form.salary_type, salary_amount: form.salary_amount || null, work_schedule_id: form.work_schedule_id || null })
+    if (user && !(await explainMove(user))) { setBusy(false); return }
     try {
       if (user) {
         await api(`/users/${user.id}`, { method: 'PATCH', body })
@@ -277,6 +282,37 @@ function UserDialog({ user, roles, branches, onClose, onSaved }: { user: User | 
     } catch (err) {
       if (err instanceof ApiError) { setFields(err.fields); setError(Object.keys(err.fields).length ? null : err.message) }
     } finally { setBusy(false) }
+  }
+
+  /** Before a role or branch changes: says in plain words what the person gains, loses, and what happens to their sign-in. */
+  async function explainMove(u: User): Promise<boolean> {
+    const roleChanged = String(u.role?.id ?? '') !== form.role_id
+    const branchChanged = String(u.branch?.id ?? '') !== form.branch_id
+    if (!roleChanged && !branchChanged) return true
+    const newBranch = branches.find((b) => String(b.id) === form.branch_id)?.name
+    const lines: string[] = []
+    if (roleChanged) lines.push(`يتغيّر دوره من «${u.role?.name ?? '—'}» إلى «${role?.name ?? '—'}».`)
+    if (branchChanged) lines.push(newBranch ? `ينتقل إلى فرع ${newBranch}.` : 'لا يبقى مربوطاً بأي فرع.')
+    const from = matrix.data?.roles.find((r) => r.id === u.role?.id)
+    const to = matrix.data?.roles.find((r) => String(r.id) === form.role_id)
+    if (roleChanged && from && to && matrix.data) {
+      const name = (k: string) => matrix.data!.permissions.find((p) => p.key === k)?.name ?? k
+      const all = (r: RoleGrants) => r.locked ? matrix.data!.permissions.map((p) => p.key) : Object.keys(r.grants)
+      const gain = all(to).filter((k) => !all(from).includes(k))
+      const lose = all(from).filter((k) => !all(to).includes(k))
+      const list = (ks: string[]) => ks.slice(0, 6).map(name).join('، ') + (ks.length > 6 ? ` و${ks.length - 6} أخرى` : '')
+      if (gain.length) lines.push(`يصبح قادراً على: ${list(gain)}.`)
+      if (lose.length) lines.push(`يفقد: ${list(lose)}.`)
+      if (gain.length === 1) lines.push(EXPLAIN[gain[0]!] ?? '')
+    }
+    if (u.role?.key === 'branch_manager' && (roleChanged || branchChanged)) lines.push('إن كان مديراً لفرعه فلن يبقى مديره.')
+    lines.push('يُسجَّل خروجه من كل أجهزته، ويدخل من جديد بصلاحياته الجديدة.')
+    return confirm({
+      title: `تغيير ${roleChanged ? 'دور' : 'فرع'} ${u.name}؟`,
+      message: <>{lines.filter(Boolean).map((l, i) => <span key={i}>{l}<br /></span>)}</>,
+      confirmLabel: 'نعم، غيّر',
+      danger: roleChanged,
+    })
   }
 
   if (created) {

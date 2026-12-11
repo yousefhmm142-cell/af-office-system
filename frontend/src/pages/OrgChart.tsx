@@ -1,3 +1,4 @@
+import { staffCount } from '../lib/format'
 import { Building2, ChevronDown, ChevronsDownUp, ChevronsUpDown, Network, Search, UserRound, Users } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
@@ -47,7 +48,7 @@ export function OrgChart() {
   return (
     <div className="nx og">
       <header className="mx-head">
-        <div><h1>الهيكل التنظيمي</h1><p>{data ? <>{data.branches.length} فروع · <span className="num">{total}</span> موظفاً. اضغط على موظف لفتح ملفه.</> : 'الإدارة، فالفروع، فمدير الفرع، فالأقسام، فالموظفون.'}</p></div>
+        <div><h1>الهيكل التنظيمي</h1><p>{data ? <>{data.branches.length} فروع · <span className="num">{staffCount(total)}</span>. اضغط على موظف لفتح ملفه.</> : 'الإدارة، فالفروع، فمدير الفرع، فالأقسام، فالموظفون.'}</p></div>
         <div className="mx-tools">
           <button type="button" className="mx-problems" onClick={() => setClosed(new Set())}><ChevronsUpDown size={15} aria-hidden="true" /> توسيع الكل</button>
           <button type="button" className="mx-problems" onClick={() => setClosed(new Set(keys))}><ChevronsDownUp size={15} aria-hidden="true" /> طيّ الكل</button>

@@ -1,3 +1,4 @@
+import { staffCount } from '../lib/format'
 import { TimeField } from '../ui/TimeField'
 import { ArrowLeft, Building2, CalendarCheck, ClipboardList, LayoutGrid, MessageSquare, Plus, Search, Stamp, UserRound, Users, Zap } from 'lucide-react'
 import { NxAvatar, NxDonut, NxEmpty, NxStat } from '../ui/nx'
@@ -71,7 +72,7 @@ export function Branches() {
                 </div>
                 <div className="nxb-mods">
                   {b.modules.map((m) => <span key={m.key} data-on={m.enabled || undefined} title={`${m.name}${m.enabled ? '' : ' (مغلق)'}`}>{MODULE_ICON[m.key] ?? <LayoutGrid size={15} />}</span>)}
-                  <small className="num">{b.users_count} موظفاً{b.trainees_count ? ` · ${b.trainees_count} متدرّب` : ''}</small>
+                  <small className="num">{staffCount(b.users_count ?? 0)}{b.trainees_count ? ` · ${b.trainees_count} متدرّب` : ''}</small>
                 </div>
               </Link>
             )

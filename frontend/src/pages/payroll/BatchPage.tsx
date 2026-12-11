@@ -1,3 +1,4 @@
+import { staffCount } from '../../lib/format'
 import { BadgeCheck, Banknote, ChevronDown, Download, Printer, RefreshCw, Search, Trash2, Wallet } from 'lucide-react'
 import { BatchObjections } from './PayslipActions'
 import { Fragment, useMemo, useState } from 'react'
@@ -71,7 +72,7 @@ export function BatchPage() {
         <div className="af-hero-main">
           <small>صافي الدفعة</small>
           <b className="num">{fmt(batch.total_net)}</b>
-          <small>شيكل · {batch.employees_count} موظفاً · {batch.percent}% من الشهر</small>
+          <small>شيكل · {staffCount(batch.employees_count)} · {batch.percent}% من الشهر</small>
         </div>
         <ol className="af-timeline" aria-label="مراحل الدفعة">
           {steps.map(([label, done], i) => <li key={label} data-done={done || undefined}><span className="num">{i + 1}</span>{label}</li>)}
@@ -105,7 +106,7 @@ export function BatchPage() {
       </section>
 
       {batch.status === 'draft' && <p className="af-explain no-print">راجِع الأرقام. إذا أضفت خصماً أو مكافأة أو عدّلت الحضور، اضغط «إعادة الحساب». {batch.is_final ? 'هذه الدفعة تُكمل الشهر، فتشمل حساب الحضور.' : 'حساب الحضور يكون في الدفعة التي تُكمل الشهر.'}</p>}
-      {missingWallet > 0 && <div className="banner warn no-print" role="status"><Wallet size={18} /><p>{missingWallet} موظفاً بلا رقم حساب أو محفظة في ملفه.</p></div>}
+      {missingWallet > 0 && <div className="banner warn no-print" role="status"><Wallet size={18} /><p>{staffCount(missingWallet)} بلا رقم حساب أو محفظة في ملفه.</p></div>}
 
       <div className="af-sumrow no-print">
         <span>الأساسي <b className="num">{fmt(sum('base'))}</b></span>

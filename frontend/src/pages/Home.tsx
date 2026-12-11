@@ -1,3 +1,4 @@
+import { staffCount } from '../lib/format'
 import { AlarmClock, ArrowLeft, Building2, CalendarCheck, CircleDollarSign, ClipboardList, Inbox, ListTodo, Mail, Sparkles, UserX, Users, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -158,7 +159,7 @@ export function Home() {
               <div className="af-branch-grid">
                 {data.branches.map((b) => (
                   <article key={b.id} className="af-branch-today">
-                    <header><b>{b.name}</b><small>{b.staff} موظفاً</small></header>
+                    <header><b>{b.name}</b><small>{staffCount(b.staff)}</small></header>
                     {b.present !== null && (
                       <>
                         <div className="af-meter" role="img" aria-label={`حضر ${b.present} من ${b.staff}`}><i style={{ width: `${b.staff ? Math.round((b.present / b.staff) * 100) : 0}%` }} /></div>

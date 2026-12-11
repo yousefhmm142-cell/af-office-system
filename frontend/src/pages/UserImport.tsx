@@ -1,3 +1,4 @@
+import { staffCount } from '../lib/format'
 import { Download, FileSpreadsheet, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api, ApiError } from '../api/client'
@@ -254,7 +255,7 @@ export function UserImportDialog({ onClose, onDone }: { onClose(): void; onDone(
             <ul className="import-files">
               {groups.map(([b, lines]) => (
                 <li key={b} data-saved={saved.has(b) || undefined}>
-                  <span><b>{b}</b> · <span className="num">{lines.length}</span> {lines.length > 10 ? 'موظفاً' : 'موظفين'}</span>
+                  <span><b>{b}</b> · <span className="num">{staffCount(lines.length)}</span></span>
                   <Button icon={<Download size={16} />} onClick={() => void download(b)}>{saved.has(b) ? 'حُمّل' : 'تحميل'}</Button>
                 </li>
               ))}

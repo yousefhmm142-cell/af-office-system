@@ -32,3 +32,10 @@ export function greeting(d: Date): string {
 export const firstName = (fullName: string) => fullName.trim().split(/\s+/)[0] ?? fullName
 
 export const initial = (fullName: string) => Array.from(fullName.trim())[0] ?? '؟'
+
+/** «3 موظفين»، «11 موظفاً»: the noun's number follows the count, as Arabic counts. */
+export function staffCount(n: number): string {
+  if (n === 1) return 'موظف واحد'
+  if (n === 2) return 'موظفان'
+  return n >= 3 && n <= 10 ? `${n} موظفين` : `${n} موظفاً`
+}

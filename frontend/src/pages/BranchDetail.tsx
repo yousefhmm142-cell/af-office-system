@@ -1,3 +1,4 @@
+import { staffCount } from '../lib/format'
 import { clock12 } from '../lib/format'
 import { AccountHandoff } from './AccountHandoff'
 import { ChoiceField } from '../ui/ChoiceField'
@@ -78,7 +79,7 @@ export function BranchDetail() {
             <h1>{branch.name}</h1>
             <p>{branch.manager ? <>مدير الفرع: <b>{branch.manager.name}</b></> : 'لم يُحدَّد مدير للفرع'}</p>
             <div className="nx-hero-meta">
-              <span><Users size={15} /> <span className="num">{branch.users_count}</span> موظفاً{branch.trainees_count ? <> · <span className="num">{branch.trainees_count}</span> متدرّب</> : null}</span>
+              <span><Users size={15} /> <span className="num">{staffCount(branch.users_count ?? 0)}</span>{branch.trainees_count ? <> · <span className="num">{branch.trainees_count}</span> متدرّب</> : null}</span>
               <span><LayoutGrid size={15} /> <span className="num">{branch.modules.filter((m) => m.enabled).length}</span> من {branch.modules.length} أقسام مفتوحة</span>
               <span><CalendarClock size={15} /> <span className="num">{schedules.length}</span> {schedules.length === 1 ? 'دوام' : 'دوامات'}</span>
             </div>

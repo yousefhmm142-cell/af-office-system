@@ -1,3 +1,4 @@
+import { staffCount } from '../../lib/format'
 import { ArrowLeft, BadgeCheck, Building2, CalendarRange, Check, ChevronLeft, ChevronRight, CircleDollarSign, HandCoins, Info, Plus, Settings2, Sparkles, Wallet } from 'lucide-react'
 import { FootHint, SummaryAside, saveOnCtrlEnter } from '../../ui/SummaryAside'
 import { NxAvatar, NxCard, NxEmpty, NxStat, type Hue } from '../../ui/nx'
@@ -122,7 +123,7 @@ export function PayrollHome() {
               {batches.map((b) => (
                 <Link key={b.id} to={`/payroll/${b.id}`} className="nxp-row">
                   <NxAvatar name={b.branch?.name ?? 'جميع الفروع'} size={44} />
-                  <span className="nxp-row-main"><b>{b.branch?.name ? `فرع ${b.branch.name}` : 'جميع الفروع'}</b><small>{b.title} · <span className="num">{b.employees_count}</span> موظفاً{b.is_final ? ' · تُكمل الشهر' : ''}</small></span>
+                  <span className="nxp-row-main"><b>{b.branch?.name ? `فرع ${b.branch.name}` : 'جميع الفروع'}</b><small>{b.title} · <span className="num">{staffCount(b.employees_count)}</span>{b.is_final ? ' · تُكمل الشهر' : ''}</small></span>
                   <span className="nxp-pct"><span className="nx-progress" data-hue={STATUS_HUE[b.status]}><i style={{ width: `${b.percent}%` }} /></span><small className="num">{b.percent}%</small></span>
                   <b className="num nxp-net">{fmt(b.total_net)} <small>₪</small></b>
                   <span className="nx-chip nx-chip-dot" data-hue={STATUS_HUE[b.status]}>{STATUS[b.status].label}</span>
@@ -278,7 +279,7 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
                 </div>
                 <p className="nxw-note" data-hue="mint">
                   <Sparkles size={18} />
-                  <span>سيُصرف <b className="num">{chosen || 0}%</b> من راتب {monthLabel(month)} لـ <b className="num">{plan.employees}</b> موظفاً.
+                  <span>سيُصرف <b className="num">{chosen || 0}%</b> من راتب {monthLabel(month)} لـ <b className="num">{staffCount(plan.employees)}</b>.
                   {plan.used > 0 && <> سبقته دفعات بنسبة <b className="num">{plan.used}%</b>.</>}
                   {final ? ' وهذه الدفعة تُكمل الشهر، فيُحسب فيها العمل الإضافي.' : ' ويُحسب العمل الإضافي في الدفعة التي تُكمل الشهر.'}</span>
                 </p>
