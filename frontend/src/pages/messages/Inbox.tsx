@@ -1,3 +1,4 @@
+import { clock12 } from '../../lib/format'
 import { AccountHandoff } from '../AccountHandoff'
 import { LeaveRequestForm } from './LeaveRequestForm'
 import { Dialog } from '../../ui/Dialog'
@@ -266,7 +267,7 @@ function MessageCard({ m, mine }: { m: Full; mine: boolean }) {
         <div className={`af-request ${m.kind}`}>
           <KindIcon kind={m.kind} /> <b>{KIND[m.kind].label}</b>
           {m.kind === 'leave_request' && m.meta?.from && <span>من <b className="num">{m.meta.from}</b>{m.meta.to ? <> إلى <b className="num">{m.meta.to}</b></> : null}</span>}
-          {m.kind === 'permission_request' && m.meta?.date && <span>يوم <b className="num">{m.meta.date}</b>{m.meta.from_time ? <> من <b className="num">{m.meta.from_time}</b></> : null}{m.meta.to_time ? <> إلى <b className="num">{m.meta.to_time}</b></> : null}</span>}
+          {m.kind === 'permission_request' && m.meta?.date && <span>يوم <b className="num">{m.meta.date}</b>{m.meta.from_time ? <> من <b className="num">{clock12(m.meta.from_time)}</b></> : null}{m.meta.to_time ? <> إلى <b className="num">{clock12(m.meta.to_time)}</b></> : null}</span>}
         </div>
       )}
       <p className="nxm-body">{m.body}</p>
@@ -303,7 +304,7 @@ const day = (iso: string) => { const d = describeDay(iso); return `${d.weekday} 
 /** Short, for the list: «السبت 28 نوفمبر», no year. */
 const dayShort = (iso: string) => { const d = describeDay(iso); return `${d.weekday} ${d.date.replace(/ \d{4}$/, '')}` }
 function range(r: Leave): string {
-  if (r.kind === 'permission') return `${dayShort(r.starts)} · ${r.from_time?.slice(0, 5)}–${r.to_time?.slice(0, 5)}`
+  if (r.kind === 'permission') return `${dayShort(r.starts)} · ${clock12(r.from_time?.slice(0, 5))} – ${clock12(r.to_time?.slice(0, 5))}`
   return r.starts === r.ends ? `${dayShort(r.starts)} · يوم واحد` : `${dayShort(r.starts)} ← ${dayShort(r.ends)} · ${r.days} ${r.days === 1 ? 'يوم' : r.days <= 10 ? 'أيام' : 'يوماً'}`
 }
 
@@ -339,7 +340,7 @@ function LeaveCard({ leave, back, reload }: { leave: Leave; back(): void; reload
         <dl className="nxm-facts">
           <div><dt>{leave.kind === 'permission' ? 'اليوم' : 'من'}</dt><dd>{day(leave.starts)}</dd></div>
           {leave.kind === 'permission'
-            ? <div><dt>الساعات</dt><dd className="num">{leave.from_time?.slice(0, 5)} – {leave.to_time?.slice(0, 5)}</dd></div>
+            ? <div><dt>الساعات</dt><dd className="num">{clock12(leave.from_time?.slice(0, 5))} – {clock12(leave.to_time?.slice(0, 5))}</dd></div>
             : <div><dt>إلى</dt><dd>{day(leave.ends)}</dd></div>}
           {leave.kind !== 'permission' && <div><dt>أيام الدوام</dt><dd className="num">{leave.days}</dd></div>}
         </dl>
