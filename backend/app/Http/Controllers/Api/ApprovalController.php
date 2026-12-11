@@ -48,7 +48,7 @@ class ApprovalController extends Controller
                 $can = array_values(array_filter(array_map(fn ($a) => self::VERBS[$a] ?? null, LeaveController::actionsFor($actor, $l))));
                 $title = $l->kind === 'permission' ? 'إذن' : 'إجازة '.($l->type_name ?? (self::LEAVE_TITLES[$l->kind] ?? ''));
                 $items->push($this->item('leave', $l->id, trim($title), $l->user_id, $l->name, $l->branch_id, $l->branch_name, $l->created_at,
-                    $l->kind === 'permission' ? $l->starts.' '.substr($l->from_time, 0, 5).'–'.substr($l->to_time, 0, 5) : $l->starts.' → '.$l->ends.' ('.$l->days.' يوم)',
+                    $l->kind === 'permission' ? $l->starts.' '.self::clock12($l->from_time).' – '.self::clock12($l->to_time) : $l->starts.' → '.$l->ends.' ('.$l->days.' يوم)',
                     $can, '/leaves'));
             }
         }
@@ -130,6 +130,17 @@ class ApprovalController extends Controller
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    /** 13:30 → «1:30 م», 09:05 → «9:05 ص» (12-hour clock, as everywhere on screen). */
+    public static function clock12(?string $time): string
+    {
+        if (! $time) {
+            return '';
+        }
+        [$h, $m] = array_map('intval', explode(':', $time));
+
+        return (($h % 12) ?: 12).':'.sprintf('%02d', $m).' '.($h < 12 ? 'ص' : 'م');
     }
 
     private function scoped(Builder $query, ?string $scope, User $actor, string $column): Builder

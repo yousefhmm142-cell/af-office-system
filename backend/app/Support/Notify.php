@@ -34,9 +34,12 @@ class Notify
         }
         $to = collect($payload['to'] ?? []);
         if ($branchId) {
-            $to = $to->merge(User::where('is_active', true)->where('branch_id', $branchId)
+            // Only managers still in service: active accounts whose employee file is not terminated.
+            $inService = fn ($q) => $q->where('is_active', true)->whereDoesntHave('employee', fn ($e) => $e->where('status', 'terminated'));
+            $to = $to->merge(User::where('branch_id', $branchId)->where($inService)
                 ->whereHas('role', fn ($q) => $q->where('key', Role::BRANCH_MANAGER))->pluck('id'))
-                ->merge(DB::table('branches')->where('id', $branchId)->whereNotNull('manager_user_id')->pluck('manager_user_id'));
+                ->merge(User::whereIn('id', DB::table('branches')->where('id', $branchId)->whereNotNull('manager_user_id')->select('manager_user_id'))
+                    ->where($inService)->pluck('id'));
         }
         if ($level === 'important') {
             $to = $to->merge(User::where('is_active', true)

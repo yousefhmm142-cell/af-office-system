@@ -68,6 +68,8 @@ return [
             'leaves.final' => 'all',
             'messages.groups' => 'all',
             'attendance.view' => 'all',
+            'attendance.policy' => 'all',
+            'holidays.manage' => 'all',
             'employees.view' => 'all',
             'branches.view' => 'all',
             'schedules.view' => 'all',
