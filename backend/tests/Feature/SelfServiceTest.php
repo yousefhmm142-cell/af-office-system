@@ -221,4 +221,24 @@ class SelfServiceTest extends TestCase
         $this->assertSame($me->name, User::find($me->id)->name);
         $this->assertDatabaseHas('audit_logs', ['action' => 'employee.contact']);
     }
+
+    public function test_advance_and_complaint_reach_who_runs_payroll_and_employees(): void
+    {
+        $this->actAs(Role::EMPLOYEE, $this->branch);
+        $this->postJson('/api/requests', ['kind' => 'advance', 'payload' => ['amount' => 0, 'reason' => 'x']])->assertUnprocessable();
+        $this->postJson('/api/requests', ['kind' => 'advance', 'payload' => ['amount' => 300, 'installments' => 3, 'reason' => 'ظرف طارئ']])->assertCreated()
+            ->assertJsonPath('request.title', 'طلب سلفة');
+        $this->postJson('/api/requests', ['kind' => 'complaint', 'payload' => ['subject' => 'تأخر الراتب', 'details' => 'تأخر الراتب أسبوعاً']])->assertCreated()
+            ->assertJsonPath('request.title', 'شكوى');
+
+        // The advance goes to whoever runs payroll (payroll.manage), the complaint to whoever manages employees.
+        $this->actAs(Role::HR);
+        $kinds = collect($this->getJson('/api/approvals')->assertOk()->json('items'))->pluck('title')->all();
+        $this->assertContains('طلب سلفة', $kinds);
+        $this->assertContains('شكوى', $kinds);
+
+        $this->actAs(Role::BRANCH_MANAGER, $this->branch);
+        $kinds = collect($this->getJson('/api/approvals')->json('items') ?? [])->pluck('title')->all();
+        $this->assertNotContains('طلب سلفة', $kinds);
+    }
 }

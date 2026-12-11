@@ -1,4 +1,4 @@
-import { BadgeCheck, BriefcaseBusiness, CalendarClock, Clock4, FileSignature, FileText, Palmtree, Printer, Timer, X } from 'lucide-react'
+import { HandCoins, MessageSquareWarning, BadgeCheck, BriefcaseBusiness, CalendarClock, Clock4, FileSignature, FileText, Palmtree, Printer, Timer, X } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api, ApiError } from '../../api/client'
@@ -16,7 +16,7 @@ import { TimeField } from '../../ui/TimeField'
 import { useToast } from '../../ui/Toast'
 import { requestStatus, shortDay } from './lib'
 
-type Kind = 'leave' | 'permission' | 'overtime' | 'attendance_fix' | 'employment_letter' | 'salary_certificate'
+type Kind = 'leave' | 'permission' | 'overtime' | 'attendance_fix' | 'employment_letter' | 'salary_certificate' | 'advance' | 'complaint'
 type Req = { id: number; kind: Exclude<Kind, 'leave' | 'permission'>; title: string; payload: Record<string, string | number | null>; status: string; note: string | null; decided_by: string | null; decided_at: string | null; created_at: string; has_document: boolean }
 type Leave = { id: number; user_id: number; kind: string; leave_type_id: number | null; starts: string; ends: string; from_time: string | null; to_time: string | null; reason: string; status: string; created_at: string; type_name?: string | null }
 type LeaveType = { id: number; name: string; annual_days: number | null; active: boolean }
@@ -28,6 +28,8 @@ const KINDS: Array<{ key: Kind; title: string; text: string; icon: ReactNode; hu
   { key: 'attendance_fix', title: 'تسوية حضور', text: 'نسيت البصمة أو سُجّلت خطأ؟ صحّحها.', icon: <CalendarClock size={22} />, hue: 'amber' },
   { key: 'employment_letter', title: 'خطاب وظيفي', text: 'خطاب يثبت أنك تعمل في الشركة.', icon: <BriefcaseBusiness size={22} />, hue: 'rose' },
   { key: 'salary_certificate', title: 'شهادة راتب', text: 'شهادة براتبك لبنك أو جهة أخرى.', icon: <FileSignature size={22} />, hue: 'rose' },
+  { key: 'advance', title: 'سلفة', text: 'مبلغ يُصرف لك مقدّماً ويُخصم من راتبك على أقساط.', icon: <HandCoins size={22} />, hue: 'mint' },
+  { key: 'complaint', title: 'شكوى', text: 'مشكلة في العمل تريد أن تصل إلى الإدارة.', icon: <MessageSquareWarning size={22} />, hue: 'amber' },
 ]
 const LEAVE_KIND: Record<string, string> = { annual: 'إجازة سنوية', sick: 'إجازة مرضية', other: 'إجازة', permission: 'إذن' }
 
@@ -103,6 +105,8 @@ function describe(r: Req): string {
   const p = r.payload
   if (r.kind === 'overtime') return `${shortDay(String(p.date))} · ${p.minutes} دقيقة`
   if (r.kind === 'attendance_fix') return [shortDay(String(p.date)), p.check_in && `حضور ${clock12(String(p.check_in))}`, p.check_out && `انصراف ${clock12(String(p.check_out))}`].filter(Boolean).join(' · ')
+  if (r.kind === 'advance') return [`${p.amount} شيكل`, p.installments && `على ${p.installments} أقساط`].filter(Boolean).join(' · ')
+  if (r.kind === 'complaint') return String(p.subject ?? '')
   return [p.addressee && `إلى ${p.addressee}`, p.purpose].filter(Boolean).join(' · ') || shortDay(r.created_at)
 }
 
@@ -127,6 +131,8 @@ function RequestDialog({ kind, onClose, onSent }: { kind: Kind; onClose(): void;
       else {
         const payload = kind === 'overtime' ? { date: f.date, minutes: Number(f.minutes), reason: f.reason ?? '' }
           : kind === 'attendance_fix' ? { date: f.date, check_in: f.in || null, check_out: f.out || null, reason: f.reason ?? '' }
+          : kind === 'advance' ? { amount: Number(f.amount), installments: f.installments ? Number(f.installments) : null, reason: f.reason ?? '' }
+          : kind === 'complaint' ? { subject: f.subject ?? '', details: f.details ?? '' }
           : { addressee: f.addressee || null, purpose: f.purpose || null }
         await api('/requests', { method: 'POST', body: { kind, payload } })
       }
@@ -183,6 +189,19 @@ function RequestDialog({ kind, onClose, onSent }: { kind: Kind; onClose(): void;
           <Field label="الجهة الموجّه إليها (اختياري)" error={fields.addressee}>{(id) => <input id={id} className="input" maxLength={150} placeholder="مثال: بنك فلسطين" value={f.addressee ?? ''} onChange={(e) => set('addressee', e.target.value)} />}</Field>
           <Field label="الغرض (اختياري)" error={fields.purpose}>{(id) => <input id={id} className="input" maxLength={200} placeholder="مثال: فتح حساب" value={f.purpose ?? ''} onChange={(e) => set('purpose', e.target.value)} />}</Field>
           <p className="rq-hint">بعد الاعتماد يظهر زر «طباعة» بجانب الطلب.</p>
+        </>}
+        {kind === 'advance' && <>
+          <div className="af-row2">
+            <Field label="المبلغ بالشيكل" error={fields.amount}>{(id) => <input id={id} type="number" className="input num" min={1} step={1} value={f.amount ?? ''} onChange={(e) => set('amount', e.target.value)} />}</Field>
+            <Field label="عدد الأقساط (اختياري)" error={fields.installments}>{(id) => <input id={id} type="number" className="input num" min={1} max={24} value={f.installments ?? ''} onChange={(e) => set('installments', e.target.value)} />}</Field>
+          </div>
+          {reason}
+          <p className="rq-hint">يصل الطلب إلى من يدير الرواتب. بعد الموافقة تُسجَّل السلفة في رواتبك وتُخصم أقساطها.</p>
+        </>}
+        {kind === 'complaint' && <>
+          <Field label="الموضوع" error={fields.subject}>{(id) => <input id={id} className="input" maxLength={120} value={f.subject ?? ''} onChange={(e) => set('subject', e.target.value)} />}</Field>
+          <Field label="التفاصيل" error={fields.details}>{(id) => <textarea id={id} className="input" rows={5} maxLength={1000} value={f.details ?? ''} onChange={(e) => set('details', e.target.value)} />}</Field>
+          <p className="rq-hint">تصل الشكوى إلى شؤون الموظفين وتتابعها من هنا.</p>
         </>}
         <ErrorBanner text={error} />
       </form>

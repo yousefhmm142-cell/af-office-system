@@ -4,7 +4,7 @@ import { AccountHandoff } from '../AccountHandoff'
 import { LeaveRequestForm } from './LeaveRequestForm'
 import { Dialog } from '../../ui/Dialog'
 import { ChoiceField } from '../../ui/ChoiceField'
-import { Archive, ArchiveRestore, Inbox as InboxIcon, ArrowRight, CalendarDays, CalendarPlus, Check, Clock, Forward, Mail, MailOpen, Paperclip, PenLine, ReplyAll, Search, Send, Undo2, X, ListChecks } from 'lucide-react'
+import { Archive, ArchiveRestore, Inbox as InboxIcon, ArrowRight, CalendarDays, CalendarPlus, Check, Clock, Forward, Mail, MailOpen, Paperclip, PenLine, ReplyAll, Megaphone, Search, Send, Undo2, X, ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, ApiError, openFile } from '../../api/client'
@@ -71,6 +71,7 @@ export function Inbox() {
         <nav className="nxm-folders" aria-label="المجلدات">
           <div className="nxm-brand"><span className="nx-ico" data-hue="rose"><Mail size={19} /></span><span><b>المراسلات</b><small>رسائل العمل والإجازات</small></span></div>
           <button type="button" className="nxm-compose" onClick={() => setDraft({ kind: 'message' })}><PenLine size={18} /> رسالة جديدة</button>
+          {can(me, 'messages.groups') && <button type="button" className="nxm-compose nxm-circular" onClick={() => setDraft({ kind: 'circular', everyone: true })}><Megaphone size={18} /> إضافة تعميم</button>}
           <div className="nxm-group">
             {folders.map(({ key, label, icon: Icon, n }) => (
               <button key={key} type="button" className="nxm-folder" aria-current={tab === key && !kind ? 'page' : undefined} onClick={() => { setKind(''); openTab(key) }}>

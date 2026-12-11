@@ -26,6 +26,8 @@ class EmployeeRequestController extends Controller
         'attendance_fix' => 'طلب تصحيح حضور',
         'salary_certificate' => 'شهادة راتب',
         'employment_letter' => 'خطاب تعريف بالعمل',
+        'complaint' => 'شكوى',
+        'advance' => 'طلب سلفة',
     ];
 
     public const COMPANY = 'أبناء فارس أبو زايد';
@@ -33,7 +35,11 @@ class EmployeeRequestController extends Controller
     /** The permission that decides each kind. */
     public static function permissionFor(string $kind): string
     {
-        return in_array($kind, ['overtime', 'attendance_fix'], true) ? 'attendance.manage' : 'employees.manage';
+        return match (true) {
+            in_array($kind, ['overtime', 'attendance_fix'], true) => 'attendance.manage',
+            $kind === 'advance' => 'payroll.manage',
+            default => 'employees.manage',
+        };
     }
 
     public function index(Request $request): JsonResponse
@@ -60,6 +66,15 @@ class EmployeeRequestController extends Controller
                 'payload.date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$today],
                 'payload.check_in' => ['nullable', 'required_without:payload.check_out', 'date_format:H:i'],
                 'payload.check_out' => ['nullable', 'date_format:H:i'],
+                'payload.reason' => ['required', 'string', 'max:300'],
+            ],
+            'complaint' => [
+                'payload.subject' => ['required', 'string', 'max:120'],
+                'payload.details' => ['required', 'string', 'max:1000'],
+            ],
+            'advance' => [
+                'payload.amount' => ['required', 'numeric', 'min:1', 'max:100000'],
+                'payload.installments' => ['nullable', 'integer', 'between:1,24'],
                 'payload.reason' => ['required', 'string', 'max:300'],
             ],
             default => [

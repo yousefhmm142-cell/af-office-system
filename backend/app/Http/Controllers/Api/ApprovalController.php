@@ -56,17 +56,21 @@ class ApprovalController extends Controller
         // Self-service requests: attendance ones by attendance.manage, letters by employees.manage.
         $attendance = Access::scope($actor, 'attendance.manage');
         $employees = Access::scope($actor, 'employees.manage');
+        $payroll = Access::scope($actor, 'payroll.manage');
         $requests = DB::table('employee_requests as r')->join('users as u', 'u.id', '=', 'r.user_id')->leftJoin('branches as b', 'b.id', '=', 'r.branch_id')
             ->where('r.status', 'pending')->where('r.user_id', '!=', $actor->id)
-            ->where(function ($q) use ($attendance, $employees, $actor) {
+            ->where(function ($q) use ($attendance, $employees, $payroll, $actor) {
                 $q->where(fn ($w) => $this->scoped($w->whereIn('r.kind', ['overtime', 'attendance_fix']), $attendance, $actor, 'r.branch_id'))
-                    ->orWhere(fn ($w) => $this->scoped($w->whereIn('r.kind', ['salary_certificate', 'employment_letter']), $employees, $actor, 'r.branch_id'));
+                    ->orWhere(fn ($w) => $this->scoped($w->whereIn('r.kind', ['salary_certificate', 'employment_letter', 'complaint']), $employees, $actor, 'r.branch_id'))
+                    ->orWhere(fn ($w) => $this->scoped($w->where('r.kind', 'advance'), $payroll, $actor, 'r.branch_id'));
             })->orderBy('r.id')->limit(200)->get(['r.*', 'u.name', 'b.name as branch_name']);
         foreach ($requests as $r) {
             $p = json_decode($r->payload, true);
             $summary = match ($r->kind) {
                 'overtime' => $p['date'].': '.$p['minutes'].' دقيقة',
                 'attendance_fix' => $p['date'].': '.trim(($p['check_in'] ?? '').' – '.($p['check_out'] ?? ''), ' –'),
+                'complaint' => $p['subject'] ?? '',
+                'advance' => ($p['amount'] ?? '').' شيكل'.(! empty($p['installments']) ? ' على '.$p['installments'].' أقساط' : '').' · '.($p['reason'] ?? ''),
                 default => $p['purpose'] ?? ($p['addressee'] ?? ''),
             };
             $items->push($this->item('request', $r->id, EmployeeRequestController::KINDS[$r->kind], $r->user_id, $r->name, $r->branch_id, $r->branch_name, $r->created_at,

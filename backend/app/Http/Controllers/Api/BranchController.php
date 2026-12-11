@@ -21,7 +21,7 @@ class BranchController extends Controller
     public function index(Request $request): JsonResponse
     {
         $branches = Access::limit(Branch::query(), $request->user(), 'branches.view', 'id')
-            ->withCount('users')->with('manager', 'modules')->orderBy('name')->get();
+            ->withCount(['users', 'users as trainees_count' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('status', 'trainee'))])->with('manager', 'modules')->orderBy('name')->get();
 
         return response()->json(['branches' => $branches->map(fn ($b) => Present::branch($b))]);
     }
@@ -29,7 +29,7 @@ class BranchController extends Controller
     public function show(Request $request, Branch $branch): JsonResponse
     {
         abort_unless(Access::allowsBranch($request->user(), 'branches.view', $branch->id), 403, 'ليست لديك صلاحية على هذا الفرع.');
-        $branch->loadCount('users');
+        $branch->loadCount(['users', 'users as trainees_count' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('status', 'trainee'))]);
 
         return response()->json([
             'branch' => Present::branch($branch),

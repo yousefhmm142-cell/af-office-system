@@ -29,6 +29,7 @@ export function Branches() {
   const byId = new Map((today.data?.branches ?? []).map((t) => [t.id, t]))
   const list = (data?.branches ?? []).filter((b) => !q.trim() || b.name.includes(q.trim()))
   const staff = (data?.branches ?? []).reduce((n, b) => n + b.users_count, 0)
+  const trainees = (data?.branches ?? []).reduce((n, b) => n + (b.trainees_count ?? 0), 0)
   const present = [...byId.values()].reduce((n, t) => n + (t.present ?? 0), 0)
   const expected = [...byId.values()].reduce((n, t) => n + (t.present !== null ? t.staff : 0), 0)
   const openTasks = [...byId.values()].reduce((n, t) => n + (t.open_tasks ?? 0), 0)
@@ -40,7 +41,7 @@ export function Branches() {
         actions={canAdd && <Button variant="primary" icon={<Plus size={18} />} onClick={() => setAdding(true)}>فرع جديد</Button>} />
       <div className="nx-stats">
         <NxStat icon={<Building2 size={19} />} hue="violet" label="الفروع" value={data?.branches.length ?? '—'} sub={`${(data?.branches ?? []).filter((b) => b.is_active).length} فعّال`} />
-        <NxStat icon={<Users size={19} />} hue="sky" label="الموظفون" value={staff} sub="في كل الفروع" />
+        <NxStat icon={<Users size={19} />} hue="sky" label="الموظفون" value={staff} sub={trainees ? `منهم ${trainees} متدرّبون` : "في كل الفروع"} />
         <NxStat icon={<CalendarCheck size={19} />} hue="mint" label="حضروا اليوم" value={expected ? present : '—'} unit={expected ? `من ${expected}` : undefined} sub={expected ? `${Math.round((present / expected) * 100)}% نسبة الحضور` : 'لا بيانات حضور'} />
         <NxStat icon={<ClipboardList size={19} />} hue="amber" label="مهام مفتوحة" value={openTasks} sub={lateTasks ? `${lateTasks} متأخرة عن وقتها` : 'لا مهام متأخرة'} />
       </div>
@@ -70,7 +71,7 @@ export function Branches() {
                 </div>
                 <div className="nxb-mods">
                   {b.modules.map((m) => <span key={m.key} data-on={m.enabled || undefined} title={`${m.name}${m.enabled ? '' : ' (مغلق)'}`}>{MODULE_ICON[m.key] ?? <LayoutGrid size={15} />}</span>)}
-                  <small className="num">{b.users_count} مستخدم</small>
+                  <small className="num">{b.users_count} موظفاً{b.trainees_count ? ` · ${b.trainees_count} متدرّب` : ''}</small>
                 </div>
               </Link>
             )

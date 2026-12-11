@@ -61,6 +61,7 @@ class Present
                 'key' => $key, 'name' => $name, 'enabled' => (bool) ($enabled[$key] ?? false),
             ])->values()->all(),
             'users_count' => $b->users_count ?? $b->users()->count(),
+            'trainees_count' => $b->trainees_count ?? $b->users()->whereHas('employee', fn ($q) => $q->where('status', 'trainee'))->count(),
             'updated_at' => $b->updated_at?->toIso8601String(),
         ];
     }

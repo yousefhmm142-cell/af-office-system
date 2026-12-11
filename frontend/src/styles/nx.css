@@ -2785,3 +2785,4 @@ a.eh-tile:hover { box-shadow: var(--nx-shadow-hi); }
 .ex[data-tv] .nx-gm-spark-head > b { font-size: 1.25rem; }
 .ex[data-tv] .nx-gm-spark-figs > span:first-child b { font-size: 1.9rem; }
 .ex[data-tv] .ex-panel-tools .ex-view { display: none; }
+.nxm-compose.nxm-circular { margin-block-start: 8px; background: var(--nx-sky-bg, #E6F0FC); color: var(--nx-sky, #1F5FA8); box-shadow: none; border: 1px solid color-mix(in srgb, var(--nx-sky, #1F5FA8) 25%, transparent); }

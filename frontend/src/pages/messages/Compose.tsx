@@ -1,6 +1,6 @@
 import { ChoiceField } from '../../ui/ChoiceField'
 import { CalendarDays, Clock, Paperclip, Send, Users, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError } from '../../api/client'
 import { useLoad } from '../../lib/useLoad'
 import { Dialog } from '../../ui/Dialog'
@@ -11,6 +11,8 @@ import { KIND, type Full, type Group, type Kind, type Recipient } from './lib'
 
 export interface Draft {
   kind: Kind
+  /** A circular: addressed to every employee from the start. */
+  everyone?: boolean
   to?: Array<{ id: number; name: string }>
   subject?: string
   body?: string
@@ -26,7 +28,8 @@ export function Compose({ draft, onClose, onSent }: { draft: Draft; onClose(): v
   const [to, setTo] = useState(draft.to ?? [])
   const [groups, setGroups] = useState<Group[]>([])
   const [q, setQ] = useState('')
-  const [subject, setSubject] = useState(draft.subject ?? (draft.kind === 'leave_request' ? 'طلب إجازة' : draft.kind === 'permission_request' ? 'طلب إذن' : ''))
+  useEffect(() => { if (draft.everyone && data && groups.length === 0) { const all = data.groups.find((g) => g.type === 'all'); if (all) setGroups([all]) } }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [subject, setSubject] = useState(draft.subject ?? (draft.kind === 'leave_request' ? 'طلب إجازة' : draft.kind === 'permission_request' ? 'طلب إذن' : draft.kind === 'circular' ? 'تعميم' : ''))
   const [body, setBody] = useState(draft.body ?? '')
   const [from, setFrom] = useState('')
   const [until, setUntil] = useState('')
@@ -46,7 +49,7 @@ export function Compose({ draft, onClose, onSent }: { draft: Draft; onClose(): v
     return people.filter((p) => !to.some((t) => t.id === p.id) && (!s || p.name.includes(s))).slice(0, s ? 30 : 8)
   }, [people, q, to])
 
-  const title = draft.forwardOf ? 'رفع (تحويل) رسالة' : draft.replyTo ? 'رد' : draft.kind === 'leave_request' ? 'طلب إجازة' : draft.kind === 'permission_request' ? 'طلب إذن' : 'رسالة جديدة'
+  const title = draft.forwardOf ? 'رفع (تحويل) رسالة' : draft.replyTo ? 'رد' : draft.kind === 'leave_request' ? 'طلب إجازة' : draft.kind === 'permission_request' ? 'طلب إذن' : draft.kind === 'circular' ? 'إضافة تعميم' : 'رسالة جديدة'
 
   async function send() {
     setBusy(true); setError(null)

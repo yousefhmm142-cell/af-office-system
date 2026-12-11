@@ -480,7 +480,7 @@ function Attachments({ file, onChange, onboarding=false, onBusy }: { onboarding?
     <section className="card glass af-pad">
       <h2 className="af-h2"><Paperclip size={18} /> {onboarding ? 'الهوية والشهادات' : 'المرفقات'}</h2>
       {onboarding && canEdit && <div className="af-onboard-uploads">
-        <p>أرفق صورة الهوية وشهادة التخصص وشهادات الخبرة المتوفرة لديك. يمكنك إضافة أكثر من شهادة خبرة. الحد الأقصى ٦ ميغابايت لكل ملف.</p>
+        <p>أرفق صورة الهوية وشهادة الفحص وشهادات الخبرة المتوفرة لديك. يمكنك إضافة أكثر من شهادة خبرة. الحد الأقصى ٦ ميغابايت لكل ملف.</p>
         {ATTACHMENT_TYPES.filter(([key])=>['id_photo','specialty_cert','experience_cert'].includes(key)).map(([key,name])=>
           <label key={key}>{name}<input type="file" aria-label={name} disabled={busy} accept=".jpg,.jpeg,.png,.webp,.heic,.pdf" onChange={e=>{
             const picked=e.target.files?.[0];e.target.value=''
