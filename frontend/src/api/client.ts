@@ -41,7 +41,20 @@ export function onApiStatus(fn: Listener) {
   }
 }
 
-export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+// The same GET asked twice at the same moment (several parts of a page need the same data) is sent once.
+const inflight = new Map<string, Promise<unknown>>()
+
+export function api<T = unknown>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  if (options.body !== undefined || (options.method && options.method !== 'GET')) return send<T>(path, options)
+  const key = `${getToken() ?? ''} ${path}`
+  const running = inflight.get(key)
+  if (running) return running as Promise<T>
+  const p = send<T>(path, options).finally(() => inflight.delete(key))
+  inflight.set(key, p)
+  return p
+}
+
+async function send<T>(path: string, options: { method?: string; body?: unknown }): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`

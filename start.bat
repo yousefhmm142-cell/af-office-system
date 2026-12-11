@@ -95,7 +95,8 @@ rem Close windows left from an earlier run, so the new ones can use ports 8000 a
 taskkill /fi "WINDOWTITLE eq AF Office - server*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq AF Office - interface*" /t /f >nul 2>&1
 taskkill /fi "WINDOWTITLE eq AF Office - scheduler*" /t /f >nul 2>&1
-start "AF Office - server - keep open" /d "%ROOT%\backend" cmd /k php artisan serve --host=127.0.0.1 --port=8000
+rem PHP keeps its compiled code in memory (opcache): without it every request re-reads hundreds of Laravel files, which is slow on Windows.
+start "AF Office - server - keep open" /d "%ROOT%\backend\public" cmd /k php -d zend_extension=opcache -d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.memory_consumption=256 -d opcache.validate_timestamps=0 -S 127.0.0.1:8000 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php
 start "AF Office - interface - keep open" /d "%ROOT%\frontend" cmd /k npm run preview -- --host 127.0.0.1 --port 5173 --strictPort
 rem The scheduler runs timed jobs (late-report, mass-absence and late-task notices every 15 minutes).
 start "AF Office - scheduler - keep open" /min /d "%ROOT%\backend" cmd /k php artisan schedule:work
