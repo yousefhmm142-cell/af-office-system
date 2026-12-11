@@ -16,6 +16,9 @@ cd /d "%ROOT%"
 set "BRANCH=claude/beautiful-maxwell-6keez7"
 set "LOG=%ROOT%\start-log.txt"
 echo AF Office start %date% %time% > "%LOG%"
+rem PHP and Node must be found before anything else (a message in Arabic explains how).
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\tools\need.ps1" -Node
+if errorlevel 1 goto :eof
 
 echo.
 echo ===== AF Office: update and start =====

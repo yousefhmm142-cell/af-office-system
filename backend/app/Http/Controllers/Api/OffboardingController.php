@@ -41,7 +41,7 @@ class OffboardingController extends Controller
         $emp = $user->employee ?? Employee::firstOrCreate(['user_id' => $user->id]);
         abort_if($emp->status === 'terminated', 422, 'انتهت خدمة هذا الموظف من قبل.');
         abort_if($emp->hire_date && $data['last_day'] < $emp->hire_date->format('Y-m-d'), 422, 'آخر يوم قبل تاريخ التعيين.');
-        $reason = Employee::EXIT_REASONS[$data['reason']].($data['note'] ? ': '.$data['note'] : '');
+        $reason = Employee::EXIT_REASONS[$data['reason']].(! empty($data['note']) ? ': '.$data['note'] : '');
         DB::transaction(function () use ($emp, $user, $actor, $data, $reason) {
             EmployeeStatusLog::create(['employee_id' => $emp->id, 'from_status' => $emp->status, 'to_status' => 'terminated',
                 'reason' => $reason, 'changed_by' => $actor->id, 'changed_at' => now()]);

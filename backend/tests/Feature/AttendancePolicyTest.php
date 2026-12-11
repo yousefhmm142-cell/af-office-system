@@ -47,7 +47,7 @@ class AttendancePolicyTest extends TestCase
             ->assertJsonPath('policy.grace_minutes', 20)->assertJsonPath('policy.absent_after', 120);
         $this->assertDatabaseHas('audit_logs', ['action' => 'attendance.policy']);
 
-        foreach ([[Role::BRANCH_MANAGER, $this->branch], [Role::MANAGEMENT, null], [Role::EMPLOYEE, $this->branch]] as [$role, $branch]) {
+        foreach ([[Role::BRANCH_MANAGER, $this->branch], [Role::FINANCE, null], [Role::EMPLOYEE, $this->branch]] as [$role, $branch]) {
             $this->actAs($role, $branch);
             $this->getJson('/api/settings/attendance-policy')->assertForbidden();
             $this->putJson('/api/settings/attendance-policy', $this->policy())->assertForbidden();
@@ -105,7 +105,7 @@ class AttendancePolicyTest extends TestCase
             ->assertJsonPath('recent_punches.0.kind', 'in')->assertJsonPath('recent_punches.0.source', 'app')
             ->assertJsonCount(30, 'summary');
         $today = collect($mine->json('summary'))->firstWhere('date', '2026-11-26');
-        $this->assertSame(['date', 'status', 'schedule', 'in', 'out', 'worked_min', 'required_min', 'late_min', 'early_min', 'overtime_min', 'note'], array_keys($today));
+        $this->assertSame(['date', 'status', 'schedule', 'shift', 'in', 'out', 'worked_min', 'required_min', 'late_min', 'early_min', 'overtime_min', 'note'], array_keys($today));
         $this->assertSame(480, $today['required_min']);
     }
 

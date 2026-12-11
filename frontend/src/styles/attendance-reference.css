@@ -31,7 +31,6 @@
 .week-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
 .week-label { display: grid; text-align: center; min-width: 200px; }
 .week-card { padding: 0; overflow: hidden; }
-.week-scroll { overflow-x: auto; }
 table.week { width: 100%; border-collapse: collapse; min-width: 900px; }
 .week th, .week td { padding: 0; border-bottom: 1px solid var(--line-2); text-align: center; font-size: 0.8125rem; }
 .week thead th { padding: 10px 6px; color: var(--muted); font-weight: 700; background: var(--surface-2); }
@@ -100,6 +99,4 @@ table.week { width: 100%; border-collapse: collapse; min-width: 900px; }
 .t-out { color: var(--t-out); }
 .t-dash { color: var(--muted); }
 .att-day { display: grid; gap: 16px; }
-.att-punch-end { display: inline-flex; align-items: center; gap: 8px; }
 .att-manual { display: grid; gap: 8px; padding: 12px; border-radius: var(--r-in); background: var(--surface-2); }
-.att-manual-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

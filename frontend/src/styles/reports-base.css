@@ -7,7 +7,6 @@
 .kpis.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .table-wrap { overflow-x: auto; }
 .tbl th.l, .tbl td.l { text-align: start; }
-.tbl td.neg { color: var(--danger); }
 .select.sm { height: 40px; width: auto; min-width: 160px; font-size: var(--fs-sm); }
 
 .field-hint.warn { color: var(--warn); margin: 0; }

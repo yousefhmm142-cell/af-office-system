@@ -7,7 +7,6 @@ import { useNewTasks } from '../pages/tasks/useNewTasks'
 import { OfflineBar, UpdateBar } from '../ui/NetBars'
 import { Avatar, Logo } from '../ui/primitives'
 import { ThemeToggle } from '../ui/ThemeToggle'
-import { LangToggle } from '../ui/LangToggle'
 import { can, useUser } from './auth'
 import { GlobalSearch, openSearch, SearchButton } from './GlobalSearch'
 import { AssistantButton } from './Assistant'
@@ -89,7 +88,6 @@ export function AppShell() {
                   <Settings size={19} aria-hidden="true" />
                 </NavLink>
               )}
-              <LangToggle />
               <ThemeToggle />
               {manager && <ActivityButton />}
               <NotificationsBell withFeed={manager} />

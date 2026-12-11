@@ -99,8 +99,7 @@ function NeedAny({ permissions, children }: { permissions: string[]; children: R
 function BranchSettingsGate() {
   const user = useUser()
   if (user.role?.key === 'branch_manager' && (can(user, 'permissions.branch_manage') || can(user, 'users.manage'))) return <BranchSettings />
-  if (can(user, 'attendance.policy') || can(user, 'holidays.manage') || can(user, 'leaves.decide') || user.role?.key === 'management') return <SystemSettings />
-  return <Navigate to="/" replace />
+  return <SystemSettings />
 }
 
 function ExecutiveGate({ children }: { children: React.ReactNode }) {

@@ -110,8 +110,11 @@ class AttendanceCalendar
                 $cells[] = [
                     'date' => $key, 'status' => $status,
                     'schedule' => $rest ? 'راحة أسبوعية' : $schedule?->name,
+                    'shift' => $required > 0 ? substr((string) $schedule->start_time, 0, 5).'–'.substr((string) $schedule->end_time, 0, 5) : null,
                     'in' => $in?->format('H:i'), 'out' => $outAt?->format('H:i'),
-                    'worked_min' => (int) ($day->worked_minutes ?? 0), 'required_min' => $required,
+                    // Stored minutes, or straight from the two punches when none were stored (an imported or old day).
+                    'worked_min' => (int) ($day?->worked_minutes ?: ($in && $outAt && $outAt->greaterThan($in) ? intdiv((int) $in->diffInSeconds($outAt), 60) : 0)),
+                    'required_min' => $required,
                     'late_min' => (int) ($day->late_minutes ?? 0), 'early_min' => $earlyMin,
                     'overtime_min' => (int) ($day->overtime_minutes ?? 0), 'note' => $note,
                 ];
@@ -128,13 +131,15 @@ class AttendanceCalendar
 
         return [
             'present' => $c->whereIn('status', ['present', 'late', 'missing'])->count(),
-            'late' => $c->where('status', 'late')->count(),
+            // Late counts every attended day with late minutes, including one left without checking out.
+            'late' => $c->whereIn('status', ['present', 'late', 'missing'])->where('late_min', '>', 0)->count(),
             'absent' => $c->where('status', 'absent')->count(),
             'leave' => $c->where('status', 'leave')->count(),
             'permission' => $c->filter(fn ($cell) => str_starts_with((string) $cell['note'], 'إذن'))->count(),
             'missing' => $c->where('status', 'missing')->count(),
             'late_minutes' => (int) $c->sum('late_min'),
             'worked_minutes' => (int) $c->sum('worked_min'),
+            'overtime_minutes' => (int) $c->sum('overtime_min'),
         ];
     }
 }
