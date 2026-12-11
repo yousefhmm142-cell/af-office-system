@@ -195,7 +195,7 @@ function BranchDay({ data, onOpen, canEdit }: {
           <li key={row.user.id}>
             <button type="button" className="att-row card" disabled={!row.day && !canEdit(row)} onClick={() => onOpen(row)}>
               <Avatar name={row.user.name} size={38} />
-              <span className="att-name"><b>{row.user.name}</b><small>{[row.user.job_title, row.schedule, row.permission && `إذن معتمد ${row.permission}`].filter(Boolean).join(' · ')}</small></span>
+              <span className="att-name"><b>{row.user.name}</b><small>{[row.user.job_title, row.schedule && span12(row.schedule), row.permission && `إذن معتمد ${span12(row.permission)}`].filter(Boolean).join(' · ')}</small></span>
               {row.day?.check_in && <span className="att-times"><InOut inAt={row.day.check_in} outAt={row.day.check_out} /></span>}
               <span className="att-tags">
                 <Pill tone={STATE[row.state].tone}>{STATE[row.state].label}</Pill>
@@ -308,7 +308,7 @@ const METHOD: Record<string, string> = { qr: 'QR', app: 'زر النظام', man
 
 function DayHistory({ row, onClose, onEdit }: { row: BoardRow; onClose(): void; onEdit?(): void }) {
   const { data, error, loading } = useLoad<HistoryData>(`/attendance/days/${row.day!.id}/history`)
-  const t = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Gaza' }).format(new Date(iso))
+  const t = (iso: string) => clock12(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Gaza' }).format(new Date(iso)))
   return (
     <Dialog open onClose={onClose} title={row.user.name} subtitle={row.day ? dayName(row.day.date) : undefined} icon={<History size={20} />} footer={<>
       <Button onClick={onClose}>إغلاق</Button>{onEdit && <Button variant="primary" icon={<Pencil size={17} />} onClick={onEdit}>تعديل سجل اليوم</Button>}
@@ -316,6 +316,7 @@ function DayHistory({ row, onClose, onEdit }: { row: BoardRow; onClose(): void; 
       <ErrorBanner text={error} />
       {loading && !data ? <Loading /> : data && (
         <div className="rows">
+          {data.punches.length === 0 && data.edits.length === 0 && <p className="card-empty">لا توجد تسجيلات حضور أو انصراف في هذا اليوم.</p>}
           {data.punches.map((p, i) => (
             <div key={`p${i}`} className="row">
               <span className="row-label">{p.kind === 'in' ? 'حضور' : 'انصراف'}<small className="af-sub">{METHOD[p.method] ?? p.method}{p.offline ? ' · حُفظ دون إنترنت' : ''}{p.by ? ` · ${p.by}` : ''}{p.reason ? ` · ${p.reason}` : ''}</small></span>
