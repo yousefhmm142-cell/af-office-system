@@ -2758,3 +2758,22 @@ a.eh-tile:hover { box-shadow: var(--nx-shadow-hi); }
 .lb-table input { inline-size: 76px; block-size: 36px; text-align: center; }
 .lb-avail { font-weight: 800; color: var(--nx-ink); }
 .lb-foot { display: flex; justify-content: flex-end; }
+
+/* frontend: batch B — notifications */
+.bell-n[data-important] { background: #c2182f; box-shadow: 0 0 0 2px var(--nx-card, #fff); }
+.notif-i[data-read] { opacity: .6; }
+.notif-i .nt small { display: block; color: var(--nx-mute, #888); font-size: .72rem; font-weight: 400; }
+.notif-all { display: block; inline-size: 100%; padding: 10px; border: 0; border-block-start: 1px solid var(--line, #0001); background: transparent; color: var(--brand-text, var(--nx-rose)); font: inherit; font-size: .84rem; font-weight: 800; cursor: pointer; }
+.nt-page { display: grid; gap: 12px; }
+.nt-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.nt-item { display: flex; align-items: center; gap: 12px; inline-size: 100%; padding: 12px 14px; border: 1px solid var(--nx-hair); border-radius: var(--nx-r); background: var(--nx-card); box-shadow: var(--nx-shadow); color: var(--nx-ink); font: inherit; text-align: start; cursor: pointer; }
+.nt-item[data-unread] { border-color: var(--nx-sky-fill); background: color-mix(in srgb, var(--nx-sky-bg) 55%, var(--nx-card)); }
+.nt-item[data-important] { border-inline-start: 4px solid var(--nx-rose-fill); }
+.nt-item:hover, .nt-item:focus-visible { box-shadow: var(--nx-shadow-hi); outline: none; }
+.nt-ico { display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 12px; background: var(--nx-sky-bg); color: var(--nx-sky); flex: none; }
+.nt-item[data-important] .nt-ico { background: var(--nx-rose-bg); color: var(--nx-rose); }
+.nt-main { flex: 1; display: grid; gap: 2px; min-inline-size: 0; }
+.nt-main small { color: var(--nx-ink-2); font-size: .82rem; }
+.nt-main .nt-when { color: var(--nx-mute); font-size: .74rem; }
+.nt-dot { inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--nx-sky-fill); flex: none; }
+.nt-more { display: flex; justify-content: center; }

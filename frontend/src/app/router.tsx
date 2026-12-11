@@ -66,6 +66,7 @@ const MyDocuments = lazy(page(() => import('../pages/self/MyDocuments'), (m) => 
 const Approvals = lazy(page(() => import('../pages/self/Approvals'), (m) => m.Approvals))
 const AttendanceMatrix = lazy(page(() => import('../pages/attendance/Matrix'), (m) => m.AttendanceMatrix))
 const OrgChart = lazy(page(() => import('../pages/OrgChart'), (m) => m.OrgChart))
+const NotificationsPage = lazy(page(() => import('../pages/Notifications'), (m) => m.NotificationsPage))
 const RequestDocument = lazy(page(() => import('../pages/self/RequestDocument'), (m) => m.RequestDocument))
 import { AppShell } from './AppShell'
 import { can, useAuth, useUser } from './auth'
@@ -151,6 +152,7 @@ export const router = createBrowserRouter([
           { path: 'leaves', element: <Navigate replace to="/messages?folder=leaves" /> },
           { path: 'my-pay', element: <MyPay /> },
           { path: 'requests', element: <MyRequests /> },
+          { path: 'notifications', element: <NotificationsPage /> },
           { path: 'approvals', element: <Approvals /> },
           { path: 'my-documents', element: <MyDocuments /> },
           { path: 'requests/:id/document', element: <RequestDocument /> },
