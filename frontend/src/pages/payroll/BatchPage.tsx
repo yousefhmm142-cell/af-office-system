@@ -1,4 +1,5 @@
 import { BadgeCheck, Banknote, ChevronDown, Download, Printer, RefreshCw, Search, Trash2, Wallet } from 'lucide-react'
+import { BatchObjections } from './PayslipActions'
 import { Fragment, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api, ApiError, getToken } from '../../api/client'
@@ -113,6 +114,8 @@ export function BatchPage() {
         <span className="minus">أقساط السلف <b className="num">−{fmt(sum('advance_deduction'))}</b></span>
       </div>
 
+      <BatchObjections items={data.items} onChange={(next) => setData((d) => d && ({ ...d, items: d.items.map((x) => x.id === next.id ? { ...x, ...next } : x) }))} />
+
       <div className="af-toolbar no-print">
         <div className="af-search"><Search size={17} aria-hidden="true" /><input className="input" placeholder="ابحث عن موظف" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث" /></div>
       </div>
@@ -127,7 +130,7 @@ export function BatchPage() {
             {items.map((i) => (
               <Fragment key={i.id}>
                 <tr className={open === i.id ? 'open' : undefined}>
-                  <td><b>{i.user?.name}</b><small className="af-sub">{TYPE[i.salary_type] ?? i.salary_type} · {fmt(i.salary_amount)}</small></td>
+                  <td><b>{i.user?.name}</b>{i.objection && i.objection.status !== 'resolved' && <span className="ps-flag" title={i.objection.note}>ملاحظة</span>}{i.acknowledged_at && <span className="ps-flag ok" title="أقرّ باستلام الكشف">أقرّ</span>}<small className="af-sub">{TYPE[i.salary_type] ?? i.salary_type} · {fmt(i.salary_amount)}</small></td>
                   <td>{i.payment?.account_number ? <>{i.payment.provider ?? (i.payment.method === 'bank' ? 'بنك' : 'محفظة')}<small className="af-sub num" dir="ltr">{i.payment.account_number}</small></> : <span className="af-missing">غير محدد</span>}</td>
                   <td className="num">{fmt(i.base)}</td>
                   <td className="num plus">{i.overtime + i.bonuses > 0 ? `+${fmt(i.overtime + i.bonuses)}` : '—'}</td>

@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { can, useUser } from '../app/auth'
 import { firstName, formatLongDate, formatWeekday, greeting } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
+import { EmployeeHome } from './self/EmployeeHome'
 import { ErrorBanner } from '../ui/Field'
 import { Loading, PageHead } from '../ui/PageHead'
 import { PunchCard } from './attendance/PunchCard'
@@ -47,6 +48,8 @@ export function Home() {
   }
   const hasAttendance = !!user.branch && !!user.modules?.includes('attendance')
 
+  // Employees get their own home: the attendance button, today, balances, payslip and the month.
+  if (staff) return <EmployeeHome />
   if (role === 'branch_manager') return <BranchManagerHome user={user} data={data} error={error} loading={loading} />
   // HR, management and the system admin get the command board.
   if (['hr', 'management', 'super_admin'].includes(role ?? '') && can(user, 'attendance.view')) return <CommandCenter />
