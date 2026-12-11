@@ -1,15 +1,18 @@
-import { CalendarDays, ChevronLeft, Clock3, FileText, Fingerprint, Palmtree, Wallet } from 'lucide-react'
+import { BadgeCheck, CalendarDays, ChevronLeft, Clock3, FileText, Fingerprint, FolderOpen, HandCoins, IdCard, Mail, MessageSquareWarning, Palmtree, Timer, Wallet } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { fetchBlobUrl } from '../../api/client'
 import { Link } from 'react-router'
 import { useUser } from '../../app/auth'
 import { clock12, firstName, formatLongDate, formatWeekday, greeting } from '../../lib/format'
 import { useLoad } from '../../lib/useLoad'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { ErrorBanner } from '../../ui/Field'
-import { NxCard, NxEmpty } from '../../ui/nx'
+import { NxAvatar, NxCard, NxEmpty } from '../../ui/nx'
 import { PunchCard } from '../attendance/PunchCard'
 import { dayStatus, DAY_STATUS, money, monthTitle, PUNCH_SOURCE, requestStatus, shortDay, when } from './lib'
 
 export type MeHome = {
+  profile?: { has_avatar: boolean; department: string | null; hire_date: string | null; status: string | null }
   schedule: { name: string; start: string; end: string; grace_minutes: number } | null
   today: { in: string | null; out: string | null; status: string | null }
   last_punch: { at: string; kind: 'in' | 'out'; source: string } | null
@@ -33,26 +36,42 @@ export function EmployeeHome() {
 
   return (
     <div className="nx eh">
-      <header className="eh-hello">
-        <span className="cc-eyebrow">{formatWeekday(now)} {formatLongDate(now)}{user.branch ? ` · فرع ${user.branch.name}` : ''}</span>
-        <h1>{greeting(now)}، {firstName(user.name)}</h1>
-      </header>
-
-      <div className="eh-top">
-        {tracks && <div className="eh-punch"><PunchCard reminder onRecorded={() => void reload()} /></div>}
-        <NxCard title="دوام اليوم" icon={<Clock3 size={17} />} className="eh-today">
-          {loading && !data ? <div className="eh-skel" /> : data?.schedule ? <>
-            <p className="eh-shift"><b>{data.schedule.name}</b> <span className="num">{clock12(data.schedule.start)} – {clock12(data.schedule.end)}</span></p>
-            <p className="eh-grace">مهلة السماح <b className="num">{data.schedule.grace_minutes}</b> دقيقة بعد بداية الدوام.</p>
-            <div className="eh-inout">
-              <span><small>الحضور</small><b className="num">{clock12(data.today.in) || '—'}</b></span>
-              <span><small>الانصراف</small><b className="num">{clock12(data.today.out) || '—'}</b></span>
-              <span><small>الحالة</small><b><span className="nx-chip nx-chip-dot" data-hue={dayStatus(data.today.status).hue}>{data.today.status ? dayStatus(data.today.status).label : 'لم تسجّل بعد'}</span></b></span>
+      <section className="eh-hero" data-tracks={tracks || undefined}>
+        <div className="eh-id">
+          <Photo id={user.id} name={user.name} has={!!data?.profile?.has_avatar} />
+          <div className="eh-who">
+            <span className="eh-date">{formatWeekday(now)} {formatLongDate(now)}</span>
+            <h1>{greeting(now)}، {firstName(user.name)}</h1>
+            <p className="eh-name">{user.name}</p>
+            <div className="eh-tags">
+              <span>{user.job_title || 'موظف'}</span>
+              {data?.profile?.department && <span>{data.profile.department}</span>}
+              {user.branch && <span>فرع {user.branch.name}</span>}
+              {data?.profile?.status === 'trainee' && <span data-hue="amber">متدرّب</span>}
             </div>
-            {data.last_punch && <p className="eh-last"><Fingerprint size={14} aria-hidden="true" /> آخر تسجيل: {data.last_punch.kind === 'in' ? 'حضور' : 'انصراف'} · {when(data.last_punch.at)} · {PUNCH_SOURCE[data.last_punch.source] ?? data.last_punch.source}</p>}
-          </> : <p className="eh-muted">لا يوجد دوام محدد لك اليوم.</p>}
-        </NxCard>
-      </div>
+            <div className="eh-meta">
+              {data?.schedule && <span><Clock3 size={14} aria-hidden="true" /> دوامي <b className="num">{clock12(data.schedule.start)} – {clock12(data.schedule.end)}</b></span>}
+            </div>
+          </div>
+        </div>
+        {tracks && <div className="eh-punch"><PunchCard reminder onRecorded={() => void reload()} /></div>}
+      </section>
+
+      <nav className="eh-quick" aria-label="حركات سريعة">
+        {QUICK.map((q) => <Link key={q.to} to={q.to} className="eh-q" data-hue={q.hue}><span className="eh-q-ico">{q.icon}</span><b>{q.label}</b></Link>)}
+      </nav>
+
+      {data?.schedule && <NxCard title="دوام اليوم" icon={<Clock3 size={17} />} className="eh-today">
+        <p className="eh-shift"><b>{data.schedule.name}</b> <span className="num">{clock12(data.schedule.start)} – {clock12(data.schedule.end)}</span></p>
+        <p className="eh-grace">مهلة السماح <b className="num">{data.schedule.grace_minutes}</b> دقيقة بعد بداية الدوام.</p>
+        <div className="eh-inout">
+          <span><small>الحضور</small><b className="num">{clock12(data.today.in) || '—'}</b></span>
+          <span><small>الانصراف</small><b className="num">{clock12(data.today.out) || '—'}</b></span>
+          <span><small>الحالة</small><b><span className="nx-chip nx-chip-dot" data-hue={dayStatus(data.today.status).hue}>{data.today.status ? dayStatus(data.today.status).label : 'لم تسجّل بعد'}</span></b></span>
+        </div>
+        {data.last_punch && <p className="eh-last"><Fingerprint size={14} aria-hidden="true" /> آخر تسجيل: {data.last_punch.kind === 'in' ? 'حضور' : 'انصراف'} · {when(data.last_punch.at)} · {PUNCH_SOURCE[data.last_punch.source] ?? data.last_punch.source}</p>}
+      </NxCard>}
+      {loading && !data && <div className="eh-skel" />}
       <ErrorBanner text={error} />
 
       {data && <>
@@ -92,6 +111,36 @@ export function EmployeeHome() {
         </div>
       </>}
     </div>
+  )
+}
+
+const QUICK: Array<{ to: string; label: string; icon: ReactNode; hue: string }> = [
+  { to: '/requests?new=leave', label: 'طلب إجازة', icon: <Palmtree size={20} />, hue: 'mint' },
+  { to: '/requests?new=permission', label: 'إذن مغادرة', icon: <Timer size={20} />, hue: 'sky' },
+  { to: '/requests?new=advance', label: 'طلب سلفة', icon: <HandCoins size={20} />, hue: 'amber' },
+  { to: '/requests?new=salary_certificate', label: 'شهادة راتب', icon: <BadgeCheck size={20} />, hue: 'violet' },
+  { to: '/requests?new=complaint', label: 'شكوى', icon: <MessageSquareWarning size={20} />, hue: 'rose' },
+  { to: '/my-pay', label: 'رواتبي', icon: <Wallet size={20} />, hue: 'mint' },
+  { to: '/messages', label: 'رسائلي', icon: <Mail size={20} />, hue: 'sky' },
+  { to: '/me', label: 'ملفي', icon: <IdCard size={20} />, hue: 'slate' },
+  { to: '/my-documents', label: 'مستنداتي', icon: <FolderOpen size={20} />, hue: 'violet' },
+]
+
+/** The person's own photo when there is one, otherwise their initials. */
+function Photo({ id, name, has }: { id: number; name: string; has: boolean }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!has) return
+    let made: string | null = null
+    let dead = false
+    void fetchBlobUrl(`/employees/${id}/avatar`).then((u) => { made = u; if (dead && u) URL.revokeObjectURL(u); else if (!dead) setUrl(u) })
+    return () => { dead = true; if (made) URL.revokeObjectURL(made) }
+  }, [id, has])
+  return (
+    <Link to="/me" className="eh-photo" aria-label="ملفي" title={has ? 'ملفي' : 'أضف صورتك من ملفي'}>
+      {url ? <img src={url} alt="" /> : <NxAvatar name={name} size={112} />}
+      <i aria-hidden="true" />
+    </Link>
   )
 }
 

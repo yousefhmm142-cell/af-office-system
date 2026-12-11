@@ -1,6 +1,6 @@
 import { HandCoins, MessageSquareWarning, BadgeCheck, BriefcaseBusiness, CalendarClock, Clock4, FileSignature, FileText, Palmtree, Printer, Timer, X } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { api, ApiError } from '../../api/client'
 import { useUser } from '../../app/auth'
 import { clock12 } from '../../lib/format'
@@ -43,7 +43,10 @@ export function MyRequests() {
   const confirm = useConfirm()
   const requests = useLoad<{ requests: Req[] }>('/requests')
   const leaves = useLoad<{ requests: Leave[] }>('/leaves')
-  const [open, setOpen] = useState<Kind | null>(null)
+  const [params, setParams] = useSearchParams()
+  // «?new=leave» from the home page's quick actions opens that form straight away.
+  const [open, setOpenRaw] = useState<Kind | null>(() => KINDS.find((k) => k.key === params.get('new'))?.key ?? null)
+  const setOpen = (k: Kind | null) => { setOpenRaw(k); if (!k && params.has('new')) setParams({}, { replace: true }) }
 
   const rows: Row[] = [
     ...(leaves.data?.requests ?? []).filter((l) => l.user_id === me.id).map((l): Row => ({

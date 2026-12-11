@@ -35,7 +35,15 @@ class MeController extends Controller
             ->join('payroll_batches as b', 'b.id', '=', 'payroll_items.batch_id')->orderByDesc('b.month')->orderByDesc('payroll_items.id')
             ->first(['payroll_items.*', 'b.month']);
 
+        $emp = $user->employee?->loadMissing('department');
+
         return response()->json([
+            'profile' => [
+                'has_avatar' => (bool) $emp?->avatar_path,
+                'department' => $emp?->department?->name,
+                'hire_date' => $emp?->hire_date?->toDateString(),
+                'status' => $emp?->status,
+            ],
             'schedule' => $schedule ? [
                 'name' => $schedule->name, 'start' => substr((string) $schedule->start_time, 0, 5), 'end' => substr((string) $schedule->end_time, 0, 5),
                 'grace_minutes' => $schedule->grace_minutes ?? AttendancePolicy::value('grace_minutes'),
