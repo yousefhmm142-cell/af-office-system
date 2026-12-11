@@ -5,10 +5,11 @@ import { idError, JobDescription, onlyDigits, ProfilePhoto, TaskLogCard, WalletI
 import { EmployeeBody, type EmpTab } from './EmployeeOverview'
 import { MyLast30 } from './MyLast30'
 import { LeaveBalances } from './self/LeaveBalances'
+import { OffboardingDialog } from './self/Offboarding'
 import { ChangePasswordForm } from './ChangePassword'
 import { Crumbs } from '../ui/Crumbs'
 import { NxCard, NxEmpty, NxTabs, type Hue } from '../ui/nx'
-import { Briefcase, BriefcaseBusiness, Building2, CalendarClock, CalendarDays, KeyRound, Clock3, FileText, ClipboardList, Gauge, GraduationCap, History, IdCard, MapPin, Phone, Image as ImageIcon, LayoutGrid, Palmtree, Paperclip, Pencil, Trash2, Upload, UserRound, Wallet } from 'lucide-react'
+import { UserMinus, Briefcase, BriefcaseBusiness, Building2, CalendarClock, CalendarDays, KeyRound, Clock3, FileText, ClipboardList, Gauge, GraduationCap, History, IdCard, MapPin, Phone, Image as ImageIcon, LayoutGrid, Palmtree, Paperclip, Pencil, Trash2, Upload, UserRound, Wallet } from 'lucide-react'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, ApiError, openFile } from '../api/client'
@@ -43,7 +44,7 @@ export function EmployeeFile() {
   const [search, setSearch] = useSearchParams()
   const tab = (search.get('tab') as EmpTab | null) ?? 'overview'
   const setTab = (t: EmpTab) => setSearch(t === 'overview' ? {} : { tab: t }, { replace: true })
-  const [edit, setEdit] = useState<'personal' | 'wallet' | 'job' | 'status' | null>(null)
+  const [edit, setEdit] = useState<'personal' | 'wallet' | 'job' | 'status' | 'offboard' | null>(null)
 
   if (loading && !data) return <Loading />
   if (!data) return <ErrorBanner text={error} />
@@ -174,6 +175,7 @@ export function EmployeeFile() {
             <span className="nx-chip nx-chip-dot" data-hue={STATUS_HUE[f.status]}>{STATUS_LABEL[f.status]}</span>
             {(f.can.edit_job || f.can.set_status) && <div className="nx-hero-actions">
               {f.can.set_status && <Button variant="ghost" onClick={() => setEdit('status')}>تغيير الحالة</Button>}
+              {f.can.set_status && !mine && f.status !== 'terminated' && <Button variant="danger" icon={<UserMinus size={16} />} onClick={() => setEdit('offboard')}>إنهاء الخدمة</Button>}
               {f.can.edit_job && <Button variant="primary" icon={<Briefcase size={16} />} onClick={() => setEdit('job')}>العمل والأجر</Button>}
             </div>}
           </div>
@@ -188,6 +190,7 @@ export function EmployeeFile() {
 
       {(edit === 'personal' || edit === 'wallet') && <PersonalDialog file={f} part={edit} onClose={() => setEdit(null)} onSaved={(nf) => { setData(nf); setEdit(null) }} />}
       {edit === 'job' && <JobDialog file={f} onClose={() => setEdit(null)} onSaved={(nf) => { setData(nf); setEdit(null) }} />}
+      {edit === 'offboard' && <OffboardingDialog userId={f.user.id} onClose={() => setEdit(null)} onDone={() => { setEdit(null); void api<File_>(`/employees/${f.user.id}`).then(setData) }} />}
       {edit === 'status' && <StatusDialog file={f} onClose={() => setEdit(null)} onSaved={(nf) => { setData(nf); setEdit(null) }} />}
     </div>
   )
