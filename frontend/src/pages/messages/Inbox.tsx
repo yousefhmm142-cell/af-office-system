@@ -1,9 +1,10 @@
 import { clock12 } from '../../lib/format'
+import { Link } from 'react-router'
 import { AccountHandoff } from '../AccountHandoff'
 import { LeaveRequestForm } from './LeaveRequestForm'
 import { Dialog } from '../../ui/Dialog'
 import { ChoiceField } from '../../ui/ChoiceField'
-import { Archive, ArchiveRestore, Inbox as InboxIcon, ArrowRight, CalendarDays, CalendarPlus, Check, Clock, Forward, Mail, MailOpen, Paperclip, PenLine, ReplyAll, Search, Send, Undo2, X } from 'lucide-react'
+import { Archive, ArchiveRestore, Inbox as InboxIcon, ArrowRight, CalendarDays, CalendarPlus, Check, Clock, Forward, Mail, MailOpen, Paperclip, PenLine, ReplyAll, Search, Send, Undo2, X, ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, ApiError, openFile } from '../../api/client'
@@ -83,6 +84,7 @@ export function Inbox() {
               <CalendarDays size={18} /><span>{decider ? 'طلبات الإجازة' : 'إجازاتي'}</span>{waiting > 0 && <span className="nxm-n num">{waiting}</span>}
             </button>
             {me.branch && <button type="button" className="nxm-folder nxm-soft" onClick={() => setRequesting(true)}><CalendarPlus size={18} /><span>طلب إجازة أو إذن</span></button>}
+            {me.status && <Link className="nxm-folder nxm-soft" to="/requests"><ListChecks size={18} /><span>كل طلباتي</span></Link>}
           </div>
           <div className="nxm-group">
             <span className="nxm-group-label">التصنيفات</span>
