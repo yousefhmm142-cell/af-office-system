@@ -164,15 +164,20 @@ class AttendanceController extends Controller
         $totals = null;
         if (! empty($data['from']) && ! empty($data['to'])) {
             abort_if(CarbonImmutable::parse($data['from'])->diffInDays(CarbonImmutable::parse($data['to'])) > 62, 422, 'أقصى مدة شهران.');
-            $totals = AttendanceDay::whereIn('branch_id', $ids)->whereBetween('date', [$data['from'], $data['to']])
-                ->whereNotNull('check_in')->get()->groupBy('user_id')->map(fn ($days) => [
-                    'days' => $days->count(),
-                    'late_days' => $days->where('late_minutes', '>', 0)->count(),
-                    'late_minutes' => (int) $days->sum('late_minutes'),
-                    'worked_minutes' => (int) $days->sum('worked_minutes'),
-                    'overtime_minutes' => (int) $days->sum('overtime_minutes'),
-                    'pending' => $days->where('approval_status', 'pending')->count(),
-                ]);
+            // The same reading of each day as the monthly sheet and the employee file.
+            $people = User::whereIn('id', $rows->pluck('user.id'))->with('employee')->get();
+            $cells = app(AttendanceCalendar::class)->build($people, $data['from'], $data['to']);
+            $pending = AttendanceDay::whereIn('user_id', $people->modelKeys())->whereBetween('date', [$data['from'], $data['to']])
+                ->where('approval_status', 'pending')->whereNotNull('check_in')->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
+            $totals = $people->mapWithKeys(function (User $u) use ($cells, $pending) {
+                $t = AttendanceCalendar::totals($cells[$u->id]);
+
+                return [$u->id => [
+                    'days' => $t['present'], 'late_days' => $t['late'], 'late_minutes' => $t['late_minutes'],
+                    'worked_minutes' => $t['worked_minutes'], 'overtime_minutes' => $t['overtime_minutes'], 'pending' => (int) ($pending[$u->id] ?? 0),
+                    'absent' => $t['absent'], 'leave' => $t['leave'], 'permission' => $t['permission'], 'missing' => $t['missing'],
+                ]];
+            });
         }
 
         return response()->json([

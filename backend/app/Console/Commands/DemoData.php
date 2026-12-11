@@ -89,6 +89,9 @@ class DemoData extends Command
             $hr = $this->person('هبة أبو شمالة', 'hr.demo', $role(Role::HR), null, 'شؤون الموظفين', 2200, $deps['الإدارة']);
             $mgmt = $this->person('رامي أبو عجوة', 'mgmt.demo', $role(Role::MANAGEMENT), null, 'مدير المكاتب', 3500, $deps['الإدارة']);
             $this->person('مسؤول المالية التجريبي', 'finance.demo', $role(Role::FINANCE), null, 'المالية', 0, $deps['الإدارة']);
+            // The project owner's own account: system administrator, no branch, not on attendance.
+            $this->person('يوسف', 'yousef', $role(Role::SUPER_ADMIN), null, 'مدير النظام', 0, $deps['الإدارة'])
+                ->employee->update(['tracks_attendance' => false, 'salary_type' => null, 'salary_amount' => null]);
             if ($allRoles) {
                 $this->person('مدير النظام التجريبي', 'admin.demo', $role(Role::SUPER_ADMIN), null, 'مدير النظام', 0, $deps['الإدارة']);
             }
@@ -267,7 +270,7 @@ class DemoData extends Command
         $this->info('تمت إضافة البيانات التجريبية. كلمة السر لجميع الحسابات التجريبية: '.self::PASSWORD);
         $this->table(['الدور', 'اسم المستخدم'], [
             ...($allRoles ? [['مدير النظام', 'admin.demo']] : []),
-            ['المالية', 'finance.demo'],
+            ['مدير النظام', 'yousef'], ['المالية', 'finance.demo'],
             ['شؤون الموظفين', 'hr.demo'], ['الإدارة', 'mgmt.demo'], ['مدير فرع مخيم 2', 'camp2.manager'],
             ['محصّل (مخيم 2)', 'camp2.c1'], ['فني (مخيم 2)', 'camp2.t1'], ['مدير فرع غزة', 'gaza.manager'],
             ['باقي الفروع', 'nuseirat / newcamp / sawarha / zawayda / maghazi / deir / bureij + .manager .c1 .c2 .t1 .t2 .t3 .trainee'],

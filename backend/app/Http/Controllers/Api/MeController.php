@@ -54,6 +54,7 @@ class MeController extends Controller
                 'date' => json_decode($r->payload, true)['date'] ?? substr((string) $r->created_at, 0, 10), 'status' => $r->status, 'at' => (string) $r->created_at,
             ]))->sortByDesc('at')->take(5)->map(fn ($r) => array_diff_key($r, ['at' => 1]))->values(),
             'month' => array_map(fn ($c) => ['date' => $c['date'], 'status' => $c['status']], $month),
+            'unread_notifications' => DB::table('notifications')->where('user_id', $user->id)->whereNull('read_at')->count(),
         ]);
     }
 
