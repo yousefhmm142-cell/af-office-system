@@ -1,4 +1,5 @@
 import { Ellipsis, Search, Settings, UserRound } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useUnread } from '../pages/messages/lib'
@@ -6,6 +7,7 @@ import { useNewTasks } from '../pages/tasks/useNewTasks'
 import { OfflineBar, UpdateBar } from '../ui/NetBars'
 import { Avatar, Logo } from '../ui/primitives'
 import { ThemeToggle } from '../ui/ThemeToggle'
+import { LangToggle } from '../ui/LangToggle'
 import { can, useUser } from './auth'
 import { GlobalSearch, openSearch, SearchButton } from './GlobalSearch'
 import { AssistantButton } from './Assistant'
@@ -15,8 +17,8 @@ import { ActivityButton, NotificationsBell } from './Notifications'
 import { Sidebar, useSidebarMini } from './Sidebar'
 
 const MAX_TABS = 5
-const accountTab: NavItem = { to: '/account', label: 'حسابي', icon: UserRound }
-const moreTab: NavItem = { to: '/more', label: 'المزيد', icon: Ellipsis }
+const accountTab: NavItem = { to: '/account', label: t('حسابي'), icon: UserRound }
+const moreTab: NavItem = { to: '/more', label: t('المزيد'), icon: Ellipsis }
 
 /** The frame of every page, as in the office's old system: floating sidebar, top bar, bottom tabs on phones. */
 export function AppShell() {
@@ -55,7 +57,7 @@ export function AppShell() {
 
   return (
     <div className={`shell${mini ? ' mini' : ''}`}>
-      <a href="#main" className="skip">تخطَّ إلى المحتوى</a>
+      <a href="#main" className="skip">{t('تخطَّ إلى المحتوى')}</a>
       <div className="scene" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="grain" /></div>
 
       <Sidebar items={items} mini={mini} onToggle={toggleMini} badge={badge} />
@@ -64,16 +66,16 @@ export function AppShell() {
         <div className="topbar-row">
           <header className="topbar glass">
             {/* Phones keep the name on the left of the bar; computers have it in the sidebar. */}
-            <Link to="/" className="app-brand" aria-label="الرئيسية">
+            <Link to="/" className="app-brand" aria-label={t('الرئيسية')}>
               <Logo height={34} />
               <span className="app-brand-text">
-                <b>{user.branch?.name ?? 'الإدارة العامة'}</b>
-                <small>أبناء فارس أبو زايد</small>
+                <b>{user.branch?.name ?? t('الإدارة العامة')}</b>
+                <small>{t('أبناء فارس أبو زايد')}</small>
               </span>
             </Link>
-            <button type="button" className="top-search" onClick={openSearch} aria-label="بحث (Ctrl+K)">
+            <button type="button" className="top-search" onClick={openSearch} aria-label={t('بحث (Ctrl+K)')}>
               <Search size={18} aria-hidden="true" />
-              <span>{can(user, 'tasks.view') || can(user, 'tasks.manage') ? 'ابحث: مهمة، مشترك، ختم، صفحة…' : 'ابحث: صفحة، موظف…'}</span>
+              <span>{can(user, 'tasks.view') || can(user, 'tasks.manage') ? t('ابحث: مهمة، مشترك، ختم، صفحة…') : t('ابحث: صفحة، موظف…')}</span>
               <kbd>Ctrl K</kbd>
             </button>
             <span className="grow" />
@@ -81,10 +83,11 @@ export function AppShell() {
               <AssistantButton />
               <SearchButton className="phone-only" />
               {hasSettings && (
-                <NavLink to="/settings" className="rbtn top-settings" aria-label="الإعدادات" title="الإعدادات">
+                <NavLink to="/settings" className="rbtn top-settings" aria-label={t('الإعدادات')} title={t('الإعدادات')}>
                   <Settings size={19} aria-hidden="true" />
                 </NavLink>
               )}
+              <LangToggle />
               <ThemeToggle />
               {manager && <ActivityButton />}
               <NotificationsBell withFeed={manager} />
@@ -104,12 +107,12 @@ export function AppShell() {
         <UpdateBar />
 
         <main className="page stage glass" id="main" data-section={pathname.startsWith('/seals') ? 'seals' : undefined}>
-          <div key={pathname} className="page-enter"><Suspense fallback={<div className="page-loading" role="status" aria-label="جارٍ التحميل"><span className="spinner" aria-hidden="true" /></div>}><Outlet /></Suspense></div>
+          <div key={pathname} className="page-enter"><Suspense fallback={<div className="page-loading" role="status" aria-label={t('جارٍ التحميل')}><span className="spinner" aria-hidden="true" /></div>}><Outlet /></Suspense></div>
         </main>
       </div>
 
       {tabs.length > 1 && (
-        <nav className="tabbar glass" aria-label="الأقسام" ref={tabRef}>
+        <nav className="tabbar glass" aria-label={t('الأقسام')} ref={tabRef}>
           {indicator && <span className="fx-tab-indicator" aria-hidden="true" style={{ width: indicator.w, transform: `translateX(${indicator.x}px)` }} />}
           {tabs.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} end={to === '/' || to === '/tasks'} className="tab">

@@ -1,4 +1,5 @@
 import { Check, Lock } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { useEffect, useRef, type CSSProperties } from 'react'
 
 export type PinState = 'idle' | 'busy' | 'error' | 'success'
@@ -9,7 +10,7 @@ const SIZE = 6
  * number pad; the boxes only draw it. On success a light runs round their edges, they slide onto
  * one another into a single box, and it turns green with a check.
  */
-export function PinBoxes({ value, onChange, onComplete, state = 'idle', label, autoFocus, celebrate = false, successText = 'تم التحقق والدخول بأمان', id, autoComplete = 'current-password' }: {
+export function PinBoxes({ value, onChange, onComplete, state = 'idle', label, autoFocus, celebrate = false, successText = t('تم التحقق والدخول بأمان'), id, autoComplete = 'current-password' }: {
   value: string; onChange(v: string): void; onComplete?(v: string): void; state?: PinState; label: string; autoFocus?: boolean
   celebrate?: boolean; successText?: string; id?: string; autoComplete?: string
 }) {

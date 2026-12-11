@@ -1,4 +1,4 @@
-import { DashboardClock } from './DashboardNavigation'
+import { BoardClock, TvClock } from './LiveClock'
 import { HealthScore, OperationsDecisions, Trends, type OperationsData } from './Operations'
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronDown, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -72,11 +72,11 @@ export function CommandCenter() {
   const gm = isExecutive ? center.data?.gm : null
   const boardRef = useRef<HTMLElement>(null)
   const [stamp, setStamp] = useState(() => Date.now())
-  // The page itself changes with the minute (date, greeting); only the clocks below tick every second.
-  const now = useClock(60_000)
+  const [now, setNow] = useState(() => new Date())
 
   // Live: the board refreshes every minute; the clock every second.
   useEffect(() => { const t = window.setInterval(() => { void board.reload().then(() => setStamp(Date.now())); void dash.reload(); void center.reload() }, 60_000); return () => window.clearInterval(t) }, [board.reload, dash.reload, center.reload]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = window.setInterval(() => setNow(new Date()), 10_000); return () => window.clearInterval(t) }, [])
   useEffect(() => { if (board.data) setStamp(Date.now()) }, [board.data])
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === '/' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); searchRef.current?.focus() } }
@@ -176,8 +176,7 @@ export function CommandCenter() {
           <p>{counts.in && period === 'today' ? `حضر ${counts.in} من ${expected} حتى الآن${counts.late ? `، وتأخر ${counts.late}` : ''}.` : 'نظرة واحدة على الشركة كلها.'}</p>
           {isExecutive && tools}
         </div>
-        {isExecutive ? <LiveDashboardClock updating={board.loading && !!data} health={gm?.health} /> :
-        <LiveClock stamp={stamp} updating={board.loading && !!data} />}
+        <BoardClock stamp={stamp} updating={board.loading && !!data} />
       </header>
   )
   const filtersNode = (
@@ -281,6 +280,7 @@ export function CommandCenter() {
 
   if (gm) return (
     <div className="nx cc cc-in cc-exec" ref={rootRef} data-tv={tv || undefined}>
+      {tv && <TvClock />}
       {execHeader}
       <ExecutiveBoard gm={gm} rows={data?.rows ?? []} branches={data?.branches ?? []} decisions={decisionCount} onPerson={setPerson}
         attendance={<>
@@ -413,32 +413,5 @@ function CommandSkeleton() {
       <div className="cc-ghost-cards">{Array.from({ length: 6 }, (_, k) => <b key={k} style={{ animationDelay: `${k * 70}ms` }} />)}</div>
       <div className="cc-ghost-cols"><b /><b /></div>
     </div>
-  )
-}
-
-/** The current time, renewed on each whole step (a second, a minute) so a clock never lags behind. */
-function useClock(step: number): Date {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    let t = 0
-    const tick = () => { setNow(new Date()); t = window.setTimeout(tick, step - (Date.now() % step) + 5) }
-    t = window.setTimeout(tick, step - (Date.now() % step) + 5)
-    return () => window.clearTimeout(t)
-  }, [step])
-  return now
-}
-
-function LiveDashboardClock(props: { updating: boolean; health?: OperationsData['health'] }) {
-  return <DashboardClock now={useClock(1000)} {...props} />
-}
-
-function LiveClock({ stamp, updating }: { stamp: number; updating: boolean }) {
-  const now = useClock(1000)
-  const ago = Math.max(0, Math.round((now.getTime() - stamp) / 1000))
-  return (
-        <div className="cc-clock" aria-label="الساعة الآن">
-          <b className="num"><span dir="ltr">{clock12(now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit' })).replace(/ (ص|م)$/, '')}<small>:{now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', second: '2-digit' }).padStart(2, '0')}</small></span><em>{Number(now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit' })) < 12 ? 'صباحاً' : 'مساءً'}</em></b>
-          <span>{updating ? 'جارٍ التحديث…' : `حُدّث قبل ${ago < 60 ? `${ago} ث` : `${Math.round(ago / 60)} د`}`}</span>
-        </div>
   )
 }

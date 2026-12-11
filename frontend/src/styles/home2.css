@@ -291,9 +291,9 @@ g:hover > .hc-bar { filter: brightness(1.18); }
 .hc-daily-label,.hc-daily-axis,.hc-daily-missing { fill: var(--muted); font: 700 12px var(--font); }
 .hc-daily-axis { font-size: 11px; }
 .hc-daily-value { fill: var(--ink); font: 800 13px var(--font); }
-.hc-daily-line { fill: none; stroke: var(--brand-text); stroke-width: 2.5; stroke-linejoin: round; }
-.hc-daily-point { fill: var(--brand-text); stroke: var(--surface); stroke-width: 2; }
-.hc-daily-bar { fill: var(--brand-text); opacity: .75; }
+.hc-daily-line { fill: none; stroke: var(--nx-gen); stroke-width: 2.5; stroke-linejoin: round; }
+.hc-daily-point { fill: var(--nx-gen); stroke: var(--surface); stroke-width: 2; }
+.hc-daily-bar { fill: var(--nx-gen); opacity: .75; }
 .hc-daily-day:hover .hc-daily-bar { opacity: 1; }
 .hc-daily-data summary { cursor: pointer; color: var(--ink); padding: 12px 0; font-weight: 800; }
 .hc-daily-data .table-wrap { max-height: 420px; overflow: auto; }
@@ -323,10 +323,10 @@ g:hover > .hc-bar { filter: brightness(1.18); }
 
 /* ════════ صفحة التوليد والتوزيع للمدير العام: بنفس لغة صفحة مدير الفرع ════════ */
 .op-page { display: grid; gap: 18px; min-width: 0; }
-.op-page [data-series='generation'] { --series: #C2761B; }
-.op-page [data-series='distribution'] { --series: #3A6CC6; }
-:root[data-theme='dark'] .op-page [data-series='generation'] { --series: #C88A34; }
-:root[data-theme='dark'] .op-page [data-series='distribution'] { --series: #5E90E3; }
+/* لون المقياس المختار: التوليد والتوزيع برمزيهما، وغيرهما بلون الهوية */
+.op-page .op-rank, .op-page .op-grid-wrap, .op-page .op-fig { --series: var(--brand-hi); }
+.op-page [data-series='generation'] { --series: var(--nx-gen); }
+.op-page [data-series='distribution'] { --series: var(--nx-dist); }
 .op-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 4px 2px 0; }
 .op-hero-t h1 { margin: 0; font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem); font-weight: 800; letter-spacing: -.015em; }
 .op-hero-t p { margin: 6px 0 0; color: var(--muted); font-size: .92rem; }
@@ -352,8 +352,8 @@ g:hover > .hc-bar { filter: brightness(1.18); }
 .op-fig-f { padding-top: 10px; border-top: 1px dashed var(--hc-border); color: var(--muted); font-size: .78rem; font-weight: 700; }
 .op-fig-f b { color: var(--ink); }
 .op-spark { inline-size: 100%; block-size: 38px; display: block; }
-.op-spark-a { fill: var(--brand-hi); opacity: .12; }
-.op-spark-l { fill: none; stroke: var(--brand-hi); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.op-spark-a { fill: var(--series, var(--brand-hi)); opacity: .14; }
+.op-spark-l { fill: none; stroke: var(--series, var(--brand-hi)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 
 .op-card .hc-h { flex-wrap: wrap; row-gap: 10px; }
 .op-legend { display: inline-flex; gap: 14px; font-size: .78rem; font-weight: 800; color: var(--muted); }
@@ -369,7 +369,7 @@ g:hover > .hc-bar { filter: brightness(1.18); }
 .op-rank li:first-child .op-rank-n { background: var(--brand); color: #fff; }
 .op-rank-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .op-rank-bar { block-size: 12px; border-radius: 99px; background: var(--hc-inset); overflow: hidden; }
-.op-rank-bar i { display: block; block-size: 100%; border-radius: inherit; background: linear-gradient(270deg, var(--brand), var(--brand-hi)); transition: width .6s var(--ease); }
+.op-rank-bar i { display: block; block-size: 100%; border-radius: inherit; background: var(--series); transition: width .6s var(--ease); }
 .op-rank-v { font-weight: 800; text-align: end; white-space: nowrap; }
 .op-rank-v small { color: var(--muted); font-weight: 700; font-size: .72rem; }
 .op-rank-s { color: var(--muted); font-size: .76rem; font-weight: 700; text-align: end; }
@@ -385,7 +385,7 @@ g:hover > .hc-bar { filter: brightness(1.18); }
 .op-grid tbody th button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font: inherit; font-weight: 800; font-size: .86rem; color: var(--ink); cursor: pointer; padding: 6px 8px 6px 0; }
 .op-grid tbody th button:hover { color: var(--brand-hi); }
 .op-grid td { min-inline-size: 52px; block-size: 38px; border-radius: 9px; text-align: center; font-size: .74rem; font-weight: 800;
-  background: color-mix(in srgb, var(--brand-hi) calc(var(--a, 0) * 100%), transparent); color: var(--ink); }
+  background: color-mix(in srgb, var(--series) calc(var(--a, 0) * 100%), transparent); color: var(--ink); }
 .op-grid td[style] { color: color-mix(in srgb, #fff calc(var(--a) * 140% - 50%), var(--ink)); }
 .op-grid td[data-empty] { background: repeating-linear-gradient(135deg, var(--hc-inset) 0 4px, transparent 4px 8px); color: var(--muted); font-weight: 600; }
 

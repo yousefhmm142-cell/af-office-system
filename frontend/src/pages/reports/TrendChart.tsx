@@ -6,7 +6,7 @@ import type { DayPoint } from './build'
 // One measure, day by day, as thin bars from the baseline (one series: the title names it, no legend).
 // The dashed line is the average of the days that have a value. Hover or tap a day for its figure.
 
-export function TrendChart({ title, unit, points, empty }: { title: string; unit: string; points: DayPoint[]; empty: string }) {
+export function TrendChart({ title, unit, points, empty, series }: { title: string; unit: string; points: DayPoint[]; empty: string; series?: 'generation' | 'distribution' }) {
   const [hover, setHover] = useState<number | null>(null)
   const values = points.map((p) => p.value).filter((v): v is number => v !== null)
   if (!values.length) return <section className="card trend"><div className="card-h"><h2>{title}</h2></div><p className="card-empty">{empty}</p></section>
@@ -20,7 +20,7 @@ export function TrendChart({ title, unit, points, empty }: { title: string; unit
   // The value is written above the highest bar only (the rest show on hover or tap).
   const top = points.reduce((best, p, i) => (p.value !== null && (best < 0 || p.value > points[best]!.value!) ? i : best), -1)
   return (
-    <section className="card trend">
+    <section className="card trend" data-series={series}>
       <div className="card-h">
         <h2>{title}</h2>
         <span className="meta num">{shown ? `${describeDay(shown.date).weekday} ${describeDay(shown.date).date.replace(/ \d{4}$/, '')}: ${shown.value === null ? 'لا يوجد' : `${formatAmount(shown.value)} ${unit}`}` : `المتوسط ${formatAmount(Math.round(avg * 10) / 10)} ${unit} · الأعلى ${formatAmount(max)}`}</span>

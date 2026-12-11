@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\PayrollService;
 use App\Support\Access;
 use App\Support\Audit;
+use App\Support\Notify;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
@@ -219,6 +220,7 @@ class PayrollController extends Controller
         ]);
         $batch = $this->svc->calculate($batch);
         Audit::log('payroll.batch_created', $batch, null, ['month' => $batch->month, 'percent' => $batch->percent, 'total' => $batch->total_net], null, $batch->branch_id);
+        Notify::event('payroll.batch_created', ['title' => 'دفعة رواتب جديدة بانتظار الاعتماد: '.$batch->title, 'link' => '/payroll/'.$batch->id], $batch->branch_id, 'important');
 
         return response()->json(['batch' => $this->presentBatch($batch->load('branch:id,name', 'creator:id,name'))], 201);
     }
@@ -261,6 +263,7 @@ class PayrollController extends Controller
             })->exists(), 422, 'الدفعة تحتوي على خصم تلقائي سابق. أعد حسابها ثم راجع الصافي للاعتماد.');
             $batch->forceFill(['status' => 'approved', 'approved_by' => $request->user()->id, 'approved_at' => now()])->save();
             Audit::log('payroll.batch_approved', $batch, ['status' => 'draft'], ['status' => 'approved', 'total' => $batch->total_net], null, $batch->branch_id);
+            Notify::event('payroll.batch_approved', ['title' => 'اعتُمدت دفعة الرواتب: '.$batch->title, 'link' => '/payroll/'.$batch->id], $batch->branch_id, 'important');
 
         });
 
@@ -391,6 +394,59 @@ class PayrollController extends Controller
         ]);
     }
 
+    /** The employee confirms they saw their approved payslip. */
+    public function acknowledge(Request $request, PayrollItem $item): JsonResponse
+    {
+        $this->ownSlip($request, $item);
+        if (! $item->acknowledged_at) {
+            $item->forceFill(['acknowledged_at' => now()])->save();
+            Audit::log('payroll.acknowledged', $item, null, ['item_id' => $item->id], null, $item->branch_id);
+        }
+
+        return response()->json(['item' => $this->presentItem($item->fresh())]);
+    }
+
+    /** The employee objects to a payslip; whoever runs payroll in the branch answers it. */
+    public function objection(Request $request, PayrollItem $item): JsonResponse
+    {
+        $this->ownSlip($request, $item);
+        $note = $request->validate(['note' => ['required', 'string', 'min:3', 'max:500']])['note'];
+        abort_if($item->objection_status === 'open', 422, 'لديك اعتراض مفتوح على هذا الكشف.');
+        $item->forceFill(['objection' => $note, 'objection_at' => now(), 'objection_status' => 'open',
+            'objection_reply' => null, 'objection_resolved_by' => null, 'objection_resolved_at' => null])->save();
+        Audit::log('payroll.objection', $item, null, ['item_id' => $item->id, 'note' => $note], null, $item->branch_id);
+        Notify::event('payroll.objection', ['title' => 'اعتراض على كشف راتب من '.$request->user()->name, 'body' => $note, 'link' => '/payroll/'.$item->batch_id], $item->branch_id, 'important');
+
+        return response()->json(['item' => $this->presentItem($item->fresh())]);
+    }
+
+    public function resolveObjection(Request $request, PayrollItem $item): JsonResponse
+    {
+        $note = $request->validate(['note' => ['required', 'string', 'min:2', 'max:500']])['note'];
+
+        return response()->json(['item' => $this->presentItem($this->resolveAs($request->user(), $item, $note))]);
+    }
+
+    public function resolveAs(User $actor, PayrollItem $item, ?string $note): PayrollItem
+    {
+        $scope = Access::scope($actor, 'payroll.manage');
+        abort_unless($scope === 'all' || ($scope === 'branch' && $item->branch_id === $actor->branch_id), 403, 'ليست لديك صلاحية على رواتب هذا الفرع.');
+        abort_if($item->user_id === $actor->id, 403, 'لا يمكنك الرد على اعتراضك بنفسك.');
+        abort_unless($item->objection_status === 'open', 422, 'لا يوجد اعتراض مفتوح على هذا الكشف.');
+        abort_unless(filled($note), 422, 'اكتب الرد على الاعتراض.');
+        $item->forceFill(['objection_status' => 'resolved', 'objection_reply' => $note, 'objection_resolved_by' => $actor->id, 'objection_resolved_at' => now()])->save();
+        Notify::event('payroll.objection_resolved', ['title' => 'رُدّ على اعتراضك على كشف الراتب', 'body' => $note, 'link' => '/my-pay', 'to' => [$item->user_id]], null);
+        Audit::log('payroll.objection_resolved', $item, ['status' => 'open'], ['item_id' => $item->id, 'status' => 'resolved'], $note, $item->branch_id);
+
+        return $item->fresh();
+    }
+
+    private function ownSlip(Request $request, PayrollItem $item): void
+    {
+        abort_unless($item->user_id === $request->user()->id, 404);
+        abort_unless(in_array($item->batch?->status, ['approved', 'paid'], true), 422, 'الكشف لم يُعتمد بعد.');
+    }
+
     // ---------------- Helpers ----------------
 
     /** 2026-10 → «أكتوبر 2026». */
@@ -471,6 +527,11 @@ class PayrollController extends Controller
             'base' => $i->base, 'overtime' => $i->overtime, 'bonuses' => $i->bonuses, 'auto_deductions' => $i->auto_deductions,
             'manual_deductions' => $i->manual_deductions, 'advance_deduction' => $i->advance_deduction, 'net' => $i->net,
             'details' => $i->details, 'payment' => $i->payment,
+            'acknowledged_at' => $i->acknowledged_at?->toIso8601String(),
+            'objection' => $i->objection_status ? [
+                'note' => $i->objection, 'at' => $i->objection_at?->toIso8601String(), 'status' => $i->objection_status,
+                'reply' => $i->objection_reply, 'resolved_at' => $i->objection_resolved_at?->toIso8601String(),
+            ] : null,
         ];
     }
 }
