@@ -136,7 +136,7 @@ class BoundaryTest extends TestCase
     {
         $role = Role::where('key', Role::EMPLOYEE)->first();
         $person = $this->makeUser(Role::EMPLOYEE, $this->camp);
-        foreach ([Role::HR, Role::MANAGEMENT, 'finance'] as $key) {
+        foreach ([Role::HR, 'finance'] /* management (the general manager) may */ as $key) {
             if (! Role::where('key', $key)->exists()) {
                 continue;
             }

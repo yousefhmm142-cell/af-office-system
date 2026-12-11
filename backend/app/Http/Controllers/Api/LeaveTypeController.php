@@ -19,7 +19,7 @@ class LeaveTypeController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $manage = Access::scope($request->user(), 'leaves.decide') === 'all';
+        $manage = Access::scope($request->user(), 'leaves.decide') === 'all' || Access::scope($request->user(), 'leaves.final') === 'all';
 
         return response()->json(['types' => $this->book->types($manage), 'can_manage' => $manage]);
     }
@@ -92,7 +92,7 @@ class LeaveTypeController extends Controller
 
     private function authorizeManage(Request $request): void
     {
-        abort_unless(Access::scope($request->user(), 'leaves.decide') === 'all', 403, 'أنواع الإجازات تضبطها الإدارة أو شؤون الموظفين.');
+        abort_unless(Access::scope($request->user(), 'leaves.decide') === 'all' || Access::scope($request->user(), 'leaves.final') === 'all', 403, 'أنواع الإجازات تضبطها الإدارة أو شؤون الموظفين.');
     }
 
     private function rules(?int $id): array

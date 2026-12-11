@@ -10,7 +10,6 @@ import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { ErrorBanner, Field } from '../ui/Field'
 import { Button } from '../ui/primitives'
 import { ThemeToggle } from '../ui/ThemeToggle'
-import { LangToggle } from '../ui/LangToggle'
 
 const LAST_USER = 'af-last-username'
 
@@ -55,12 +54,14 @@ export function Login() {
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [password2, setPassword2] = useState('')
-  const [long, setLong] = useState(false)
+  const [long] = useState(false)
   const [pin, setPin] = useState<PinState>('idle')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const userRef = useRef<HTMLInputElement>(null)
+  // The code boxes take the focus by themselves only when the name was already remembered; otherwise after Enter.
+  const [prefilled] = useState(() => !!username)
   const sending = useRef(false)
 
   useEffect(() => { if (!username) userRef.current?.focus() }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -97,7 +98,7 @@ export function Login() {
       <span className="entry-divider" aria-hidden="true"><span className="entry-rail"><b /></span><i /></span>
       <div className="entry-main">
         <div className="entry-main-bg" aria-hidden="true" />
-        <div className="entry-theme"><LangToggle /><ThemeToggle /></div>
+        <div className="entry-theme"><ThemeToggle /></div>
         <ChamferCard className="login-card glass lc" verified={verified}>
           <span className="lc-glow" aria-hidden="true" />
           <div className="lc-intro" aria-hidden="true"><i className="lc-halo" /><i className="lc-ring" /><i className="lc-ring r2" /><i className="lc-ring r3" /></div>
@@ -116,7 +117,8 @@ export function Login() {
               <Field label={t('اسم المستخدم')} error={fields.username}>
                 {(id) => (
                   <input ref={userRef} id={id} name="username" className="input" value={username} disabled={busy} autoComplete="username" autoCapitalize="none" spellCheck={false} dir="auto"
-                    onChange={(e) => setUsername(e.target.value.replace(/\s/g, ''))} />
+                    onChange={(e) => setUsername(e.target.value.replace(/\s/g, ''))}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (username.trim()) document.querySelector<HTMLInputElement>('.otp-input')?.focus() } }} />
                 )}
               </Field>
             )}
@@ -126,10 +128,9 @@ export function Login() {
               </Field>
             ) : (
               <div className="field">
-                {!verified && <div className="otp-label"><span>{isSetup ? t('رمز الدخول (6 أرقام)') : t('الرمز')}</span>
-                  {!isSetup && <button type="button" onClick={() => { setLong(true); setPassword('') }}>{t('رمزي القديم ليس 6 أرقام')}</button>}</div>}
+                {!verified && <div className="otp-label"><span>{isSetup ? t('رمز الدخول (6 أرقام)') : t('الرمز')}</span></div>}
                 <PinBoxes value={password} onChange={(v) => { setPassword(v); if (pin === 'error') setPin('idle'); if (error) setError(null); if (Object.keys(fields).length) setFields({}) }} onComplete={isSetup ? undefined : (v) => void submit(v)}
-                  state={pin} celebrate={!isSetup} label={t('الرمز المكوّن من 6 أرقام')} autoFocus={!!username} autoComplete={isSetup ? 'new-password' : 'current-password'} />
+                  state={pin} celebrate={!isSetup} label={t('الرمز المكوّن من 6 أرقام')} autoFocus={prefilled} autoComplete={isSetup ? 'new-password' : 'current-password'} />
                 {fields.password && <span className="field-error" role="alert">{fields.password}</span>}
               </div>
             )}

@@ -2741,3 +2741,47 @@ a.eh-tile:hover { box-shadow: var(--nx-shadow-hi); }
 .ob-list small { color: var(--nx-ink-2); font-size: .84rem; line-height: 1.7; }
 .ob-list li[data-warn] { background: var(--nx-amber-bg); }
 .ob-list li[data-warn] > svg { color: var(--nx-amber); }
+
+/* Charts never push their box wider than its column (they overlapped on the first draw) */
+.nx-gm-chart { min-inline-size: 0; max-inline-size: 100%; position: relative; }
+.nx-gm-chart[data-compact] { overflow: hidden; }
+.ex-kpi, .ex-kpi-wide, .nx-gm-spark-card, .ex-spark, .ex-spark-c { min-inline-size: 0; }
+
+/* Dashboard (owner's round): five day figures, plain task numbers, clearer branch cards, office screen */
+.ex-kpis { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1640px) { .ex-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; } .ex-kpis > .ex-kpi-wide { grid-column: span 2; } .ex-kpis > .ex-kpi:last-child { grid-column: auto; } }
+@media (max-width: 760px) { .ex-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ex-kpis > .ex-kpi-wide { grid-column: 1 / -1; } }
+.ex-kpi-left .ex-kpi-ico { background: var(--nx-violet-bg, #EEE9FF); color: var(--nx-violet, #5B3FD0); }
+
+.ex-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ex-tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-block-end: 12px; }
+.ex-tiles > span { display: flex; align-items: baseline; gap: 6px; padding: 7px 10px; border-radius: 12px; background: var(--h-bg); border: 1px solid color-mix(in srgb, var(--h) 18%, transparent); min-inline-size: 0; }
+.ex-tiles > span b { font-size: 1.25rem; font-weight: 800; color: var(--h); line-height: 1.1; }
+.ex-tiles > span small { color: var(--nx-ink-2, var(--nx-mute)); font-size: .74rem; font-weight: 700; }
+.ex-tiles-4 > span { flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; }
+.ex-tiles-4 > span b { font-size: 1.7rem; }
+@media (max-width: 640px) { .ex-tiles-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tb-tasks td:not(:first-child), .tb-tasks th:not(:first-child) { text-align: center; }
+.tb-n { display: inline-grid; place-items: center; min-inline-size: 34px; padding: 3px 9px; border-radius: 99px; background: var(--h-bg); color: var(--h); font-weight: 800; }
+.tb-n[data-zero] { background: transparent; color: var(--nx-mute); font-weight: 600; opacity: .7; }
+
+/* Branch cards: a coloured edge by state, a soft tint, clear figures */
+.nx-gm-spark-card { position: relative; overflow: hidden; border-radius: 18px; padding: 15px 16px 13px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--nx-gen) 7%, var(--nx-card, #fff)) 0%, var(--nx-card, #fff) 55%, color-mix(in srgb, var(--nx-dist) 6%, var(--nx-card, #fff)) 100%);
+  border: 1px solid color-mix(in srgb, var(--nx-ink, #222) 9%, transparent); box-shadow: 0 1px 0 #ffffff0d inset, 0 10px 24px -20px #0000004d; }
+.nx-gm-spark-card::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 4px; background: var(--nx-mint-fill, #1E9E6A); }
+.nx-gm-spark-card[data-warning]::before { background: var(--nx-rose-fill, #C8304B); }
+.nx-gm-spark-card[data-warning] { border-block-start: 1px solid color-mix(in srgb, var(--nx-rose-fill) 40%, transparent); }
+.nx-gm-spark-card:hover { transform: translateY(-3px); box-shadow: 0 18px 34px -22px #00000066; border-color: color-mix(in srgb, var(--nx-gen) 35%, transparent); }
+.nx-gm-spark-head > b { font-size: 1.05rem; }
+.nx-gm-spark-figs { gap: 10px; }
+.nx-gm-spark-figs > span { padding: 6px 10px; border-radius: 12px; background: color-mix(in srgb, var(--series) 10%, transparent); }
+.nx-gm-spark-figs > span:first-child b { font-size: 1.5rem; }
+.nx-gm-spark-figs small i { margin-inline-end: 4px; }
+
+/* Office screen: the branches fill the screen, every card readable from a distance */
+.ex[data-tv] .ex-split { grid-template-columns: minmax(0, 1fr); }
+.ex[data-tv] .ex-cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.ex[data-tv] .nx-gm-spark-head > b { font-size: 1.25rem; }
+.ex[data-tv] .nx-gm-spark-figs > span:first-child b { font-size: 1.9rem; }
+.ex[data-tv] .ex-panel-tools .ex-view { display: none; }

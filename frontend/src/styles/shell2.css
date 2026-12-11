@@ -248,3 +248,17 @@ body { background: var(--bg); background-image: none; }
 .af-admin-daynav .icon-btn{width:46px;height:46px;background:var(--surface-2);border:1px solid var(--line)}.af-admin-daynav svg{width:25px;height:25px}
 .af-admin-daynav .input{width:auto;min-width:0}
 @media(max-width:760px){.header-search span,.topbar .app-brand-text{display:none}.topbar .grow{min-width:0}}
+
+/* Sidebar: smooth movement and a clear hover (owner's request) */
+.sb .sb-item, .sb .sb-subitem { transition: background-color .22s ease, color .22s ease, border-color .22s ease, box-shadow .22s ease, transform .22s cubic-bezier(.2,.8,.2,1); }
+.sb .sb-item > svg:first-child { transition: transform .25s cubic-bezier(.2,.8,.2,1), color .2s ease; }
+.sb .sb-item:not(.active)::before { content: ''; position: absolute; right: -1px; top: 50%; height: 0; width: 3px; border-radius: 3px 0 0 3px; background: var(--brand-hi, var(--brand)); transition: height .25s cubic-bezier(.2,.8,.2,1), top .25s cubic-bezier(.2,.8,.2,1); }
+.sb .sb-item:not(.active):is(:hover,:focus-visible) { background: color-mix(in srgb, var(--brand, #8E1B2B) 16%, #232227); border-color: color-mix(in srgb, var(--brand, #8E1B2B) 40%, transparent); color: var(--ink); transform: translateX(-3px); }
+.sb .sb-item:not(.active):is(:hover,:focus-visible)::before { top: 12px; height: calc(100% - 24px); }
+.sb .sb-item:is(:hover,:focus-visible) > svg:first-child { transform: scale(1.12); color: var(--brand-text, var(--brand)); }
+:root[data-theme='light'] .sb .sb-item:not(.active):is(:hover,:focus-visible) { background: color-mix(in srgb, var(--brand, #8E1B2B) 9%, #fff); border-color: color-mix(in srgb, var(--brand, #8E1B2B) 28%, transparent); box-shadow: 0 6px 16px -12px #8E1B2B66; }
+:root[data-theme='light'] .sb .sb-item:is(:hover,:focus-visible) > svg:first-child { color: var(--brand); }
+.sb .sb-item:active { transform: translateX(-3px) scale(.98); }
+.sb-nav, .sb-scroll { scroll-behavior: smooth; }
+.shell.mini .sb .sb-item:not(.active):is(:hover,:focus-visible) { transform: none; }
+@media (prefers-reduced-motion: reduce) { .sb .sb-item, .sb .sb-item > svg:first-child, .sb .sb-item:not(.active)::before { transition: none; } .sb .sb-item:is(:hover,:active) { transform: none !important; } }

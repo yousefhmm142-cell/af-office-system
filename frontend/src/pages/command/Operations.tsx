@@ -213,28 +213,23 @@ function BranchLink({ id, name }: { id: number; name: string }) {
   return <Link className="nx-gm-branch-link" to={`/branches/${id}`}>{name}<ChevronLeft size={14} aria-hidden="true" /></Link>
 }
 
-const segments = [['done', 'مكتملة', 'mint'], ['active', 'قيد التنفيذ', 'sky'], ['waiting', 'معلّقة', 'slate'], ['late', 'متأخرة', 'rose']] as const
 export function TasksBrief({ data }: { data: OperationsData['tasks'] }) {
   const { totals, by_branch: branches, load, hotspot } = data
-  const taskCount = (branch: Counts) => branch.open + branch.done_today
-  const maxTasks = Math.max(1, ...branches.map(taskCount))
+  const cols = [['active', 'قيد التنفيذ', 'sky'], ['waiting', 'معلّقة', 'slate'], ['done', 'أُنجزت', 'mint'], ['late', 'متأخرة', 'rose']] as const
   return <NxCard title="ملخص المهام الميدانية" icon={<ClipboardList size={18} />}>
-    <div className="nx-gm-chips">
-      <span className="nx-chip">معلّقة {totals.open - totals.in_progress}</span>
-      <span className="nx-chip" data-hue="sky">قيد التنفيذ {totals.in_progress}</span>
-      <span className="nx-chip" data-hue="mint">أُنجزت اليوم {totals.done_today}</span>
-      <span className="nx-chip" data-hue="rose">متأخرة {totals.overdue}</span>
+    <div className="ex-tiles ex-tiles-4">
+      <span data-hue="sky"><b className="num">{totals.in_progress}</b><small>قيد التنفيذ</small></span>
+      <span data-hue="slate"><b className="num">{Math.max(0, totals.open - totals.in_progress)}</b><small>معلّقة</small></span>
+      <span data-hue="mint"><b className="num">{totals.done_today}</b><small>أُنجزت اليوم</small></span>
+      <span data-hue="rose"><b className="num">{totals.overdue}</b><small>متأخرة</small></span>
     </div>
-    <div className="nx-gm-task-bars">
-      {branches.map(branch => <div key={branch.branch_id}>
-        <BranchLink id={branch.branch_id} name={branch.branch} />
-        <div className="nx-gm-task-bar" role="img" aria-label={segments.map(([key, label]) => `${label} ${branch.segments[key]}`).join('، ')}>
-          {segments.map(([key, label, hue]) => branch.segments[key] > 0 && <span key={key} data-hue={hue} style={{ width: `${(branch.segments[key] / maxTasks) * 100}%` }} title={`${label} ${branch.segments[key]}`} />)}
-        </div>
-        <b className="num" aria-label={`${taskCount(branch)} مهام`}>{taskCount(branch)}</b>
-      </div>)}
-    </div>
-    <div className="nx-gm-chips">{segments.map(([key, label, hue]) => <span className="nx-chip nx-chip-dot" data-hue={hue} key={key}>{label}</span>)}</div>
+    <div className="nx-tbl-wrap"><table className="nx-tbl tb-tasks">
+      <thead><tr><th scope="col">الفرع</th>{cols.map(([k, label]) => <th key={k} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{branches.map(branch => <tr key={branch.branch_id}>
+        <td><BranchLink id={branch.branch_id} name={branch.branch} /></td>
+        {cols.map(([k, , hue]) => <td key={k}><span className="tb-n num" data-hue={hue} data-zero={branch.segments[k] === 0 || undefined}>{branch.segments[k]}</span></td>)}
+      </tr>)}</tbody>
+    </table></div>
     <p>{load.busiest && `أكثر فني ضغطاً: ${load.busiest.name} (${load.busiest.open} مهام) · `}{load.idle_technicians} فنيين حاضرين بلا مهام</p>
     {hotspot && <p>أعلى تركّز للمهام في {hotspot.zone} · {hotspot.open} مهام مفتوحة</p>}
   </NxCard>

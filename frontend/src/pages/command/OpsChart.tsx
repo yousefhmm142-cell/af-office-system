@@ -112,7 +112,7 @@ export function OpsChart({ points, units, compact = false, height = compact ? 64
     role={compact ? 'img' : 'group'} aria-label={compact ? `آخر ${n} يوماً · ${summary}` : `رسم التوليد والتوزيع · ${summary}`}
     tabIndex={compact ? undefined : 0} onPointerMove={compact ? undefined : pick} onPointerLeave={compact ? undefined : () => setActive(null)}
     onKeyDown={compact ? undefined : step} onBlur={compact ? undefined : () => setActive(null)}>
-    {width > 0 && <svg width={width} height={height} aria-hidden="true">
+    {width > 0 && <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true" style={{ display: 'block' }}>
       <defs>{SERIES.map(([key]) => <linearGradient key={key} id={`${id}-${key}`} x1="0" x2="0" y1="0" y2="1">
         <stop offset="0" className="nx-gm-chart-stop" data-series={key} stopOpacity={compact ? .26 : .22} />
         <stop offset="1" className="nx-gm-chart-stop" data-series={key} stopOpacity="0" />

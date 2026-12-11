@@ -73,12 +73,12 @@ const SENSITIVE = new Set(['permissions.manage', 'payroll.approve'])
 const SCOPES: Array<[Scope, string]> = [['own', 'نفسه'], ['branch', 'فرعه'], ['all', 'الكل']]
 const matches = (q: string, p: PermissionDef) => !q || [p.name, p.group, p.key, EXPLAIN[p.key] ?? ''].some((text) => text.includes(q))
 
-export function Permissions() {
+export function Permissions({ embedded = false }: { embedded?: boolean } = {}) {
   const [tab, setTab] = useState<'roles' | 'people'>('roles')
   const [blocked,setBlocked]=useState(false)
   return (
     <>
-      <PageHead title="الصلاحيات" eyebrow="من يرى ماذا، ومن يعدّل ماذا، وفي أي فروع" />
+      {!embedded && <PageHead title="الصلاحيات" eyebrow="من يرى ماذا، ومن يعدّل ماذا، وفي أي فروع" />}
       <div className="segmented af-tabs" role="radiogroup" aria-label="نوع الصلاحيات">
         <button type="button" role="radio" disabled={blocked} aria-checked={tab === 'roles'} onClick={() => setTab('roles')}>صلاحيات الأدوار</button>
         <button type="button" role="radio" disabled={blocked} aria-checked={tab === 'people'} onClick={() => setTab('people')}>استثناءات لشخص</button>

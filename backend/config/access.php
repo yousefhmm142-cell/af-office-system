@@ -12,7 +12,7 @@
 return [
 
     'roles' => [
-        'super_admin' => ['name' => 'السوبر أدمن', 'level' => 100],
+        'super_admin' => ['name' => 'Super Admin', 'level' => 100],
         'management' => ['name' => 'الإدارة', 'level' => 80],
         'finance' => ['name' => 'المالية', 'level' => 50],
         'hr' => ['name' => 'شؤون الموظفين', 'level' => 60],
@@ -70,6 +70,7 @@ return [
             'attendance.view' => 'all',
             'attendance.policy' => 'all',
             'holidays.manage' => 'all',
+            'permissions.manage' => 'all',
             'employees.view' => 'all',
             'branches.view' => 'all',
             'schedules.view' => 'all',

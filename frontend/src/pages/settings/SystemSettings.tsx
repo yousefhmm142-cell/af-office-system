@@ -1,3 +1,4 @@
+import { Permissions } from '../Permissions'
 import { Link } from 'react-router'
 import { CalendarDays, Clock, Plus, Save, Trash2, Umbrella } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -190,6 +191,13 @@ export function SystemSettings() {
         {/* Management sees the holidays even without the right to change them. */}
         {(can(user, 'holidays.manage') || user.role?.key === 'management') && <HolidaysCard canEdit={can(user, 'holidays.manage')} />}
       </div>
+      {can(user, 'permissions.manage') && (
+        <section className="card set-perms">
+          <h2>الصلاحيات</h2>
+          <p className="muted">كل الصلاحيات المتاحة لكل دور، مع الاستثناءات لكل شخص. التشغيل والإيقاف بنقرة واحدة.</p>
+          <Permissions embedded />
+        </section>
+      )}
       {!can(user, 'attendance.policy') && !can(user, 'holidays.manage') && !can(user, 'leaves.decide') && user.role?.key !== 'management' && (
         <section className="card"><h2>إعداداتي</h2><p className="muted">بيانات حسابك والمظهر ورمز الدخول في صفحة «حسابي»، وشرح الصفحات في «دليل الاستخدام».</p>
           <p><Link to="/account">حسابي</Link> · <Link to="/guide">دليل الاستخدام</Link></p></section>
