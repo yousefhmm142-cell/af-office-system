@@ -1,4 +1,5 @@
 import { AlertTriangle, Bell, Info, Radio, Search } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useLoad } from '../lib/useLoad'
@@ -48,11 +49,11 @@ export function useFeed(enabled: boolean) {
 
 export function ago(at: string, now: Date): string {
   const m = Math.max(0, Math.round((now.getTime() - new Date(at).getTime()) / 60_000))
-  if (m < 1) return 'الآن'
+  if (m < 1) return t('الآن')
   if (m < 60) return `قبل ${m} د`
   const h = Math.floor(m / 60)
   if (h < 24) return `قبل ${h} س`
-  return h < 48 ? 'أمس' : `قبل ${Math.floor(h / 24)} أيام`
+  return h < 48 ? t('أمس') : `قبل ${Math.floor(h / 24)} أيام`
 }
 
 function TopPanel({ button, label, children }: { button: (open: boolean, toggle: () => void) => ReactNode; label: string; children: (close: () => void) => ReactNode }) {
@@ -101,10 +102,10 @@ export function ActivityButton() {
   const q = search.trim()
   const shown = (feed ?? []).filter((e) => (!kind || e.kind === kind) && (!q || `${e.who} ${e.text} ${e.reference ?? ''}`.includes(q)))
   return (
-    <TopPanel label="آخر الحركات" button={(open, toggle) => (
+    <TopPanel label={t('آخر الحركات')} button={(open, toggle) => (
       <button type="button" className="top-pill" aria-expanded={open} onClick={toggle}>
         <Radio size={17} aria-hidden="true" />
-        <span>آخر الحركات</span>
+        <span>{t('آخر الحركات')}</span>
         <i className="top-live" data-live={feed ? true : undefined} aria-hidden="true" />
       </button>
     )}>
@@ -113,7 +114,7 @@ export function ActivityButton() {
         return (
           <>
             <div className="notif-h">
-              <b>آخر الحركات</b>
+              <b>{t('آخر الحركات')}</b>
               <span className="grow" />
               <small className="notif-live" data-live={feed ? true : undefined}><i />تتحدّث كل دقيقة</small>
             </div>
@@ -123,14 +124,14 @@ export function ActivityButton() {
                 <input aria-label="بحث في الحركات" placeholder="ابحث عن شخص أو رقم مهمة…" value={search} onChange={(e) => setSearch(e.target.value)} />
               </label>
               <select className="select" aria-label="نوع الحركة" value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="">كل الحركات</option>
-                <option value="task">المهام</option>
-                <option value="attendance">الحضور</option>
-                <option value="report">التوليد</option>
-                <option value="sheet">التوزيع</option>
+                <option value="">{t('كل الحركات')}</option>
+                <option value="task">{t('المهام')}</option>
+                <option value="attendance">{t('الحضور')}</option>
+                <option value="report">{t('التوليد')}</option>
+                <option value="sheet">{t('التوزيع')}</option>
               </select>
             </div>
-            <FeedRows rows={shown} seen="~" now={now} go={go} empty={!feed ? 'جارٍ التحميل…' : q || kind ? 'لا توجد حركات تطابق البحث.' : 'لا توجد حركات في آخر يومين.'} />
+            <FeedRows rows={shown} seen="~" now={now} go={go} empty={!feed ? t('جارٍ التحميل…') : q || kind ? 'لا توجد حركات تطابق البحث.' : 'لا توجد حركات في آخر يومين.'} />
             <p className="notif-foot num">{shown.length} حركة في آخر يومين</p>
           </>
         )
@@ -158,8 +159,8 @@ export function NotificationsBell({ withFeed }: { withFeed: boolean }) {
   const unread = useMemo(() => (feed ?? []).filter((e) => e.at > seen), [feed, seen])
   const count = attention.length + unread.length
   return (
-    <TopPanel label="الإشعارات" button={(open, toggle) => (
-      <button type="button" className="rbtn bell" aria-label={count ? `الإشعارات: ${count} جديدة` : 'الإشعارات'} title="الإشعارات" aria-expanded={open} onClick={toggle}>
+    <TopPanel label={t('الإشعارات')} button={(open, toggle) => (
+      <button type="button" className="rbtn bell" aria-label={count ? `الإشعارات: ${count} جديدة` : t('الإشعارات')} title={t('الإشعارات')} aria-expanded={open} onClick={toggle}>
         <Bell size={19} aria-hidden="true" />
         {count > 0 && <span className="bell-n num">{count > 9 ? '9+' : count}</span>}
       </button>
@@ -169,14 +170,14 @@ export function NotificationsBell({ withFeed }: { withFeed: boolean }) {
         return (
           <>
             <div className="notif-h">
-              <b>الإشعارات</b>
+              <b>{t('الإشعارات')}</b>
               {count > 0 && <span className="sb-cnt red num">{count}</span>}
               <span className="grow" />
-              {unread.length > 0 && <button type="button" className="link-btn" onClick={markAll}>تعليم الكل كمقروء</button>}
+              {unread.length > 0 && <button type="button" className="link-btn" onClick={markAll}>{t('تعليم الكل كمقروء')}</button>}
             </div>
             {attention.length > 0 && (
               <>
-                <small className="notif-sec">تحتاج انتباهك</small>
+                <small className="notif-sec">{t('تحتاج انتباهك')}</small>
                 <ul className="notif-list">
                   {attention.map((a) => {
                     const k = ATTENTION[a.kind]!
@@ -196,10 +197,10 @@ export function NotificationsBell({ withFeed }: { withFeed: boolean }) {
             {withFeed && (
               <>
                 <small className="notif-sec">جديد لم تقرأه {unread.length > 0 && <span className="num">({unread.length})</span>}</small>
-                <FeedRows rows={unread} seen={seen} now={now} go={go} empty="كل شيء مقروء." />
+                <FeedRows rows={unread} seen={seen} now={now} go={go} empty={t('كل شيء مقروء.')} />
               </>
             )}
-            {!withFeed && attention.length === 0 && <p className="notif-empty">لا توجد إشعارات جديدة.</p>}
+            {!withFeed && attention.length === 0 && <p className="notif-empty">{t('لا توجد إشعارات جديدة.')}</p>}
           </>
         )
       }}

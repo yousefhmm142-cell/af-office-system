@@ -1,10 +1,11 @@
 import { Moon, Sun } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { flushSync } from 'react-dom'
 import { setThemeFrom, useTheme } from '../lib/theme'
 
 export function ThemeToggle() {
   const [theme] = useTheme()
-  const label = theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'
+  const label = theme === 'dark' ? t('الوضع النهاري') : t('الوضع الليلي')
   return (
     <button type="button" className="icon-btn theme-toggle" data-theme-now={theme} aria-label={label} title={label}
       onClick={(e) => {

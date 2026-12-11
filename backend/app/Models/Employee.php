@@ -20,7 +20,11 @@ class Employee extends Model
 
     public const STATUSES = ['active', 'trainee', 'suspended', 'terminated'];
 
-    protected $fillable = ['user_id', ...self::PERSONAL, ...self::JOB, 'status', 'termination_reason', 'avatar_path'];
+    public const STATUS_LABELS = ['active' => 'على رأس العمل', 'trainee' => 'متدرّب', 'suspended' => 'موقوف', 'terminated' => 'انتهت خدمته'];
+
+    public const EXIT_REASONS = ['resignation' => 'استقالة', 'termination' => 'إنهاء خدمة', 'contract_end' => 'انتهاء العقد', 'other' => 'سبب آخر'];
+
+    protected $fillable = ['user_id', ...self::PERSONAL, ...self::JOB, 'status', 'termination_reason', 'avatar_path', 'email', 'last_day', 'exit_reason'];
 
     protected function casts(): array
     {
@@ -31,6 +35,7 @@ class Employee extends Model
             'salary_amount' => 'decimal:2',
             'daily_hours' => 'decimal:2',
             'hire_date' => 'date:Y-m-d',
+            'last_day' => 'date:Y-m-d',
         ];
     }
 

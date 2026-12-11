@@ -11,7 +11,6 @@ return [
     'load_jump' => 1.3,
     'supply_drop' => 0.7,
     'report_due_hour' => 12,
-    'early_minutes' => 15,
     'exception_days' => 7,
     'visible_exceptions' => 6,
     'task_default_minutes' => 240,

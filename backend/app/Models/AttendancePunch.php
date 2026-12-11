@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasUuid;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AttendancePunch extends Model
 {
@@ -19,5 +20,10 @@ class AttendancePunch extends Model
     protected function casts(): array
     {
         return ['at' => 'datetime', 'device_time' => 'datetime', 'recorded_offline' => 'boolean'];
+    }
+
+    public function point(): BelongsTo
+    {
+        return $this->belongsTo(AttendancePoint::class, 'point_id');
     }
 }

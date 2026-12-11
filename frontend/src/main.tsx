@@ -43,6 +43,9 @@ import { registerSW } from 'virtual:pwa-register'
 import { startPunchQueue } from './lib/punchQueue'
 import { startActionQueue } from './lib/actionQueue'
 import { markUpdateReady, setUpdater } from './ui/NetBars'
+import { applyLang } from './lib/i18n'
+
+applyLang()
 
 // Keeps the app on the phone so it opens without internet. A new version waits for a button press.
 setUpdater(registerSW({

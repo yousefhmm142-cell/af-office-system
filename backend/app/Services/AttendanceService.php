@@ -9,6 +9,7 @@ use App\Models\BranchModule;
 use App\Models\Holiday;
 use App\Models\User;
 use App\Models\WorkSchedule;
+use App\Support\AttendancePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -41,7 +42,7 @@ class AttendanceService
      */
     public function punch(User $user, array $o): array
     {
-        $cfg = config('access.attendance');
+        $cfg = AttendancePolicy::get() + config('access.attendance');
         $user->loadMissing('employee', 'branch');
         $emp = $user->employee;
 
@@ -187,11 +188,11 @@ class AttendanceService
             if ($end->lessThan($start)) {
                 $end = $end->addDay();
             }
-            if ($in && $in->greaterThan($start->addMinutes($schedule->grace_minutes))) {
+            if ($in && $in->greaterThan($start->addMinutes($schedule->grace_minutes ?? AttendancePolicy::value('grace_minutes')))) {
                 $late = intdiv((int) $start->diffInSeconds($in), 60);
             }
             $extra = $worked - intdiv((int) $start->diffInSeconds($end), 60);
-            if ($out && $extra >= $schedule->overtime_min_minutes) {
+            if ($out && $extra >= ($schedule->overtime_min_minutes ?? AttendancePolicy::value('overtime_after_minutes'))) {
                 $overtime = intdiv($extra, $schedule->overtime_round_minutes) * $schedule->overtime_round_minutes;
             }
         } elseif ($schedule && ! $workDay && $worked > 0) {
@@ -201,6 +202,24 @@ class AttendanceService
         $day->worked_minutes = min($worked, 65535);
         $day->late_minutes = min($late, 65535);
         $day->overtime_minutes = min($overtime, 65535);
+    }
+
+    /** When a work day with no punch turns into an absence: the schedule's own time, else the policy, else the end of the shift. */
+    public function absentCutoff(CarbonImmutable $date, WorkSchedule $schedule): CarbonImmutable
+    {
+        $start = $date->setTimeFromTimeString((string) $schedule->start_time);
+        $after = AttendancePolicy::value('absent_after');
+        if (! $schedule->absent_after && $after !== null) {
+            return $start->addMinutes($after);
+        }
+        $cut = $date->setTimeFromTimeString((string) ($schedule->absent_after ?: $schedule->end_time));
+
+        return $schedule->end_time < $schedule->start_time && $cut->lt($start) ? $cut->addDay() : $cut;
+    }
+
+    public function isAbsent(CarbonImmutable $date, CarbonImmutable $now, ?WorkSchedule $schedule): bool
+    {
+        return $schedule ? $now->gte($this->absentCutoff($date, $schedule)) : $date->toDateString() < $now->toDateString();
     }
 
     public function scheduleFor(User $user, ?CarbonImmutable $date = null): ?WorkSchedule
