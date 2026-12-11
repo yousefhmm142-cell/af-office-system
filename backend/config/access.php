@@ -71,6 +71,8 @@ return [
             'attendance.policy' => 'all',
             'holidays.manage' => 'all',
             'permissions.manage' => 'all',
+            'generation.view' => 'all',
+            'distribution.view' => 'all',
             'employees.view' => 'all',
             'branches.view' => 'all',
             'schedules.view' => 'all',

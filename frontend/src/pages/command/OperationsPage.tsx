@@ -1,5 +1,5 @@
 import { ArrowRight, Building2, ChevronLeft, Droplet, Gauge, LayoutGrid, Zap } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { describeDay } from '../../lib/dates'
 import { formatNumber } from '../../lib/format'
@@ -10,6 +10,8 @@ import { Loading } from '../../ui/PageHead'
 import { OperationsContext, type Operations } from '../dashboard/data'
 import { DailyBars, FuelCard, LoadGauge, MonthRing, UsageChart } from '../dashboard/HomeCharts'
 import { OpsChart, type ChartPoint } from './OpsChart'
+import { OpsExport, type SheetRows } from './OpsExport'
+import { OpsZones, type ZoneLine } from './OpsZones'
 
 interface Day { date: string; generation: number | null; distribution: number | null; fuel_liters: number | null; peak_load_pct: number | null }
 interface BranchRow {
@@ -168,7 +170,7 @@ function AllBranches({ data, onOpen }: { data: Overview; onOpen(id: number): voi
 }
 
 /** One branch: its figures, then exactly the charts its manager sees on the home page. */
-function OneBranch({ row, units, onBack }: { row: BranchRow; units: Overview['units']; onBack(): void }) {
+function OneBranch({ row, units, onBack, onZones }: { row: BranchRow; units: Overview['units']; onBack(): void; onZones(date: string, zones: ZoneLine[]): void }) {
   const home = useLoad<Operations & { branch: { id: number; name: string } }>(`/command/branches/${row.id}/home`)
   return <>
     <header className="op-branch-h">
@@ -183,6 +185,7 @@ function OneBranch({ row, units, onBack }: { row: BranchRow; units: Overview['un
         <span className="grow" /><span className="op-legend"><span data-series="generation"><i />التوليد</span>{row.distribution_enabled && <span data-series="distribution"><i />التوزيع</span>}</span></div>
       <div className="nx"><OpsChart points={toPoints(row.distribution_enabled ? row.days : row.days.map((d) => ({ ...d, distribution: null })))} units={units} height={240} /></div>
     </article>
+    {row.distribution_enabled && <OpsZones branchId={row.id} days={row.days.filter((d) => d.distribution != null).map((d) => d.date)} onLoaded={onZones} />}
     <ErrorBanner text={home.error} />
     {!home.data ? <Loading /> : <OperationsContext.Provider value={home.data}>
       <div className="home branch-manager-home op-home">
@@ -204,24 +207,50 @@ export function OperationsPage() {
   const overview = useLoad<Overview>(`/command/operations-overview?days=${range}`)
   const row = overview.data?.branches.find((b) => b.id === branchId) ?? null
   const open = (id: number | null) => { set('branch', id === null ? null : String(id)); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const pageRef = useRef<HTMLDivElement>(null)
+  const tabsRef = useRef<HTMLElement>(null)
+  const zones = useRef<{ date: string; list: ZoneLine[] } | null>(null)
+  // The chosen branch's tab slides into view, so the header keeps up when moving between branches.
+  useEffect(() => { tabsRef.current?.querySelector('[aria-current]')?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }) }, [branchId, overview.data])
+  useEffect(() => { zones.current = null }, [branchId])
+  const dayRows = (r: BranchRow) => r.days.map((d) => [d.date, d.generation, d.distribution, d.fuel_liters, d.generation != null && d.fuel_liters ? Math.round((d.generation / d.fuel_liters) * 100) / 100 : null, d.peak_load_pct])
+  const dayHead = ['اليوم', 'التوليد (ك.و.س)', 'التوزيع (ك.و.س)', 'السولار (لتر)', 'الكفاءة (ك.و.س/لتر)', 'ذروة الحمل %']
+  const exportSheets = (): SheetRows[] => {
+    const list = overview.data?.branches ?? []
+    if (row) {
+      const out: SheetRows[] = [{ title: `فرع ${row.name}`, headers: dayHead, rows: dayRows(row) }]
+      if (zones.current) out.push({ title: `مناطق ${zones.current.date}`, headers: ['المنطقة', 'ساعات التغذية', 'الوصل والفصل'],
+        rows: zones.current.list.map((z) => [z.zone, z.supplied ? z.hours : 'بدون تغذية', z.runs.map((x) => `وصل ${x.on || '—'} · فصل ${x.off || '—'}`).join(' / ') || '—']) })
+      return out
+    }
+    return [
+      { title: 'ملخص الفروع', headers: ['الفرع', 'التوليد (ك.و.س)', 'التوزيع (ك.و.س)', 'السولار (لتر)', 'الكفاءة', 'متوسط ذروة الحمل %', 'أيام التقارير'],
+        rows: list.map((b) => [b.name, Math.round(b.totals.generation), Math.round(b.totals.distribution), Math.round(b.totals.fuel_liters),
+          b.totals.fuel_liters ? Math.round((b.totals.generation / b.totals.fuel_liters) * 100) / 100 : null, b.totals.avg_peak_load_pct, b.totals.reported_days]) },
+      ...list.map((b) => ({ title: b.name, headers: dayHead, rows: dayRows(b) })),
+    ]
+  }
 
-  return <div className="op-page">
+  return <div className="op-page" ref={pageRef}>
     <header className="op-hero">
       <div className="op-hero-t">
         <h1>التوليد والتوزيع</h1>
         <p>{row ? `فرع ${row.name} كما يراه مدير الفرع، مع أرقام المدة.` : 'كل الفروع معاً، ومقارنة بينها بالأرقام وبالأيام. اختر فرعاً لرؤية صفحته كاملة.'}</p>
       </div>
+      <div className="op-hero-tools">
+      <OpsExport name={row ? `التوليد والتوزيع · فرع ${row.name}` : 'التوليد والتوزيع · كل الفروع'} sheets={exportSheets} page={pageRef} />
       <div className="hc-seg op-seg" role="group" aria-label="المدة">
         {RANGES.map((r) => <button key={r} type="button" className={range === r ? 'on' : ''} aria-pressed={range === r} onClick={() => set('days', r === 14 ? null : String(r))}>{r === 90 ? '3 أشهر' : `${r} يوماً`}</button>)}
       </div>
+      </div>
     </header>
-    <nav className="op-tabs" aria-label="الفروع">
+    <nav className="op-tabs" aria-label="الفروع" ref={tabsRef}>
       <button type="button" aria-current={!branchId || undefined} onClick={() => open(null)}>كل الفروع</button>
       {overview.data?.branches.map((b) => <button key={b.id} type="button" aria-current={b.id === branchId || undefined} onClick={() => open(b.id)}>
         <i data-on={b.totals.reported_days > 0 || undefined} aria-hidden="true" />{b.name}</button>)}
     </nav>
     <ErrorBanner text={overview.error} />
-    {!overview.data ? <Loading /> : row ? <OneBranch key={row.id} row={row} units={overview.data.units} onBack={() => open(null)} />
+    {!overview.data ? <Loading /> : row ? <OneBranch key={row.id} row={row} units={overview.data.units} onBack={() => open(null)} onZones={(date, list) => { zones.current = { date, list } }} />
       : <AllBranches data={overview.data} onOpen={open} />}
   </div>
 }
