@@ -2777,3 +2777,13 @@ a.eh-tile:hover { box-shadow: var(--nx-shadow-hi); }
 .nt-main .nt-when { color: var(--nx-mute); font-size: .74rem; }
 .nt-dot { inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--nx-sky-fill); flex: none; }
 .nt-more { display: flex; justify-content: center; }
+
+/* frontend: batch B — end of service */
+.ob { display: grid; gap: 12px; }
+.ob-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ob-list li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--nx-sunk); }
+.ob-list li > svg { flex: none; margin-block-start: 2px; color: var(--nx-mute); }
+.ob-list li > span { display: grid; gap: 2px; }
+.ob-list small { color: var(--nx-ink-2); font-size: .84rem; line-height: 1.7; }
+.ob-list li[data-warn] { background: var(--nx-amber-bg); }
+.ob-list li[data-warn] > svg { color: var(--nx-amber); }
