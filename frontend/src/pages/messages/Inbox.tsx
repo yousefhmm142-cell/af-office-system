@@ -1,10 +1,7 @@
 import { clock12 } from '../../lib/format'
-import { Link } from 'react-router'
 import { AccountHandoff } from '../AccountHandoff'
-import { LeaveRequestForm } from './LeaveRequestForm'
-import { Dialog } from '../../ui/Dialog'
 import { ChoiceField } from '../../ui/ChoiceField'
-import { Archive, ArchiveRestore, Inbox as InboxIcon, ArrowRight, CalendarDays, CalendarPlus, Check, Clock, Forward, Mail, MailOpen, Paperclip, PenLine, ReplyAll, Megaphone, Search, Send, Undo2, X, ListChecks } from 'lucide-react'
+import { Archive, ArchiveRestore, Inbox as InboxIcon, ArrowRight, CalendarDays, Check, Clock, Forward, Mail, MailOpen, Paperclip, PenLine, ReplyAll, Megaphone, Search, Send, Undo2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, ApiError, openFile } from '../../api/client'
@@ -23,28 +20,26 @@ import { fullWhen, KIND, setUnread, when, type Full, type Summary, type Kind } f
 type Tab = 'inbox' | 'sent' | 'archive' | 'leaves'
 const KINDS: Array<[Kind | '', string]> = [['', 'الكل'], ['message', 'رسائل'], ['fault', 'بلاغات أعطال'], ['collection', 'تقارير تحصيل'], ['circular', 'تعميمات']]
 
-/** Internal mail and leave requests: tabs on top, the list on one side, the reading pane on the other. */
+/** Internal mail (requests have their own page): tabs on top, the list on one side, the reading pane on the other. */
 export function Inbox() {
   const { id } = useParams()
   const navigate = useNavigate()
   const me = useUser()
   const [params, setParams] = useSearchParams()
-  const tab = (['sent', 'archive', 'leaves'].includes(params.get('folder') ?? '') ? params.get('folder') : 'inbox') as Tab
+  const tab = (['sent', 'archive'].includes(params.get('folder') ?? '') ? params.get('folder') : 'inbox') as Tab
   const [kind, setKind] = useState<Kind | ''>('')
   const [branch, setBranch] = useState('')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
   const [leaveId, setLeaveId] = useState<number | null>(null)
-  const [requesting, setRequesting] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const wide = scopeOf(me, 'branches.view') === 'all'
   const branches = useLoad<{ branches: { id: number; name: string }[] }>(wide ? '/branches' : null)
-  const leaves = useLoad<{ requests: Leave[] }>('/leaves')
+  const leaves = useLoad<{ requests: Leave[] }>(tab === 'leaves' ? '/leaves' : null) // requests have their own page
   const mail = tab === 'leaves' ? null : `/messages?folder=${tab}&page=${page}${branch ? '&branch_id=' + branch : ''}${kind ? '&kind=' + kind : ''}${q ? `&search=${encodeURIComponent(q)}` : ''}`
   const { data, error, loading, reload } = useLoad<{ messages: Summary[]; unread: number; has_more: boolean }>(mail)
   const decider = can(me, 'leaves.decide') || can(me, 'leaves.final')
-  const waiting = (leaves.data?.requests ?? []).filter((r) => r.user_id !== me.id && (r.status === 'pending' || (r.status === 'escalated' && can(me, 'leaves.final')))).length
   const leaveRows = (leaves.data?.requests ?? []).filter((r) => (!branch || r.branch_id === Number(branch)) && (!q || [r.name, r.reason, LEAVE_KIND[r.kind]].some((v) => v.includes(q))))
   const selectedLeave = leaves.data?.requests.find((r) => r.id === leaveId)
 
@@ -69,7 +64,7 @@ export function Inbox() {
     <div className={`nx nxm${reading ? ' reading' : ''}`}>
       <div className="nxm-window">
         <nav className="nxm-folders" aria-label="المجلدات">
-          <div className="nxm-brand"><span className="nx-ico" data-hue="rose"><Mail size={19} /></span><span><b>المراسلات</b><small>رسائل العمل والإجازات</small></span></div>
+          <div className="nxm-brand"><span className="nx-ico" data-hue="rose"><Mail size={19} /></span><span><b>المراسلات</b><small>رسائل العمل والتعميمات</small></span></div>
           <button type="button" className="nxm-compose" onClick={() => setDraft({ kind: 'message' })}><PenLine size={18} /> رسالة جديدة</button>
           {can(me, 'messages.groups') && <button type="button" className="nxm-compose nxm-circular" onClick={() => setDraft({ kind: 'circular', everyone: true })}><Megaphone size={18} /> إضافة تعميم</button>}
           <div className="nxm-group">
@@ -78,14 +73,6 @@ export function Inbox() {
                 <Icon size={18} /><span>{label}</span>{n > 0 && <span className="nxm-n num">{n}</span>}
               </button>
             ))}
-          </div>
-          <div className="nxm-group">
-            <span className="nxm-group-label">الإجازات</span>
-            <button type="button" className="nxm-folder" aria-current={tab === 'leaves' ? 'page' : undefined} onClick={() => openTab('leaves')}>
-              <CalendarDays size={18} /><span>{decider ? 'طلبات الإجازة' : 'إجازاتي'}</span>{waiting > 0 && <span className="nxm-n num">{waiting}</span>}
-            </button>
-            {me.branch && <button type="button" className="nxm-folder nxm-soft" onClick={() => setRequesting(true)}><CalendarPlus size={18} /><span>طلب إجازة أو إذن</span></button>}
-            {me.status && <Link className="nxm-folder nxm-soft" to="/requests"><ListChecks size={18} /><span>كل طلباتي</span></Link>}
           </div>
           <div className="nxm-group">
             <span className="nxm-group-label">التصنيفات</span>
@@ -166,9 +153,6 @@ export function Inbox() {
         </section>
       </div>
 
-      {requesting && <Dialog open title="طلب إجازة أو إذن" subtitle="يصل الطلب إلى شؤون الموظفين للقرار" icon={<CalendarPlus size={20} />} onClose={() => setRequesting(false)}>
-        <LeaveRequestForm onSent={() => { setRequesting(false); openTab('leaves'); void leaves.reload() }} />
-      </Dialog>}
       {draft && <Compose draft={draft} onClose={() => setDraft(null)} onSent={() => { setDraft(null); openTab('sent'); void reload() }} />}
     </div>
   )

@@ -155,7 +155,7 @@ class MessageController extends Controller
             'meta.to_time' => ['nullable', 'date_format:H:i'],
             'reply_to' => ['nullable', 'integer', Rule::exists('messages', 'id')],
             'forward_of' => ['nullable', 'integer', Rule::exists('messages', 'id')],
-            'files' => ['array', 'max:5'],
+            'files' => ['array', 'max:10'],
             'files.*' => ['file', 'max:10240', 'mimes:jpg,jpeg,png,webp,heic,pdf,doc,docx,xls,xlsx'],
         ]);
 
