@@ -3,7 +3,8 @@ import { HealthScore, OperationsDecisions, Trends, type OperationsData } from '.
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronDown, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { clock12 } from '../../lib/format'
-import { can, useUser, isFull } from '../../app/auth'
+import { can, useUser, isFull, isDecider } from '../../app/auth'
+import { IncomingCard } from '../self/Incoming'
 import { firstName, formatLongDate, formatWeekday, greeting } from '../../lib/format'
 import { useLoad } from '../../lib/useLoad'
 import { ChoiceField } from '../../ui/ChoiceField'
@@ -289,6 +290,7 @@ export function CommandCenter() {
     <div className="nx cc cc-in cc-exec" ref={rootRef} data-tv={tv || undefined}>
       {tv && <TvClock />}
       {execHeader}
+      {!tv && isDecider(me) && <IncomingCard />}
       <ExecutiveBoard gm={gm} rows={data?.rows ?? []} branches={data?.branches ?? []} decisions={decisionCount} onPerson={setPerson} tv={tv}
         attendance={<>
           {pulseNode}

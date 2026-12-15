@@ -1,8 +1,9 @@
-import { HandCoins, MessageSquareWarning, BadgeCheck, BriefcaseBusiness, CalendarClock, Clock4, FileSignature, FileText, Palmtree, Printer, Timer, X } from 'lucide-react'
+import { Inbox, HandCoins, MessageSquareWarning, BadgeCheck, BriefcaseBusiness, CalendarClock, Clock4, FileSignature, FileText, Palmtree, Printer, Timer, X } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, ApiError } from '../../api/client'
-import { useUser } from '../../app/auth'
+import { isDecider, useUser } from '../../app/auth'
+import { Incoming, useApprovalsCount } from './Incoming'
 import { clock12 } from '../../lib/format'
 import { todayISO } from '../../lib/dates'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
@@ -35,9 +36,33 @@ const LEAVE_KIND: Record<string, string> = { annual: 'إجازة سنوية', si
 
 type Row = { key: string; type: 'leave' | 'request'; id: number; title: string; detail: string; status: string; created: string; note?: string | null; document?: boolean }
 
-/** «طلباتي»: six kinds of request, each a short form, and the list of everything I asked for. */
+/** «الطلبات»: for whoever decides, the incoming requests first, with their own requests one tab away; for everyone else «طلباتي». */
 export function MyRequests() {
-  useDocumentTitle('طلباتي')
+  const me = useUser()
+  const [params, setParams] = useSearchParams()
+  const decider = isDecider(me)
+  const waiting = useApprovalsCount(decider)
+  const [tab, setTabRaw] = useState<'in' | 'mine'>(() => decider && !params.get('new') && params.get('tab') !== 'mine' ? 'in' : 'mine')
+  useDocumentTitle(decider ? 'الطلبات' : 'طلباتي')
+  if (!decider) return <Mine />
+  const setTab = (t: 'in' | 'mine') => { setTabRaw(t); setParams(t === 'mine' ? { tab: 'mine' } : {}, { replace: true }) }
+  return (
+    <div className="nx rq">
+      <header className="rq-head rq-head-row">
+        <span><h1>الطلبات</h1><p>{tab === 'in' ? 'الطلبات الواردة إليك. افتح أي طلب لمعاينة ما سيحدث قبل اعتماده.' : 'طلباتك أنت: اختر النوع واملأ نموذجه القصير.'}</p></span>
+        {tab === 'in' && me.status && <Button variant="secondary" icon={<FileText size={16} />} onClick={() => setTab('mine')}>تقديم طلب لنفسي</Button>}
+      </header>
+      <div className="rq-tabs" role="tablist" aria-label="الطلبات">
+        <button type="button" role="tab" aria-selected={tab === 'in'} onClick={() => setTab('in')}><Inbox size={16} aria-hidden="true" /> الطلبات الواردة{waiting > 0 && <span className="rq-badge num">{waiting}</span>}</button>
+        {me.status && <button type="button" role="tab" aria-selected={tab === 'mine'} onClick={() => setTab('mine')}><FileText size={16} aria-hidden="true" /> طلباتي</button>}
+      </div>
+      {tab === 'in' || !me.status ? <Incoming /> : <Mine embedded />}
+    </div>
+  )
+}
+
+/** «طلباتي»: eight kinds of request, each a short form, and the list of everything I asked for. */
+function Mine({ embedded = false }: { embedded?: boolean }) {
   const me = useUser()
   const toast = useToast()
   const confirm = useConfirm()
@@ -72,8 +97,8 @@ export function MyRequests() {
   }
 
   return (
-    <div className="nx rq">
-      <header className="rq-head"><h1>طلباتي</h1><p>اختر نوع الطلب واملأ نموذجه القصير. يصل لمن يقرّر فيه، وتتابع حالته هنا.</p></header>
+    <div className={embedded ? 'rq-mine' : 'nx rq'}>
+      {!embedded && <header className="rq-head"><h1>طلباتي</h1><p>اختر نوع الطلب واملأ نموذجه القصير. يصل لمن يقرّر فيه، وتتابع حالته هنا.</p></header>}
       <div className="rq-kinds">
         {KINDS.map((k) => <button key={k.key} type="button" className="rq-kind" data-hue={k.hue} onClick={() => setOpen(k.key)}>
           <span className="rq-kind-ico">{k.icon}</span><b>{k.title}</b><small>{k.text}</small>

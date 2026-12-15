@@ -25,6 +25,12 @@ class Notify
     /**
      * @param  array{title:string, body?:?string, link?:?string, to?:array<int>, dedupe?:?string}  $payload
      */
+    /** Whoever runs requests for the whole company (HR and the super admin): incoming requests reach them too. */
+    public static function hrDesk(): array
+    {
+        return User::where('is_active', true)->whereHas('role', fn ($q) => $q->whereIn('key', Role::FULL))->pluck('id')->all();
+    }
+
     public static function event(string $kind, array $payload, ?int $branchId, string $level = 'normal'): int
     {
         $actor = request()?->user()?->id;

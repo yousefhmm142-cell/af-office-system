@@ -550,7 +550,8 @@ class PayrollController extends Controller
         $items = PayrollItem::where('user_id', $request->user()->id)
             ->whereHas('batch', fn ($q) => $q->whereIn('status', ['approved', 'paid']))
             ->with('batch')->get()->sortByDesc(fn ($i) => $i->batch->month.sprintf('%010d', $i->batch->id))->values();
-        $advances = Advance::where('user_id', $request->user()->id)->get()->map(fn ($a) => $this->presentAdvance($a))->filter(fn ($a) => $a['remaining'] > 0)->values();
+        // Every advance the person took, the settled ones too, so the payslip page shows the whole story.
+        $advances = Advance::where('user_id', $request->user()->id)->orderByDesc('id')->get()->map(fn ($a) => $this->presentAdvance($a))->values();
 
         return response()->json([
             // The batch as the employee sees it: its name and state, not the whole payroll's total or headcount.

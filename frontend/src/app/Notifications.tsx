@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, Info, Radio, Search } from 'lucide-react'
+import { AlertTriangle, Bell, Inbox, Info, Radio, Search } from 'lucide-react'
 import { t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
@@ -227,8 +227,8 @@ function ServerList({ go, server }: { go(to?: string): void; server: { unread: n
       <ul className="notif-list">
         {rows.map((n) => (
           <li key={n.id}>
-            <button type="button" className="notif-i" data-tone={n.level === 'important' ? 'warn' : 'info'} data-read={n.read_at ? true : undefined} onClick={() => open(n)}>
-              <span className="ni">{n.level === 'important' ? <AlertTriangle size={16} aria-hidden="true" /> : <Info size={16} aria-hidden="true" />}</span>
+            <button type="button" className="notif-i" data-tone={n.level === 'important' || n.link?.startsWith('/requests?open=') ? 'warn' : 'info'} data-read={n.read_at ? true : undefined} onClick={() => open(n)}>
+              <span className="ni">{n.link?.startsWith('/requests?open=') ? <Inbox size={16} aria-hidden="true" /> : n.level === 'important' ? <AlertTriangle size={16} aria-hidden="true" /> : <Info size={16} aria-hidden="true" />}</span>
               <span className="nt"><b>{n.title}</b>{n.body && <small>{n.body}</small>}<small className="num">{ago(n.created_at, now)}</small></span>
             </button>
           </li>

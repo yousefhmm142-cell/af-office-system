@@ -7,14 +7,14 @@ import { useNewTasks } from '../pages/tasks/useNewTasks'
 import { OfflineBar, UpdateBar } from '../ui/NetBars'
 import { Avatar, Logo } from '../ui/primitives'
 import { ThemeToggle } from '../ui/ThemeToggle'
-import { can, useUser } from './auth'
+import { can, isDecider, useUser } from './auth'
 import { GlobalSearch, openSearch, SearchButton } from './GlobalSearch'
 import { AssistantButton } from './Assistant'
 import { startLiveMotion } from '../lib/liveMotion'
 import { navFor, type NavItem } from './nav'
 import { ActivityButton, NotificationsBell } from './Notifications'
 import { Sidebar, useSidebarMini } from './Sidebar'
-import { useApprovalsCount } from '../pages/self/Approvals'
+import { useApprovalsCount } from '../pages/self/Incoming'
 
 const MAX_TABS = 5
 const accountTab: NavItem = { to: '/account', label: t('حسابي'), icon: UserRound }
@@ -35,9 +35,9 @@ export function AppShell() {
   const { pathname } = useLocation()
   const unread = useUnread()
   const newTasks = useNewTasks(!!user.branch && !!user.modules?.includes('tasks'))
-  const waiting = useApprovalsCount(items.some((i) => i.to === '/approvals'))
+  const waiting = useApprovalsCount(isDecider(user))
   const badge = (to: string) => {
-    const n = to === '/messages' ? unread : to === '/my-tasks' ? newTasks : to === '/approvals' ? waiting : 0
+    const n = to === '/messages' ? unread : to === '/my-tasks' ? newTasks : to === '/requests' ? waiting : 0
     return n > 0 ? <span className="sb-cnt red num" aria-label={`${n} جديدة`}>{n > 99 ? '99+' : n}</span> : null
   }
 

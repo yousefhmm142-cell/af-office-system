@@ -64,7 +64,6 @@ const Permissions = lazy(page(() => import('../pages/Permissions'), (m) => m.Per
 const Users = lazy(page(() => import('../pages/Users'), (m) => m.Users))
 const MyRequests = lazy(page(() => import('../pages/self/MyRequests'), (m) => m.MyRequests))
 const MyDocuments = lazy(page(() => import('../pages/self/MyDocuments'), (m) => m.MyDocuments))
-const Approvals = lazy(page(() => import('../pages/self/Approvals'), (m) => m.Approvals))
 const AttendanceMatrix = lazy(page(() => import('../pages/attendance/Matrix'), (m) => m.AttendanceMatrix))
 const OrgChart = lazy(page(() => import('../pages/OrgChart'), (m) => m.OrgChart))
 const NotificationsPage = lazy(page(() => import('../pages/Notifications'), (m) => m.NotificationsPage))
@@ -149,11 +148,11 @@ export const router = createBrowserRouter([
           { path: 'tasks/settings', element: <Need permission="tasks.manage"><TaskSettings /></Need> },
           { path: 'messages', element: <Inbox /> },
           { path: 'messages/:id', element: <Inbox /> },
-          { path: 'leaves', element: <Navigate replace to="/messages?folder=leaves" /> },
+          { path: 'leaves', element: <Navigate replace to="/requests" /> },
           { path: 'my-pay', element: <MyPay /> },
           { path: 'requests', element: <MyRequests /> },
           { path: 'notifications', element: <NotificationsPage /> },
-          { path: 'approvals', element: <Approvals /> },
+          { path: 'approvals', element: <Navigate replace to="/requests" /> },
           { path: 'my-documents', element: <MyDocuments /> },
           { path: 'requests/:id/document', element: <RequestDocument /> },
           { path: 'payroll', element: <NeedAny permissions={['payroll.view', 'payroll.manage']}><PayrollHome /></NeedAny> },

@@ -91,7 +91,7 @@ class EmployeeRequestController extends Controller
             'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
         ]);
         Audit::log('request.created', $actor, null, ['request_id' => $id, 'kind' => $kind]);
-        Notify::event('request.created', ['title' => self::KINDS[$kind].' من '.$actor->name, 'body' => $payload['date'] ?? null, 'link' => '/approvals'], $actor->branch_id);
+        Notify::event('request.created', ['title' => self::KINDS[$kind].' من '.$actor->name, 'body' => $payload['date'] ?? null, 'link' => '/requests?open=request-'.$id, 'to' => Notify::hrDesk()], $actor->branch_id);
 
         return response()->json(['request' => self::present(DB::table('employee_requests')->find($id))], 201);
     }

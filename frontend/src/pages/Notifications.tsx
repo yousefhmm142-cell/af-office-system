@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, CheckCheck, Info } from 'lucide-react'
+import { AlertTriangle, Bell, CheckCheck, Inbox, Info } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/client'
@@ -53,10 +53,11 @@ export function NotificationsPage() {
         : rows.length === 0 ? <NxEmpty icon={<Bell size={24} />} title={unreadOnly ? 'كل شيء مقروء' : 'لا توجد إشعارات'} />
         : <ul className="nt-list">
           {rows.map((n) => <li key={n.id}>
-            <button type="button" className="nt-item" data-unread={!n.read_at || undefined} data-important={n.level === 'important' || undefined} onClick={() => open(n)}>
-              <span className="nt-ico">{n.level === 'important' ? <AlertTriangle size={18} aria-hidden="true" /> : <Info size={18} aria-hidden="true" />}</span>
+            <button type="button" className="nt-item" data-unread={!n.read_at || undefined} data-important={n.level === 'important' || undefined} data-request={n.link?.startsWith('/requests?open=') || undefined} onClick={() => open(n)}>
+              <span className="nt-ico">{n.link?.startsWith('/requests?open=') ? <Inbox size={18} aria-hidden="true" /> : n.level === 'important' ? <AlertTriangle size={18} aria-hidden="true" /> : <Info size={18} aria-hidden="true" />}</span>
               <span className="nt-main"><b>{n.title}</b>{n.body && <small>{n.body}</small>}<small className="nt-when">{when(n.created_at)}</small></span>
-              {n.level === 'important' && <span className="nx-chip" data-hue="rose">مهم</span>}
+              {n.link?.startsWith('/requests?open=') ? <span className="nx-chip" data-hue="rose"><Inbox size={13} aria-hidden="true" /> طلب وارد · معاينة</span>
+                : n.level === 'important' && <span className="nx-chip" data-hue="rose">مهم</span>}
               {!n.read_at && <i className="nt-dot" aria-label="غير مقروء" />}
             </button>
           </li>)}

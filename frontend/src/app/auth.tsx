@@ -129,3 +129,8 @@ export const can = (user: User, permission: string) => scopeOf(user, permission)
 
 /** The super admin and HR: every permission, every branch. */
 export const isFull = (user: User) => user.role?.key === 'super_admin' || user.role?.key === 'hr'
+
+/** Whoever decides on something (leaves, requests, payslip notes, pay batches) gets the incoming requests. */
+export function isDecider(user: User) {
+  return ['leaves.decide', 'leaves.final', 'payroll.approve', 'payroll.manage', 'attendance.manage'].some((p) => can(user, p))
+}

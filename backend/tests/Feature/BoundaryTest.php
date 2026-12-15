@@ -268,10 +268,12 @@ class BoundaryTest extends TestCase
         $finance = Role::where('key', 'finance')->exists() ? $this->makeUser('finance') : null;
         $owner = $this->makeUser(Role::EMPLOYEE, $this->camp);
 
-        // A normal event: only the branch manager of that branch.
+        // A new request: the branch manager of that branch, and the HR desk (HR and the super admin) who run requests company-wide.
         $this->overtime($owner);
         $this->assertSame(1, $this->notices($campManager, 'request.created'));
-        foreach ([$bureijManager, $colleague, $hr, $management, $admin, $owner] as $u) {
+        $this->assertSame(1, $this->notices($hr, 'request.created'));
+        $this->assertSame(1, $this->notices($admin, 'request.created'));
+        foreach ([$bureijManager, $colleague, $management, $owner] as $u) {
             $this->assertSame(0, $this->notices($u), "user {$u->username} should not be told of a normal event");
         }
         if ($finance) {
@@ -284,7 +286,7 @@ class BoundaryTest extends TestCase
         $this->assertSame(1, $this->notices($campManager, 'employee.status'));
         $this->assertSame(1, $this->notices($management, 'employee.status'));
         $this->assertSame(1, $this->notices($admin, 'employee.status'));
-        $this->assertSame(0, $this->notices($hr));
+        $this->assertSame(0, $this->notices($hr, 'employee.status'));
         $this->assertSame(0, $this->notices($bureijManager));
         $this->assertSame(0, $this->notices($colleague));
         if ($finance) {

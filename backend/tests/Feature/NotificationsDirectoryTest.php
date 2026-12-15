@@ -35,7 +35,8 @@ class NotificationsDirectoryTest extends TestCase
 
         $this->assertSame(0, DB::table('notifications')->where('user_id', $employee->id)->count());
         $this->assertSame(1, DB::table('notifications')->where('user_id', $manager->id)->where('kind', 'leave.requested')->count());
-        $this->assertSame(0, DB::table('notifications')->where('user_id', $hr->id)->count());
+        // HR runs requests company-wide, so the new request reaches them too, linked straight to its preview.
+        $this->assertSame(1, DB::table('notifications')->where('user_id', $hr->id)->where('kind', 'leave.requested')->where('link', '/requests?open=leave-'.$id)->count());
         $this->assertSame(0, DB::table('notifications')->where('user_id', $otherManager->id)->count());
 
         Sanctum::actingAs($hr);
@@ -52,7 +53,7 @@ class NotificationsDirectoryTest extends TestCase
         Sanctum::actingAs($hr);
         $this->postJson("/api/employees/{$employee->id}/status", ['status' => 'suspended', 'reason' => 'تحقيق'])->assertOk();
         $this->assertSame(1, DB::table('notifications')->where('user_id', $manager->id)->where('kind', 'employee.status')->where('level', 'important')->count());
-        $this->assertSame(0, DB::table('notifications')->where('user_id', $hr->id)->count());
+        $this->assertSame(0, DB::table('notifications')->where('user_id', $hr->id)->where('kind', 'employee.status')->count());
         $management = $this->makeUser(Role::MANAGEMENT);
         Sanctum::actingAs($management);
         $this->getJson('/api/notifications/count')->assertJsonPath('unread', 0);
