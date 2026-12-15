@@ -209,6 +209,12 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('payroll/batches', [PayrollController::class, 'batches'])->middleware('perm:payroll.view,payroll.manage');
         Route::post('payroll/batches', [PayrollController::class, 'storeBatch'])->middleware('perm:payroll.manage');
         Route::get('payroll/batches/{batch}', [PayrollController::class, 'showBatch'])->middleware('perm:payroll.view,payroll.manage');
+        Route::get('payroll/batches/{batch}/people/{user}', [PayrollController::class, 'showItem'])->middleware('perm:payroll.view,payroll.manage');
+        Route::patch('payroll/batches/{batch}/people/{user}', [PayrollController::class, 'updateItem'])->middleware('perm:payroll.manage');
+        Route::post('payroll/batches/{batch}/people/{user}/advance', [PayrollController::class, 'itemAdvance'])->middleware('perm:payroll.manage');
+        Route::post('payroll/batches/{batch}/people/{user}/advances/{advance}/toggle', [PayrollController::class, 'itemAdvanceToggle'])->middleware('perm:payroll.manage');
+        Route::post('payroll/batches/{batch}/people/{user}/adjustment', [PayrollController::class, 'itemAdjustment'])->middleware('perm:payroll.manage');
+        Route::delete('payroll/batches/{batch}/people/{user}/adjustments/{adjustment}', [PayrollController::class, 'itemAdjustmentRemove'])->middleware('perm:payroll.manage');
         Route::post('payroll/batches/{batch}/recalculate', [PayrollController::class, 'recalculate'])->middleware('perm:payroll.manage');
         Route::post('payroll/batches/{batch}/approve', [PayrollController::class, 'approve'])->middleware('perm:payroll.approve');
         Route::post('payroll/batches/{batch}/paid', [PayrollController::class, 'markPaid'])->middleware('perm:payroll.manage');

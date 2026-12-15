@@ -26,11 +26,11 @@ class PayrollTest extends TestCase
     }
 
     /** An employee with a salary and an October of attendance: 29 days present (2 absent), 60 late minutes, 120 extra minutes. */
-    private function employee(string $type = 'monthly', float $salary = 3000): User
+    private function employee(string $type = 'monthly', float $salary = 3000, string $nid = '401234567'): User
     {
         $u = $this->makeUser(Role::EMPLOYEE, $this->branch, ['name' => 'أحمد']);
         $u->employee->update(['salary_type' => $type, 'salary_amount' => $salary, 'daily_hours' => 8, 'hire_date' => '2026-01-01',
-            'payment_method' => 'wallet', 'provider' => 'PalPay', 'account_number' => '0599123456', 'national_id' => '401234567']);
+            'payment_method' => 'wallet', 'provider' => 'PalPay', 'account_number' => '0599123456', 'national_id' => $nid]);
         for ($d = 1; $d <= 29; $d++) {
             AttendanceDay::create([
                 'user_id' => $u->id, 'branch_id' => $this->branch->id, 'date' => sprintf('2026-10-%02d', $d),
@@ -185,5 +185,51 @@ class PayrollTest extends TestCase
         $this->assertEquals($res->json('totals.all.net'), collect($res->json('transfers'))->sum('total') + 0);
         $this->assertSame('PalPay', $res->json('transfers.0.provider'));
         $this->assertSame([], $res->json('missing_accounts'));
+    }
+
+    public function test_one_batch_pays_two_months_and_splits_between_methods(): void
+    {
+        $this->employee('monthly', 3000);
+        $this->actAs(Role::HR);
+        $this->postJson('/api/payroll/batches', ['month' => '2026-10', 'percent' => 50, 'branch_id' => $this->branch->id])->assertCreated();
+        // The rest of October with a quarter of November, 20% cash and 50% by bank; the rest goes to the person's wallet.
+        $res = $this->postJson('/api/payroll/batches', [
+            'month' => '2026-11', 'percent' => 25, 'branch_id' => $this->branch->id,
+            'extra_parts' => [['month' => '2026-10', 'percent' => 50]],
+            'payment_split' => [['method' => 'cash', 'percent' => 20], ['method' => 'bank', 'percent' => 50]],
+        ])->assertCreated();
+        $this->assertCount(2, $res->json('batch.parts'));
+        $line = $this->getJson('/api/payroll/batches/'.$res->json('batch.id'))->json('items.0');
+        $this->assertEquals(2250, $line['base']);
+        $this->assertEquals([['cash', 450], ['bank', 1125], ['wallet', 675]], collect($line['details']['split'])->map(fn ($x) => [$x['method'], $x['amount']])->all());
+        // October is now fully paid.
+        $this->postJson('/api/payroll/batches', ['month' => '2026-10', 'percent' => 1, 'branch_id' => $this->branch->id])->assertStatus(422);
+    }
+
+    public function test_one_person_gets_own_split_daily_wage_advance_and_deduction(): void
+    {
+        $emp = $this->employee('monthly', 3000);
+        $other = $this->employee('monthly', 2000, '401234568');
+        $this->actAs(Role::HR);
+        $id = $this->postJson('/api/payroll/batches', ['month' => '2026-10', 'percent' => 100, 'branch_id' => $this->branch->id])->json('batch.id');
+        $item = "{$id}/people/{$emp->id}";
+
+        $this->patchJson("/api/payroll/batches/{$item}", ['split' => [['method' => 'cash', 'amount' => 500]], 'daily' => ['days' => 20, 'rate' => 100]])
+            ->assertOk()->assertJsonPath('item.base', 2000);
+        $res = $this->postJson("/api/payroll/batches/{$item}/advance", ['amount' => 600, 'installment' => 200, 'reason' => 'طارئ'])->assertOk();
+        $this->assertEquals(200, $res->json('item.advance_deduction'));
+        $res = $this->postJson("/api/payroll/batches/{$item}/adjustment", ['type' => 'deduction', 'amount' => 100, 'reason' => 'عهدة'])->assertOk();
+        $this->assertEquals(1700, $res->json('item.net'));
+        $this->assertEquals([['cash', 500], ['wallet', 1200]], collect($res->json('item.details.split'))->map(fn ($x) => [$x['method'], $x['amount']])->all());
+        $this->assertEquals(200, $res->json('item.details.advances.0.amount'));
+
+        // The other person is untouched, and the batch total follows.
+        $batch = $this->getJson("/api/payroll/batches/{$id}");
+        $this->assertEquals(2000, collect($batch->json('items'))->firstWhere('user.id', $other->id)['net']);
+        $this->assertEquals(3700, $batch->json('batch.total_net'));
+
+        // A full recalculation keeps what was set for the person.
+        $this->postJson("/api/payroll/batches/{$id}/recalculate")->assertOk();
+        $this->assertEquals(1700, collect($this->getJson("/api/payroll/batches/{$id}")->json('items'))->firstWhere('user.id', $emp->id)['net']);
     }
 }

@@ -199,8 +199,29 @@ class PayrollController extends Controller
             'percent' => ['required', 'numeric', 'min:1', 'max:100'],
             'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->whereNull('deleted_at')],
             'title' => ['nullable', 'string', 'max:120'],
+            // Other months paid in the same batch, e.g. the rest of last month.
+            'extra_parts' => ['sometimes', 'array', 'max:5'],
+            'extra_parts.*.month' => ['required', 'date_format:Y-m', 'distinct'],
+            'extra_parts.*.percent' => ['required', 'numeric', 'min:1', 'max:100'],
+            // How the money goes out: a percent or an amount for each method; the rest goes by each person's own method.
+            'payment_split' => ['sometimes', 'array', 'max:3'],
+            'payment_split.*.method' => ['required', Rule::in(array_keys(PayrollBatch::METHODS))],
+            'payment_split.*.percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'payment_split.*.amount' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
         ]);
         $this->authorizeBranch($request, 'payroll.manage', $data['branch_id'] ?? null);
+        $this->checkSplit($data['payment_split'] ?? []);
+        $extra = [];
+        foreach ($data['extra_parts'] ?? [] as $i => $part) {
+            if ($part['month'] === $data['month']) {
+                throw ValidationException::withMessages(["extra_parts.$i.month" => 'هذا الشهر هو شهر الدفعة نفسه.']);
+            }
+            $usedThere = $this->usedPercent($part['month'], $data['branch_id'] ?? null);
+            if ($usedThere + $part['percent'] > 100.001) {
+                throw ValidationException::withMessages(["extra_parts.$i.percent" => 'مجموع دفعات '.$this->monthName($part['month']).' يتجاوز 100%. المتبقي: '.max(0, 100 - $usedThere).'%.']);
+            }
+            $extra[] = ['month' => $part['month'], 'percent' => (float) $part['percent'], 'is_final' => abs($usedThere + $part['percent'] - 100) < 0.001];
+        }
         $used = $this->usedPercent($data['month'], $data['branch_id'] ?? null);
         if ($used + $data['percent'] > 100.001) {
             throw ValidationException::withMessages(['percent' => 'مجموع دفعات هذا الشهر يتجاوز 100%. المتبقي: '.max(0, 100 - $used).'%.']);
@@ -216,7 +237,8 @@ class PayrollController extends Controller
         $n = PayrollBatch::where('month', $data['month'])->where('branch_id', $data['branch_id'] ?? null)->count() + 1;
         $batch = PayrollBatch::create([
             'month' => $data['month'], 'percent' => $data['percent'], 'branch_id' => $data['branch_id'] ?? null, 'is_final' => $final, 'status' => 'draft',
-            'advance_ids' => $ids, 'title' => ($data['title'] ?? null) ?: 'رواتب '.$this->monthName($data['month'])." · الدفعة {$n}", 'created_by' => $request->user()->id,
+            'advance_ids' => $ids, 'extra_parts' => $extra ?: null, 'payment_split' => ($data['payment_split'] ?? null) ?: null,
+            'title' => ($data['title'] ?? null) ?: 'رواتب '.collect([$data['month'], ...array_column($extra, 'month')])->sort()->map(fn ($m) => $this->monthName($m))->join(' و')." · الدفعة {$n}", 'created_by' => $request->user()->id,
         ]);
         $batch = $this->svc->calculate($batch);
         Audit::log('payroll.batch_created', $batch, null, ['month' => $batch->month, 'percent' => $batch->percent, 'total' => $batch->total_net], null, $batch->branch_id);
@@ -380,6 +402,149 @@ class PayrollController extends Controller
 
     // ---------------- The employee's own pay ----------------
 
+    /** Changes for one person in a draft batch: how their pay is split, or a daily wage for this batch. */
+    public function updateItem(Request $request, PayrollBatch $batch, User $user): JsonResponse
+    {
+        $item = $this->lineOf($batch, $user);
+        $this->authorizeBranch($request, 'payroll.manage', $batch->branch_id);
+        abort_unless($batch->status === 'draft', 422, 'لا يمكن تعديل دفعة معتمدة.');
+        $data = $request->validate([
+            'split' => ['present', 'nullable', 'array', 'max:3'],
+            'split.*.method' => ['required', Rule::in(array_keys(PayrollBatch::METHODS))],
+            'split.*.percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'split.*.amount' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'daily' => ['present', 'nullable', 'array'],
+            'daily.days' => ['required_with:daily', 'numeric', 'min:0', 'max:62'],
+            'daily.rate' => ['required_with:daily', 'numeric', 'min:0', 'max:10000'],
+        ]);
+        $this->checkSplit($data['split'] ?? []);
+        $all = $batch->overrides ?? [];
+        $own = array_filter(['split' => $data['split'] ?: null, 'daily' => $data['daily'] ?: null]);
+        if ($own) {
+            $all[(string) $item->user_id] = $own;
+        } else {
+            unset($all[(string) $item->user_id]);
+        }
+        $batch->forceFill(['overrides' => $all ?: null])->save();
+        Audit::log('payroll.item_changed', $item->user, null, $own, null, $batch->branch_id);
+
+        return $this->freshLine($batch, $item->user_id);
+    }
+
+    /** A new advance for this person only, with its first instalment taken in this batch. */
+    public function itemAdvance(Request $request, PayrollBatch $batch, User $user): JsonResponse
+    {
+        $item = $this->lineOf($batch, $user);
+        $this->authorizeBranch($request, 'payroll.manage', $batch->branch_id);
+        abort_unless(Access::allowsBranch($request->user(), 'payroll.deductions', $batch->branch_id), 403, 'قرار السلف لمن يملك صلاحية خصومات الرواتب.');
+        abort_unless($batch->status === 'draft', 422, 'لا يمكن تعديل دفعة معتمدة.');
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:1', 'max:1000000'],
+            'installment' => ['required', 'numeric', 'min:1', 'lte:amount'],
+            'reason' => ['nullable', 'string', 'max:300'],
+        ]);
+        $adv = Advance::create($data + ['user_id' => $item->user_id, 'branch_id' => $item->user->branch_id, 'start_month' => $batch->month, 'created_by' => $request->user()->id]);
+        $batch->forceFill(['advance_ids' => [...($batch->advance_ids ?? []), $adv->id]])->save();
+        Audit::log('payroll.advance_added', $item->user, null, ['amount' => $adv->amount, 'installment' => $adv->installment, 'batch' => $batch->id], $adv->reason, $batch->branch_id);
+
+        return $this->freshLine($batch, $item->user_id);
+    }
+
+    /** Takes (or stops taking) an instalment of one of this person's advances in this batch. */
+    public function itemAdvanceToggle(Request $request, PayrollBatch $batch, User $user, Advance $advance): JsonResponse
+    {
+        $item = $this->lineOf($batch, $user);
+        $this->authorizeBranch($request, 'payroll.manage', $batch->branch_id);
+        abort_unless(Access::allowsBranch($request->user(), 'payroll.deductions', $batch->branch_id), 403, 'قرار السلف لمن يملك صلاحية خصومات الرواتب.');
+        abort_unless($batch->status === 'draft' && $advance->user_id === $item->user_id, 422);
+        $ids = collect($batch->advance_ids ?? []);
+        $ids = $ids->contains($advance->id) ? $ids->reject(fn ($id) => $id === $advance->id) : $ids->push($advance->id);
+        $batch->forceFill(['advance_ids' => $ids->values()->all()])->save();
+
+        return $this->freshLine($batch, $item->user_id);
+    }
+
+    /** A deduction or a bonus for this person only, in one of the months the batch pays. */
+    public function itemAdjustment(Request $request, PayrollBatch $batch, User $user): JsonResponse
+    {
+        $item = $this->lineOf($batch, $user);
+        $this->authorizeBranch($request, 'payroll.manage', $batch->branch_id);
+        abort_unless($batch->status === 'draft', 422, 'لا يمكن تعديل دفعة معتمدة.');
+        $data = $request->validate([
+            'type' => ['required', Rule::in(['deduction', 'bonus'])],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:1000000'],
+            'reason' => ['required', 'string', 'min:2', 'max:300'],
+        ]);
+        if ($data['type'] === 'deduction') {
+            abort_unless(Access::allowsBranch($request->user(), 'payroll.deductions', $batch->branch_id), 403, 'قرار الخصم لمن يملك صلاحية خصومات الرواتب.');
+        }
+        PayrollAdjustment::create($data + ['user_id' => $item->user_id, 'branch_id' => $item->user->branch_id, 'month' => $batch->month, 'created_by' => $request->user()->id]);
+        Audit::log('payroll.adjustment_added', $item->user, null, ['type' => $data['type'], 'amount' => $data['amount'], 'batch' => $batch->id], $data['reason'], $batch->branch_id);
+
+        return $this->freshLine($batch, $item->user_id);
+    }
+
+    /** Removes a deduction or bonus that this batch has taken for one person. */
+    public function itemAdjustmentRemove(Request $request, PayrollBatch $batch, User $user, PayrollAdjustment $adjustment): JsonResponse
+    {
+        $item = $this->lineOf($batch, $user);
+        $this->authorizeBranch($request, 'payroll.manage', $batch->branch_id);
+        abort_unless($batch->status === 'draft' && $adjustment->user_id === $item->user_id && $adjustment->batch_id === $batch->id, 422);
+        Audit::log('payroll.adjustment_removed', $item->user, ['type' => $adjustment->type, 'amount' => $adjustment->amount], null, $adjustment->reason, $batch->branch_id);
+        $adjustment->delete();
+
+        return $this->freshLine($batch, $item->user_id);
+    }
+
+    /** One person's sheet in a batch: their line plus what can be changed for them. */
+    public function showItem(Request $request, PayrollBatch $batch, User $user): JsonResponse
+    {
+        $this->authorizeBranch($request, 'payroll.view', $batch->branch_id, true);
+
+        return response()->json($this->itemSheet($batch, $this->lineOf($batch, $user)));
+    }
+
+    private function lineOf(PayrollBatch $batch, User $user): PayrollItem
+    {
+        return PayrollItem::where('batch_id', $batch->id)->where('user_id', $user->id)->with('user')->firstOrFail();
+    }
+
+    private function freshLine(PayrollBatch $batch, int $userId): JsonResponse
+    {
+        $batch = $this->svc->recalculateUser($batch, User::findOrFail($userId));
+        $item = PayrollItem::where('batch_id', $batch->id)->where('user_id', $userId)->firstOrFail();
+
+        return response()->json($this->itemSheet($batch, $item));
+    }
+
+    private function itemSheet(PayrollBatch $batch, PayrollItem $item): array
+    {
+        $ids = $batch->advance_ids ?? [];
+
+        return [
+            'batch' => $this->presentBatch($batch->loadMissing('branch:id,name')),
+            'item' => $this->presentItem($item->loadMissing('user:id,name')),
+            'override' => ($batch->overrides ?? [])[(string) $item->user_id] ?? null,
+            'adjustments' => PayrollAdjustment::where('batch_id', $batch->id)->where('user_id', $item->user_id)->get()
+                ->map(fn ($a) => ['id' => $a->id, 'type' => $a->type, 'amount' => (float) $a->amount, 'reason' => $a->reason, 'month' => $a->month]),
+            'advances' => Advance::where('user_id', $item->user_id)->get()->map(fn ($a) => $this->presentAdvance($a) + ['in_batch' => in_array($a->id, $ids, true)])
+                ->filter(fn ($a) => $a['in_batch'] || $a['remaining'] > 0)->values(),
+            'methods' => PayrollBatch::METHODS,
+        ];
+    }
+
+    private function checkSplit(array $rules): void
+    {
+        foreach ($rules as $i => $r) {
+            if (($r['percent'] ?? null) === null && ($r['amount'] ?? null) === null) {
+                throw ValidationException::withMessages(["split.$i" => 'حدّد نسبة أو مبلغاً لكل طريقة صرف.']);
+            }
+        }
+        if (collect($rules)->sum(fn ($r) => (float) ($r['percent'] ?? 0)) > 100.001) {
+            throw ValidationException::withMessages(['split' => 'مجموع النسب أكثر من 100%.']);
+        }
+    }
+
     public function mine(Request $request): JsonResponse
     {
         $items = PayrollItem::where('user_id', $request->user()->id)
@@ -460,7 +625,11 @@ class PayrollController extends Controller
 
     private function usedPercent(string $month, ?int $branchId): float
     {
-        return (float) PayrollBatch::where('month', $month)->where('branch_id', $branchId)->sum('percent');
+        $own = (float) PayrollBatch::where('month', $month)->where('branch_id', $branchId)->sum('percent');
+        $extra = PayrollBatch::where('branch_id', $branchId)->whereNotNull('extra_parts')->get(['extra_parts'])
+            ->sum(fn ($b) => collect($b->extra_parts)->where('month', $month)->sum('percent'));
+
+        return $own + (float) $extra;
     }
 
     private function allowed(Request $request, string $permission, ?int $branchId): bool
@@ -511,6 +680,7 @@ class PayrollController extends Controller
     {
         return [
             'id' => $b->id, 'title' => $b->title, 'month' => $b->month, 'percent' => $b->percent, 'is_final' => $b->is_final,
+            'parts' => $b->parts(), 'payment_split' => $b->payment_split ?? [],
             'branch' => $b->branch?->only('id', 'name'), 'status' => $b->status, 'total_net' => $b->total_net,
             'employees_count' => $b->employees_count,
             'created_by' => $b->relationLoaded('creator') ? $b->creator?->name : null,

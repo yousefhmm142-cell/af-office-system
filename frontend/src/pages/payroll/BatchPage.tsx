@@ -72,7 +72,7 @@ export function BatchPage() {
         <div className="af-hero-main">
           <small>صافي الدفعة</small>
           <b className="num">{fmt(batch.total_net)}</b>
-          <small>شيكل · {staffCount(batch.employees_count)} · {batch.percent}% من الشهر</small>
+          <small>شيكل · {staffCount(batch.employees_count)} · {(batch.parts ?? [{ month: batch.month, percent: batch.percent }]).map((p) => `${p.percent}% من ${monthLabel(p.month)}`).join(' + ')}</small>
         </div>
         <ol className="af-timeline" aria-label="مراحل الدفعة">
           {steps.map(([label, done], i) => <li key={label} data-done={done || undefined}><span className="num">{i + 1}</span>{label}</li>)}
@@ -131,8 +131,8 @@ export function BatchPage() {
             {items.map((i) => (
               <Fragment key={i.id}>
                 <tr className={open === i.id ? 'open' : undefined}>
-                  <td><b>{i.user?.name}</b>{i.objection && i.objection.status !== 'resolved' && <span className="ps-flag" title={i.objection.note}>ملاحظة</span>}{i.acknowledged_at && <span className="ps-flag ok" title="أقرّ باستلام الكشف">أقرّ</span>}<small className="af-sub">{TYPE[i.salary_type] ?? i.salary_type} · {fmt(i.salary_amount)}</small></td>
-                  <td>{i.payment?.account_number ? <>{i.payment.provider ?? (i.payment.method === 'bank' ? 'بنك' : 'محفظة')}<small className="af-sub num" dir="ltr">{i.payment.account_number}</small></> : <span className="af-missing">غير محدد</span>}</td>
+                  <td><Link className="af-person" to={`/payroll/${batch.id}/people/${i.user?.id}`}><b>{i.user?.name}</b></Link>{i.objection && i.objection.status !== 'resolved' && <span className="ps-flag" title={i.objection.note}>ملاحظة</span>}{i.acknowledged_at && <span className="ps-flag ok" title="أقرّ باستلام الكشف">أقرّ</span>}<small className="af-sub">{TYPE[i.salary_type] ?? i.salary_type} · {fmt(i.salary_amount)}</small></td>
+                  <td>{i.details?.split && i.details.split.length > 1 ? <span className="af-split">{i.details.split.map((x) => <small key={x.method}>{x.label} <b className="num">{fmt(x.amount)}</b></small>)}</span> : i.payment?.account_number ? <>{i.payment.provider ?? (i.payment.method === 'bank' ? 'بنك' : 'محفظة')}<small className="af-sub num" dir="ltr">{i.payment.account_number}</small></> : <span className="af-missing">غير محدد</span>}</td>
                   <td className="num">{fmt(i.base)}</td>
                   <td className="num plus">{i.overtime + i.bonuses > 0 ? `+${fmt(i.overtime + i.bonuses)}` : '—'}</td>
                   <td className="num minus">{i.auto_deductions + i.manual_deductions > 0 ? `−${fmt(i.auto_deductions + i.manual_deductions)}` : '—'}</td>

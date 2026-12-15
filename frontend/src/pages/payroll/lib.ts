@@ -3,6 +3,8 @@ export interface Batch {
   id: number; title: string; month: string; percent: number; is_final: boolean; branch: { id: number; name: string } | null
   status: BatchStatus; total_net: number; employees_count: number; created_by: string | null; approved_by: string | null
   approved_at: string | null; paid_at: string | null; calculated_at: string | null; created_at: string | null
+  parts?: Array<{ month: string; percent: number; is_final: boolean }>
+  payment_split?: Array<{ method: string; percent: number | null; amount: number | null }>
 }
 export interface Payment {
   national_id: string | null; phone: string | null; method: 'wallet' | 'bank' | null; provider: string | null
@@ -13,7 +15,11 @@ export interface Item {
   base: number; overtime: number; bonuses: number; auto_deductions: number; manual_deductions: number; advance_deduction: number; net: number
   details: {
     present_days: number; absent_days: number; late_minutes: number; overtime_minutes: number; late_amount: number; absence_amount: number
-    hourly: number; adjustments: Array<{ type: 'deduction' | 'bonus'; amount: number; reason: string }>; notes: string[]
+    hourly: number; adjustments: Array<{ type: 'deduction' | 'bonus'; amount: number; reason: string; month?: string }>; notes: string[]
+    parts?: Array<{ month: string; percent: number; base: number; overtime: number; present_days: number }>
+    advances?: Array<{ id: number; amount: number; total: number; left_after: number; reason: string | null }>
+    daily?: { days: number; rate: number } | null
+    split?: Array<{ method: string; label: string; amount: number }>
   } | null
   payment: Payment | null
   /** The employee's acknowledgement of the payslip, and their note on it. */

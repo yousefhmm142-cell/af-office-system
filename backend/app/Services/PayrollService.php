@@ -51,7 +51,7 @@ class PayrollService
     /** People paid by a batch: active or trainee, with a salary set, hired by the end of the month. */
     public function eligible(PayrollBatch $batch): Collection
     {
-        $end = CarbonImmutable::parse("{$batch->month}-01")->endOfMonth()->toDateString();
+        $end = CarbonImmutable::parse($batch->lastMonth().'-01')->endOfMonth()->toDateString();
 
         return User::query()->with('employee')
             ->when($batch->branch_id, fn ($q) => $q->where('branch_id', $batch->branch_id))
@@ -86,62 +86,100 @@ class PayrollService
         });
     }
 
+    /** Works out one person's line again after a change made for them alone (split, daily wage, advance, deduction). */
+    public function recalculateUser(PayrollBatch $batch, User $user): PayrollBatch
+    {
+        abort_unless($batch->status === 'draft', 422, 'لا يمكن تعديل دفعة معتمدة.');
+
+        return DB::transaction(function () use ($batch, $user) {
+            $batch = PayrollBatch::whereKey($batch->id)->lockForUpdate()->firstOrFail();
+            PayrollItem::where('batch_id', $batch->id)->where('user_id', $user->id)->delete();
+            PayrollAdjustment::where('batch_id', $batch->id)->where('user_id', $user->id)->update(['batch_id' => null]);
+            AdvancePayment::where('batch_id', $batch->id)->whereIn('advance_id', Advance::where('user_id', $user->id)->select('id'))->delete();
+            if ($this->eligible($batch)->contains('id', $user->id)) {
+                $this->line($batch, $user->load('employee'));
+            }
+            $items = PayrollItem::where('batch_id', $batch->id);
+            $batch->forceFill(['total_net' => round((float) (clone $items)->sum('net'), 2), 'employees_count' => (clone $items)->count(), 'calculated_at' => now()])->save();
+
+            return $batch->fresh();
+        });
+    }
+
     private function line(PayrollBatch $batch, User $user): PayrollItem
     {
         $emp = $user->employee;
-        $pct = $batch->percent / 100;
         $salary = (float) $emp->salary_amount;
         $type = $emp->salary_type;
-        $att = $this->attendanceSummary($user, $batch->month);
+        $own = ($batch->overrides ?? [])[(string) $user->id] ?? [];
         $notes = [];
 
-        $daysPerWeek = max(1, count($att['schedule']?->work_days ?? [1, 2, 3, 4, 5, 6, 7]));
-        $base = match ($type) {
-            'daily' => ($att['present_days'] + $att['leave_days_without_punch']) * $salary * $pct,
-            'weekly' => ($att['present_days'] + $att['leave_days_without_punch']) * ($salary / $daysPerWeek) * $pct,
-            default => $salary * $pct,
-        };
-        $hourly = match ($type) {
-            'monthly' => $att['month_work_days'] > 0 ? $salary / ($att['month_work_days'] * (float) $emp->daily_hours) : 0,
-            'weekly' => $salary / ($daysPerWeek * (float) $emp->daily_hours),
-            'daily' => $salary / (float) $emp->daily_hours,
-            default => 0,
-        };
-
+        $base = 0.0;
         $overtime = 0.0;
-        if ($batch->is_final && $emp->tracks_attendance && $type !== 'contract') {
-            $s = $this->settingsFor($user->branch_id, $batch->month);
-            $otHours = $att['overtime_minutes'] / 60;
-            if ($s->overtime_cap_hours !== null) {
-                $otHours = min($otHours, $s->overtime_cap_hours);
-            }
-            $overtime = match ($s->overtime_mode) {
-                'wage' => $otHours * $hourly * $s->overtime_value,
-                'fixed' => $otHours * $s->overtime_value,
+        $parts = [];
+        $att = null;
+        $adjustments = collect();
+        foreach ($batch->parts() as $part) {
+            $pct = $part['percent'] / 100;
+            $att = $this->attendanceSummary($user, $part['month']);
+            $daysPerWeek = max(1, count($att['schedule']?->work_days ?? [1, 2, 3, 4, 5, 6, 7]));
+            $partBase = match ($type) {
+                'daily' => ($att['present_days'] + $att['leave_days_without_punch']) * $salary * $pct,
+                'weekly' => ($att['present_days'] + $att['leave_days_without_punch']) * ($salary / $daysPerWeek) * $pct,
+                default => $salary * $pct,
+            };
+            $hourly = match ($type) {
+                'monthly' => $att['month_work_days'] > 0 ? $salary / ($att['month_work_days'] * (float) $emp->daily_hours) : 0,
+                'weekly' => $salary / ($daysPerWeek * (float) $emp->daily_hours),
+                'daily' => $salary / (float) $emp->daily_hours,
                 default => 0,
             };
-            if ($att['pending_days'] > 0) {
-                $notes[] = "{$att['pending_days']} يوم حضور لم يُعتمد بعد";
+            $partOt = 0.0;
+            if ($part['is_final'] && $emp->tracks_attendance && $type !== 'contract') {
+                $s = $this->settingsFor($user->branch_id, $part['month']);
+                $otHours = $att['overtime_minutes'] / 60;
+                if ($s->overtime_cap_hours !== null) {
+                    $otHours = min($otHours, $s->overtime_cap_hours);
+                }
+                $partOt = match ($s->overtime_mode) {
+                    'wage' => $otHours * $hourly * $s->overtime_value,
+                    'fixed' => $otHours * $s->overtime_value,
+                    default => 0,
+                };
+                if ($att['pending_days'] > 0) {
+                    $notes[] = "{$att['pending_days']} يوم حضور لم يُعتمد بعد ({$part['month']})";
+                }
             }
+            // Manual deductions and bonuses of that month that no other batch has paid.
+            $adjustments = $adjustments->merge(PayrollAdjustment::where('user_id', $user->id)->where('month', $part['month'])->whereNull('batch_id')->get());
+            $base += $partBase;
+            $overtime += $partOt;
+            $parts[] = ['month' => $part['month'], 'percent' => $part['percent'], 'base' => round($partBase, 2), 'overtime' => round($partOt, 2), 'present_days' => $att['present_days']];
         }
 
-        // Manual deductions and bonuses of this month that no other batch has paid.
-        $adjustments = PayrollAdjustment::where('user_id', $user->id)->where('month', $batch->month)->whereNull('batch_id')->get();
+        // Daily wage set for this person in this batch: days × rate replaces the worked-out base.
+        if (! empty($own['daily']['days']) && ! empty($own['daily']['rate'])) {
+            $base = (float) $own['daily']['days'] * (float) $own['daily']['rate'];
+            $notes[] = "مياومة: {$own['daily']['days']} يوم × {$own['daily']['rate']} ₪";
+        }
+
         PayrollAdjustment::whereIn('id', $adjustments->pluck('id'))->update(['batch_id' => $batch->id]);
         $bonuses = (float) $adjustments->where('type', 'bonus')->sum('amount');
         $manual = (float) $adjustments->where('type', 'deduction')->sum('amount');
 
         $gross = round($base + $overtime + $bonuses - $manual, 2);
 
-        // One instalment of each open advance, never more than what is left to pay.
+        // One instalment of each selected advance, never more than what is left to pay.
         $advanceTotal = 0.0;
-        $advances = Advance::whereIn('id', $batch->advance_ids ?? [])->where('user_id', $user->id)->where('start_month', '<=', $batch->month)->orderBy('id')->lockForUpdate()->get();
+        $advanceLines = [];
+        $advances = Advance::whereIn('id', $batch->advance_ids ?? [])->where('user_id', $user->id)->where('start_month', '<=', $batch->lastMonth())->orderBy('id')->lockForUpdate()->get();
         foreach ($advances as $adv) {
             $want = min($adv->installment, $adv->remaining($batch->id));
             $due = round(min($want, max(0, $gross - $advanceTotal)), 2);
             if ($due > 0) {
                 AdvancePayment::create(['advance_id' => $adv->id, 'batch_id' => $batch->id, 'amount' => $due]);
                 $advanceTotal += $due;
+                $advanceLines[] = ['id' => $adv->id, 'amount' => $due, 'total' => (float) $adv->amount, 'left_after' => round($adv->remaining($batch->id) - $due, 2), 'reason' => $adv->reason];
             }
             if ($due < $want) {
                 $notes[] = 'خُفّض قسط السلفة لأن الصافي لا يكفي';
@@ -166,7 +204,11 @@ class PayrollService
                 'present_days' => $att['present_days'], 'absent_days' => $att['absent_days'],
                 'late_minutes' => $att['late_minutes'], 'overtime_minutes' => $att['overtime_minutes'],
                 'late_amount' => 0, 'absence_amount' => 0,
-                'hourly' => round($hourly, 2), 'adjustments' => $adjustments->map(fn ($a) => ['type' => $a->type, 'amount' => $a->amount, 'reason' => $a->reason])->values(),
+                'hourly' => 0, 'adjustments' => $adjustments->map(fn ($a) => ['type' => $a->type, 'amount' => $a->amount, 'reason' => $a->reason, 'month' => $a->month])->values(),
+                'parts' => $parts,
+                'advances' => $advanceLines,
+                'daily' => $own['daily'] ?? null,
+                'split' => $this->split($net, $own['split'] ?? $batch->payment_split ?? [], $e->payment_method),
                 'notes' => $notes,
             ],
             'payment' => [
@@ -175,6 +217,33 @@ class PayrollService
                 'holder_national_id' => $e->account_holder_national_id, 'holder_phone' => $e->account_holder_phone,
             ],
         ]);
+    }
+
+    /**
+     * The net divided between payment methods: each entry takes a percent of the net or a fixed amount,
+     * in order; whatever is left goes by the person's own method (cash when none is set).
+     *
+     * @param  array<int, array{method: string, percent?: float|null, amount?: float|null}>  $rules
+     * @return array<int, array{method: string, label: string, amount: float}>
+     */
+    public function split(float $net, array $rules, ?string $ownMethod): array
+    {
+        $left = $net;
+        $out = [];
+        foreach ($rules as $r) {
+            $want = isset($r['percent']) && $r['percent'] !== null ? $net * ((float) $r['percent'] / 100) : (float) ($r['amount'] ?? 0);
+            $take = round(min(max(0, $want), $left), 2);
+            if ($take > 0) {
+                $out[$r['method']] = ($out[$r['method']] ?? 0) + $take;
+                $left = round($left - $take, 2);
+            }
+        }
+        if ($left > 0) {
+            $m = array_key_exists((string) $ownMethod, PayrollBatch::METHODS) ? $ownMethod : ($ownMethod === 'transfer' ? 'bank' : 'cash');
+            $out[$m] = ($out[$m] ?? 0) + $left;
+        }
+
+        return collect($out)->map(fn ($amount, $method) => ['method' => $method, 'label' => PayrollBatch::METHODS[$method] ?? $method, 'amount' => round($amount, 2)])->values()->all();
     }
 
     /** A month of attendance for one person, in Gaza days. */

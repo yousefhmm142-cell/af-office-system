@@ -28,6 +28,7 @@ const TasksBoard = lazy(page(() => import('../pages/tasks/Board'), (m) => m.Task
 const LinkPage = lazy(page(() => import('../pages/tasks/LinkPage'), (m) => m.LinkPage))
 const MyTasks = lazy(page(() => import('../pages/tasks/MyTasks'), (m) => m.MyTasks))
 const TaskSettings = lazy(page(() => import('../pages/tasks/Settings'), (m) => m.TaskSettings))
+const PersonPay = lazy(page(() => import('../pages/payroll/PersonPay'), (m) => m.PersonPay))
 const BatchPage = lazy(page(() => import('../pages/payroll/BatchPage'), (m) => m.BatchPage))
 const Extras = lazy(page(() => import('../pages/payroll/Extras'), (m) => m.Extras))
 
@@ -159,6 +160,7 @@ export const router = createBrowserRouter([
           { path: 'payroll/extras', element: <Need permission="payroll.manage"><Extras /></Need> },
           { path: 'payroll/settings', element: <Need permission="payroll.manage"><PayrollSettings /></Need> },
           { path: 'payroll/:id/sheets', element: <NeedAny permissions={['payroll.view', 'payroll.manage']}><SheetsPage /></NeedAny> },
+          { path: 'payroll/:id/people/:user', element: <NeedAny permissions={['payroll.view', 'payroll.manage']}><PersonPay /></NeedAny> },
           { path: 'payroll/:id', element: <NeedAny permissions={['payroll.view', 'payroll.manage']}><BatchPage /></NeedAny> },
           { path: 'distribution', element: <Need permission="distribution.view"><DistributionReportPage /></Need> },
           { path: 'distribution/history', element: <Need permission="distribution.view"><DistributionHistoryPage /></Need> },

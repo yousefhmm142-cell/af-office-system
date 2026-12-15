@@ -12,7 +12,7 @@ class PayrollBatch extends Model
     use HasUuid;
 
     protected $fillable = [
-        'advance_ids', 'uuid', 'branch_id', 'month', 'percent', 'is_final', 'title', 'status', 'total_net', 'employees_count',
+        'advance_ids', 'extra_parts', 'payment_split', 'overrides', 'uuid', 'branch_id', 'month', 'percent', 'is_final', 'title', 'status', 'total_net', 'employees_count',
         'created_by', 'approved_by', 'approved_at', 'paid_by', 'paid_at', 'calculated_at',
     ];
 
@@ -20,6 +20,9 @@ class PayrollBatch extends Model
     {
         return [
             'advance_ids' => 'array',
+            'extra_parts' => 'array',
+            'payment_split' => 'array',
+            'overrides' => 'array',
             'percent' => 'float',
             'is_final' => 'boolean',
             'total_net' => 'float',
@@ -28,6 +31,21 @@ class PayrollBatch extends Model
             'paid_at' => 'datetime',
             'calculated_at' => 'datetime',
         ];
+    }
+
+    public const METHODS = ['cash' => 'نقدي', 'bank' => 'تحويل بنكي', 'wallet' => 'محفظة إلكترونية'];
+
+    /** Every month this batch pays: its own month first, then any other months added to it. */
+    public function parts(): array
+    {
+        return [['month' => $this->month, 'percent' => (float) $this->percent, 'is_final' => (bool) $this->is_final],
+            ...array_map(fn ($p) => ['month' => $p['month'], 'percent' => (float) $p['percent'], 'is_final' => (bool) ($p['is_final'] ?? false)], $this->extra_parts ?? [])];
+    }
+
+    /** The last month the batch pays. */
+    public function lastMonth(): string
+    {
+        return collect($this->parts())->max('month');
     }
 
     public function items(): HasMany

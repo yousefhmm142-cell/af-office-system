@@ -15,6 +15,7 @@ import { Loading } from '../../ui/PageHead'
 import { Button } from '../../ui/primitives'
 import { useToast } from '../../ui/Toast'
 import { fmt, monthLabel, prevMonth, STATUS, thisMonth, type Batch } from './lib'
+import { cleanSplit, SplitEditor, type SplitRule } from './Split'
 
 const STATUS_HUE: Record<string, Hue> = { draft: 'amber', approved: 'sky', paid: 'mint' }
 
@@ -179,6 +180,8 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
   const advances = useLoad<{ advances: {id:number; user:{name:string}; branch_id:number; start_month:string; remaining:number; installment:number}[] }>(can(me, 'payroll.deductions') ? '/payroll/advances' : null)
   const [advanceIds, setAdvanceIds] = useState<number[]>([])
   const [custom, setCustom] = useState('')
+  const [extra, setExtra] = useState<Array<{ month: string; percent: string }>>([])
+  const [split, setSplit] = useState<SplitRule[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -203,7 +206,8 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
   async function create() {
     setBusy(true); setError(null)
     try {
-      const res = await api<{ batch: Batch }>('/payroll/batches', { method: 'POST', body: { month, percent: chosen, advance_ids: advanceIds, branch_id: branchId ? Number(branchId) : null } })
+      const res = await api<{ batch: Batch }>('/payroll/batches', { method: 'POST', body: { month, percent: chosen, advance_ids: advanceIds, branch_id: branchId ? Number(branchId) : null,
+        extra_parts: extra.filter((x) => x.month && Number(x.percent) > 0).map((x) => ({ month: x.month, percent: Number(x.percent) })), payment_split: cleanSplit(split) } })
       toast('أُنشئت الدفعة وحُسبت')
       navigate(`/payroll/${res.batch.id}`)
     } catch (e) {
@@ -221,7 +225,7 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
           <SummaryAside title="ملخص الدفعة" bigLabel="نسبة الدفعة من راتب الشهر"
             big={<span className="pw-big"><span className="num">{chosen || 0}<small>%</small></span>{plan && plan.fixed_total > 0 && <em className="num">≈ {fmt(share)} ₪</em>}</span>}
             rows={[
-              ['الشهر', monthLabel(month)],
+              ['الشهر', extra.some((x) => x.month) ? [month, ...extra.filter((x) => x.month).map((x) => x.month)].map(monthLabel).join(' + ') : monthLabel(month)],
               ['الفرع', branchId ? branches.data?.branches.find((b) => String(b.id) === branchId)?.name ?? '' : 'جميع الفروع'],
               ['الموظفون', plan ? <span className="num">{plan.employees}</span> : ''],
               ['صُرف من الشهر قبلها', plan ? <span className="num">{plan.used}%</span> : ''],
@@ -285,6 +289,30 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
                 </p>
               </>
             )}
+          </div>
+        </li>
+        <li className="nxw-step">
+          <span className="nxw-n"><Plus size={14} /></span>
+          <div className="nxw-body">
+            <h3>أشهر أخرى في نفس الدفعة <small>(اختياري)</small></h3>
+            <p className="nxw-hint">مثلاً: باقي راتب الشهر الماضي مع جزء من هذا الشهر في كشف واحد.</p>
+            {extra.map((x, i) => (
+              <div key={i} className="pay-extra">
+                <MonthField value={x.month} onChange={(m) => setExtra(extra.map((y, n) => (n === i ? { ...y, month: m } : y)))} aria-label="الشهر" />
+                <label className="pay-extra-pct"><input className="input num" inputMode="decimal" value={x.percent} placeholder="النسبة" aria-label="النسبة"
+                  onChange={(e) => setExtra(extra.map((y, n) => (n === i ? { ...y, percent: e.target.value.replace(/[^0-9.]/g, '') } : y)))} /><span>%</span></label>
+                <button type="button" className="icon-btn" aria-label="حذف" onClick={() => setExtra(extra.filter((_, n) => n !== i))}>×</button>
+              </div>
+            ))}
+            {extra.length < 3 && <button type="button" className="pay-split-add" onClick={() => setExtra([...extra, { month: prevMonth(month), percent: '50' }])}><Plus size={15} /> إضافة شهر</button>}
+          </div>
+        </li>
+        <li className="nxw-step">
+          <span className="nxw-n"><Wallet size={14} /></span>
+          <div className="nxw-body">
+            <h3>طريقة الصرف <small>(اختياري)</small></h3>
+            <p className="nxw-hint">قسّم صافي كل موظف بين الكاش والبنك والمحفظة بنسبة أو مبلغ. ويمكن تغييرها لموظف بعينه من صفحته داخل الدفعة.</p>
+            <SplitEditor value={split} onChange={setSplit} />
           </div>
         </li>
         {can(me, 'payroll.deductions') && (() => {
