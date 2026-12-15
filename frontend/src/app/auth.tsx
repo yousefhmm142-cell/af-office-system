@@ -126,3 +126,6 @@ export function scopeOf(user: User, permission: string): Scope | null {
   return user.permissions?.[permission] ?? null
 }
 export const can = (user: User, permission: string) => scopeOf(user, permission) !== null
+
+/** The super admin and HR: every permission, every branch. */
+export const isFull = (user: User) => user.role?.key === 'super_admin' || user.role?.key === 'hr'

@@ -9,7 +9,7 @@ class Department extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['name', 'sort_order', 'is_active'];
+    protected $fillable = ['name', 'kind', 'sort_order', 'is_active'];
 
     protected function casts(): array
     {

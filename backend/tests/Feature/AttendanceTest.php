@@ -229,7 +229,7 @@ class AttendanceTest extends TestCase
     public function test_only_the_branch_manager_approves_the_office_network(): void
     {
         $point = AttendancePoint::create(['branch_id' => $this->branch->id, 'name' => 'المكتب']);
-        $this->actAs(Role::HR);
+        $this->actAs(Role::FINANCE);
         $this->postJson("/api/attendance/points/{$point->id}/network")->assertForbidden();
         $this->actAs(Role::BRANCH_MANAGER, $this->makeBranch('ثاني'));
         $this->postJson("/api/attendance/points/{$point->id}/network")->assertForbidden();

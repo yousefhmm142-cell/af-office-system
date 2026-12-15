@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { api, ApiError } from '../../api/client'
 import type { Branch } from '../../api/types'
-import { scopeOf, useUser } from '../../app/auth'
+import { scopeOf, useUser, isFull } from '../../app/auth'
 import { useLoad } from '../../lib/useLoad'
 import { ErrorBanner, Switch } from '../../ui/Field'
 import { Loading, PageHead } from '../../ui/PageHead'
@@ -71,7 +71,7 @@ export function TaskSettings() {
             {data?.types.map((t) => (
               <div key={t.id} className="row af-kv">
                 <span className="row-label">{t.name}<small className="af-sub">{t.branch_id ? 'لهذا الفرع' : 'لكل الفروع'}</small></span>
-                {(t.branch_id || me.role?.key === 'super_admin') && <Switch label={t.is_active ? 'مفعّل' : 'متوقف'} on={t.is_active} onChange={(v) => void call(`/task-types/${t.id}`, 'PATCH', { is_active: v }, 'حُفظ')} />}
+                {(t.branch_id || isFull(me)) && <Switch label={t.is_active ? 'مفعّل' : 'متوقف'} on={t.is_active} onChange={(v) => void call(`/task-types/${t.id}`, 'PATCH', { is_active: v }, 'حُفظ')} />}
               </div>
             ))}
           </div>

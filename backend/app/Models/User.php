@@ -67,7 +67,7 @@ class User extends Authenticatable
 
     public function isSuperAdmin(): bool
     {
-        return $this->role?->key === Role::SUPER_ADMIN;
+        return in_array($this->role?->key, Role::FULL, true);
     }
 
     public function level(): int

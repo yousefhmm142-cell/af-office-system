@@ -201,7 +201,7 @@ class CommandController extends Controller
         }
 
         return response()->json([
-            'gm' => in_array($role, ['management', 'super_admin'], true)
+            'gm' => in_array($role, ['management', 'super_admin', 'hr'], true)
                 ? app(CommandOperations::class)->build($now, $names, $off, $board,
                     ['late_repeat' => $lateRepeat, 'absent_streak' => $absent],
                     ['this' => $sum($thisWeek), 'last' => $sum($lastWeek)], $attendance)
@@ -253,7 +253,7 @@ class CommandController extends Controller
     /** One branch's generation and distribution day by day, for the general manager's chart. */
     public function branchOperations(Request $request, Branch $branch, AttendanceService $svc, CommandOperations $ops): JsonResponse
     {
-        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin'], true), 403, 'ليست لديك صلاحية.');
+        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin', 'hr'], true), 403, 'ليست لديك صلاحية.');
         $data = $request->validate(['days' => ['nullable', 'integer', 'between:7,90']]);
         $today = $svc->now()->toDateString();
         $from = $svc->now()->subDays(($data['days'] ?? 30) - 1)->toDateString();
@@ -278,7 +278,7 @@ class CommandController extends Controller
     /** Every branch's generation, distribution, fuel and peak load day by day, so the general manager can compare them. */
     public function operationsOverview(Request $request, AttendanceService $svc, CommandOperations $ops): JsonResponse
     {
-        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin'], true), 403, 'ليست لديك صلاحية.');
+        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin', 'hr'], true), 403, 'ليست لديك صلاحية.');
         $data = $request->validate(['days' => ['nullable', 'integer', 'between:7,90']]);
         $today = $svc->now()->toDateString();
         $from = $svc->now()->subDays(($data['days'] ?? 14) - 1)->toDateString();
@@ -314,7 +314,7 @@ class CommandController extends Controller
     /** One branch exactly as its manager sees it on the home page (reports, generators, sheets), read-only for the general manager. */
     public function branchHome(Request $request, Branch $branch, AttendanceService $svc): JsonResponse
     {
-        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin'], true), 403, 'ليست لديك صلاحية.');
+        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin', 'hr'], true), 403, 'ليست لديك صلاحية.');
         $modules = BranchModule::where('branch_id', $branch->id)->pluck('is_enabled', 'module');
         $data = BranchOperationsController::generationData($branch->id, $modules['generation'] ?? true, $modules['distribution'] ?? true,
             CarbonImmutable::parse($svc->now()->toDateString(), config('app.business_timezone')));

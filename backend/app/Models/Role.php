@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Role extends Model
 {
     public const SUPER_ADMIN = 'super_admin';
+
+    /** Roles that hold every permission in every branch: the super admin and HR (the same account in practice). */
+    public const FULL = ['super_admin', 'hr'];
     public const MANAGEMENT = 'management';
     public const FINANCE = 'finance';
     public const HR = 'hr';

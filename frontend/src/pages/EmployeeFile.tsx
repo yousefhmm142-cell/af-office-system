@@ -332,7 +332,7 @@ function PersonalDialog({ file, part, onClose, onSaved, onboarding = false, uplo
 
 function JobDialog({ file, onClose, onSaved }: { file: File_; onClose(): void; onSaved(f: File_): void }) {
   const j = file.job
-  const deps = useLoad<{ departments: Array<{ id: number; name: string; is_active: boolean }> }>(file.user.branch ? `/departments?branch_id=${file.user.branch.id}` : '/departments')
+  const deps = useLoad<{ departments: Array<{ id: number; name: string; kind?: string; is_active: boolean }> }>(file.user.branch ? `/departments?branch_id=${file.user.branch.id}` : '/departments')
   const schedules = useLoad<{ schedules: Schedule[] }>(file.user.branch ? `/schedules?branch_id=${file.user.branch.id}` : null)
   const [form, setForm] = useState({
     job_title: j.job_title ?? '', department_id: String(j.department_id ?? ''), work_schedule_id: String(j.work_schedule_id ?? ''),
@@ -360,7 +360,10 @@ function JobDialog({ file, onClose, onSaved }: { file: File_; onClose(): void; o
           <Field label="المسمى الوظيفي" error={fields.job_title}>{(id) => <input id={id} className="input" value={form.job_title} onChange={(e) => set('job_title', e.target.value)} placeholder="مثال: محصّل، كهربائي" />}</Field>
           <Field label="القسم" error={fields.department_id}>{(id) => (
             <ChoiceField id={id} className="input select" value={form.department_id} onChange={(e) => set('department_id', e.target.value)}>
-              <option value="">—</option>{deps.data?.departments.filter((d) => d.is_active || String(d.id) === form.department_id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              <option value="">—</option>{([['admin', 'الأقسام الإدارية'], ['field', 'الأقسام الميدانية والتشغيلية']] as const).map(([k, label]) => {
+                const list = (deps.data?.departments ?? []).filter((d) => (d.kind ?? 'field') === k && (d.is_active || String(d.id) === form.department_id))
+                return list.length ? <optgroup key={k} label={label}>{list.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup> : null
+              })}
             </ChoiceField>)}</Field>
         </div>
         <div className="field">

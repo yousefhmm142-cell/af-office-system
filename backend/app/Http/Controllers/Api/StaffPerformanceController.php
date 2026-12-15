@@ -14,7 +14,7 @@ class StaffPerformanceController extends Controller
 {
     public function __invoke(Request $request, AttendanceService $svc): JsonResponse
     {
-        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin'], true), 403, 'ليست لديك صلاحية.');
+        abort_unless(in_array($request->user()->role?->key, ['management', 'super_admin', 'hr'], true), 403, 'ليست لديك صلاحية.');
         $days = $request->validate(['days' => ['nullable', 'integer', 'between:7,90']])['days'] ?? 30;
         $to = $svc->now()->toDateString();
         $from = $svc->now()->subDays($days - 1)->toDateString();

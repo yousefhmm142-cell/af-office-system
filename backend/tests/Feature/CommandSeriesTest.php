@@ -80,7 +80,7 @@ class CommandSeriesTest extends TestCase
     public function test_others_are_refused(): void
     {
         $branch = $this->makeBranch('البريج');
-        foreach ([[Role::HR, null], [Role::BRANCH_MANAGER, $branch], [Role::FINANCE, null]] as [$role, $home]) {
+        foreach ([[Role::BRANCH_MANAGER, $branch], [Role::FINANCE, null]] as [$role, $home]) {
             $this->actAs($role, $home);
             $this->getJson("/api/command/branches/{$branch->id}/operations")->assertForbidden();
             $this->getJson('/api/command/operations-overview')->assertForbidden();

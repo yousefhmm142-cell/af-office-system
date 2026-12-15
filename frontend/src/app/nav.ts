@@ -1,7 +1,7 @@
 import { Network, FileBarChart, FileText, FolderOpen, Inbox, Building2, CalendarCheck2, ClipboardCheck, ClipboardList, ListTodo, History, House, IdCard, KeyRound, Mail, Settings, UserRound, Users, UsersRound, Wallet, WalletCards, Zap, LayoutGrid, Stamp } from 'lucide-react'
 import { t } from '../lib/i18n'
 import type { User } from '../api/types'
-import { can, scopeOf } from './auth'
+import { can, scopeOf, isFull } from './auth'
 
 export interface NavItem { to: string; label: string; icon: typeof House }
 
@@ -9,7 +9,7 @@ export function navFor(user: User): NavItem[] {
   const items: NavItem[] = [{ to: '/', label: t('الرئيسية'), icon: House }]
   if (user.branch && user.modules?.includes('tasks') && user.field_worker) items.push({ to: '/my-tasks', label: t('مهامي'), icon: ListTodo })
   if (user.branch && user.modules?.includes('attendance')) items.push({ to: '/attendance/me', label: t('حضوري'), icon: CalendarCheck2 })
-  if (user.role?.key === 'management' || user.role?.key === 'super_admin') items.push({ to: '/operations', label: t('التوليد والتوزيع'), icon: Zap })
+  if (user.role?.key === 'management' || isFull(user)) items.push({ to: '/operations', label: t('التوليد والتوزيع'), icon: Zap })
   items.push({ to: '/messages', label: t('المراسلات'), icon: Mail })
   // Personal pay and file only for people who have an employee record.
   if (user.status) items.push({ to: '/requests', label: t('طلباتي'), icon: FileText }, { to: '/my-pay', label: t('رواتبي'), icon: Wallet }, { to: '/me', label: t('ملفي'), icon: IdCard }, { to: '/my-documents', label: t('مستنداتي'), icon: FolderOpen })

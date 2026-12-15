@@ -99,8 +99,8 @@ class PermissionController extends Controller
             ->get(['role_id', 'permissions.key', 'scope'])->groupBy('role_id');
         $roles = Role::orderByDesc('level')->get()->map(fn ($r) => [
             'id' => $r->id, 'key' => $r->key, 'name' => $r->name, 'level' => $r->level,
-            'locked' => $r->key === Role::SUPER_ADMIN,
-            'grants' => $r->key === Role::SUPER_ADMIN
+            'locked' => in_array($r->key, Role::FULL, true),
+            'grants' => in_array($r->key, Role::FULL, true)
                 ? $perms->mapWithKeys(fn ($p) => [$p->key => 'all'])
                 : ($grants[$r->id] ?? collect())->mapWithKeys(fn ($g) => [$g->key => $g->scope]),
         ]);
@@ -112,7 +112,7 @@ class PermissionController extends Controller
     {
         $actor = $request->user();
         abort_unless(Access::scope($actor, 'permissions.manage') === 'all', 403, 'تعديل صلاحيات الأدوار يتطلب صلاحية على مستوى الشركة.');
-        abort_if($role->key === Role::SUPER_ADMIN, 403, 'صلاحيات السوبر أدمن كاملة دائماً ولا تتغير.');
+        abort_if(in_array($role->key, Role::FULL, true), 403, 'صلاحيات السوبر أدمن كاملة دائماً ولا تتغير.');
         abort_unless($actor->isSuperAdmin() || $role->level < $actor->level(), 403, 'لا يمكنك تعديل صلاحيات دور في مستواك أو أعلى منه.');
         $data = $request->validate([
             'grants' => ['present', 'array'],

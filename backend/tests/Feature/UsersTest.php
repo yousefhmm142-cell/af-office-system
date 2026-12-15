@@ -94,7 +94,7 @@ class UsersTest extends TestCase
 
     public function test_nobody_creates_an_account_at_or_above_their_level(): void
     {
-        $this->actAs(Role::HR);
+        $this->actAs(Role::MANAGEMENT);
         foreach ([Role::HR, Role::MANAGEMENT, Role::SUPER_ADMIN] as $role) {
             $this->postJson('/api/users', [
                 'name' => 'سامي', 'username' => 'up_'.$role, 'password' => '482915', 'role_id' => $this->roleId($role),

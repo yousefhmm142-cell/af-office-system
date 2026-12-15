@@ -16,7 +16,7 @@ class DepartmentController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        return response()->json(['departments' => Department::when($request->integer('branch_id'), fn ($q, $id) => $q->whereIn('id', DB::table('branch_department')->where('branch_id', $id)->select('department_id')))->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'sort_order', 'is_active'])]);
+        return response()->json(['departments' => Department::when($request->integer('branch_id'), fn ($q, $id) => $q->whereIn('id', DB::table('branch_department')->where('branch_id', $id)->select('department_id')))->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'kind', 'sort_order', 'is_active'])]);
     }
 
     public function assign(Request $request, Branch $branch, Department $department): JsonResponse
@@ -32,6 +32,7 @@ class DepartmentController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:60', Rule::unique('departments', 'name')->whereNull('deleted_at')],
+            'kind' => ['sometimes', 'in:admin,field'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
@@ -56,6 +57,7 @@ class DepartmentController extends Controller
     {
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'min:2', 'max:60', Rule::unique('departments', 'name')->whereNull('deleted_at')->ignore($department->id)],
+            'kind' => ['sometimes', 'in:admin,field'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['sometimes', 'boolean'],
         ]);

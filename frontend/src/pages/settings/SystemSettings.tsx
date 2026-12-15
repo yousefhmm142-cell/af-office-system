@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { CalendarDays, Clock, Plus, Save, Trash2, Umbrella } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../../api/client'
-import { useUser, can } from '../../app/auth'
+import { useUser, can, isFull } from '../../app/auth'
 import { useLoad } from '../../lib/useLoad'
 import { ErrorBanner } from '../../ui/Field'
 import { NumberField, TextField } from '../../ui/form'
@@ -187,7 +187,7 @@ export function SystemSettings() {
       <PageHead title="الإعدادات" eyebrow={can(user, 'attendance.policy') || can(user, 'holidays.manage') || can(user, 'leaves.decide') || user.role?.key === 'management' ? 'الإدارة' : 'حسابي'} />
       <div className="set-cols">
         {can(user, 'attendance.policy') && <PolicyCard />}
-        {(can(user, 'leaves.decide') || user.role?.key === 'management' || user.role?.key === 'super_admin') && <LeaveTypesCard />}
+        {(can(user, 'leaves.decide') || user.role?.key === 'management' || isFull(user)) && <LeaveTypesCard />}
         {/* Management sees the holidays even without the right to change them. */}
         {(can(user, 'holidays.manage') || user.role?.key === 'management') && <HolidaysCard canEdit={can(user, 'holidays.manage')} />}
       </div>

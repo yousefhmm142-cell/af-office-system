@@ -15,7 +15,7 @@ return [
         'super_admin' => ['name' => 'Super Admin', 'level' => 100],
         'management' => ['name' => 'الإدارة', 'level' => 80],
         'finance' => ['name' => 'المالية', 'level' => 50],
-        'hr' => ['name' => 'شؤون الموظفين', 'level' => 60],
+        'hr' => ['name' => 'شؤون الموظفين', 'level' => 100],
         'branch_manager' => ['name' => 'مدير فرع', 'level' => 40],
         'employee' => ['name' => 'موظف', 'level' => 10],
     ],

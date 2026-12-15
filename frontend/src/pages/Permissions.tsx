@@ -3,7 +3,7 @@ import { KeyRound, Save, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import { SCOPE_LABEL, type Override, type PermissionDef, type RoleGrants, type Scope, type User } from '../api/types'
-import { useUser } from '../app/auth'
+import { useUser, isFull } from '../app/auth'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBanner } from '../ui/Field'
 import { Loading, PageHead } from '../ui/PageHead'
@@ -122,7 +122,7 @@ function RoleEditor({ role, permissions, query, onSaved }: { role: RoleGrants; p
   const confirm = useConfirm()
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const admin = me.role?.key === 'super_admin'
+  const admin = isFull(me)
   const editable = !role.locked && (admin || role.level < (me.role?.level ?? 0))
   const scopeRank: Scope[] = ['own', 'branch', 'all']
   const permitted = (key: string) => admin || !!me.permissions?.[key]
@@ -221,9 +221,9 @@ function PersonOverrides({onBlocked}:{onBlocked(v:boolean):void}) {
     return () => { current = false }
   }, [userId])
 
-  const admin = me.role?.key === 'super_admin'
+  const admin = isFull(me)
   const people = useMemo(() => (users.data?.users ?? []).filter((u) => u.id !== me.id && u.role &&
-    u.role.key !== 'super_admin' && (admin || u.role.level < (me.role?.level ?? 0))), [users.data, me, admin])
+    u.role.key !== 'super_admin' && u.role.key !== 'hr' && (admin || u.role.level < (me.role?.level ?? 0))), [users.data, me, admin])
   const changes = matrix.data?.permissions.filter(({ key }) => {
     const saved = payload?.overrides.find((override) => override.key === key)
     return (draft[key] || '') !== (saved?.effect === 'deny' ? 'deny' : (saved?.scope ?? ''))

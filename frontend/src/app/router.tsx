@@ -69,7 +69,7 @@ const OrgChart = lazy(page(() => import('../pages/OrgChart'), (m) => m.OrgChart)
 const NotificationsPage = lazy(page(() => import('../pages/Notifications'), (m) => m.NotificationsPage))
 const RequestDocument = lazy(page(() => import('../pages/self/RequestDocument'), (m) => m.RequestDocument))
 import { AppShell } from './AppShell'
-import { can, useAuth, useUser } from './auth'
+import { can, useAuth, useUser, isFull } from './auth'
 
 function Splash() {
   return <div className="splash" role="status" aria-label="جارٍ التحميل"><span className="spinner" aria-hidden="true" /></div>
@@ -104,7 +104,7 @@ function BranchSettingsGate() {
 
 function ExecutiveGate({ children }: { children: React.ReactNode }) {
   const user = useUser()
-  return user.role?.key === 'management' || user.role?.key === 'super_admin' ? <>{children}</> : <Navigate to="/" replace />
+  return user.role?.key === 'management' || isFull(user) ? <>{children}</> : <Navigate to="/" replace />
 }
 
 function BranchTeamGate() {

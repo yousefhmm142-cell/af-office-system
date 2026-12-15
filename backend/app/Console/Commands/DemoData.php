@@ -84,11 +84,12 @@ class DemoData extends Command
         $monthName = $months[$prevMonth->month - 1].' '.$prevMonth->year;
 
         DB::transaction(function () use ($role, $attendance, $payroll, $tasks, $today, $prevMonth, $monthName, $allRoles) {
-            $deps = collect(['المحصّلون', 'الفنيون', 'الإدارة'])->mapWithKeys(fn ($n, $i) => [$n => Department::firstOrCreate(['name' => $n], ['sort_order' => $i])->id]);
+            $deps = collect(['المحصّلون' => 'field', 'الفنيون' => 'field', 'الإدارة' => 'admin', 'قسم التدقيق' => 'admin', 'دائرة العلاقات العامة' => 'admin', 'المالية' => 'admin', 'شؤون الموظفين' => 'admin'])
+                ->keys()->mapWithKeys(fn ($n, $i) => [$n => Department::firstOrCreate(['name' => $n], ['sort_order' => $i, 'kind' => in_array($n, ['المحصّلون', 'الفنيون'], true) ? 'field' : 'admin'])->id]);
 
-            $hr = $this->person('هبة أبو شمالة', 'hr.demo', $role(Role::HR), null, 'شؤون الموظفين', 2200, $deps['الإدارة']);
+            $hr = $this->person('هبة أبو شمالة', 'hr.demo', $role(Role::HR), null, 'شؤون الموظفين', 2200, $deps['شؤون الموظفين']);
             $mgmt = $this->person('رامي أبو عجوة', 'mgmt.demo', $role(Role::MANAGEMENT), null, 'مدير المكاتب', 3500, $deps['الإدارة']);
-            $this->person('مسؤول المالية التجريبي', 'finance.demo', $role(Role::FINANCE), null, 'المالية', 0, $deps['الإدارة']);
+            $this->person('مسؤول المالية التجريبي', 'finance.demo', $role(Role::FINANCE), null, 'المالية', 0, $deps['المالية']);
             // The project owner's own account: system administrator, no branch, not on attendance.
             $this->person('يوسف', 'yousef', $role(Role::SUPER_ADMIN), null, 'مدير النظام', 0, $deps['الإدارة'])
                 ->employee->update(['tracks_attendance' => false, 'salary_type' => null, 'salary_amount' => null]);

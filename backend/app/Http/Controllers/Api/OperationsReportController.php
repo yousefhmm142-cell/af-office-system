@@ -15,7 +15,7 @@ class OperationsReportController extends Controller
     public function show(Request $request, Branch $branch, string $module, string $date): JsonResponse
     {
         $actor = $request->user();
-        abort_unless(in_array($actor->role?->key, ['management', 'super_admin'], true)
+        abort_unless(in_array($actor->role?->key, ['management', 'super_admin', 'hr'], true)
             && Access::allowsBranch($actor, 'attendance.view', $branch->id), 403);
         abort_unless($branch->is_active && ! BranchModule::where('branch_id', $branch->id)
             ->where('module', $module)->where('is_enabled', false)->exists(), 404);

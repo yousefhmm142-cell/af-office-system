@@ -3,7 +3,7 @@ import { HealthScore, OperationsDecisions, Trends, type OperationsData } from '.
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronDown, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { clock12 } from '../../lib/format'
-import { can, useUser } from '../../app/auth'
+import { can, useUser, isFull } from '../../app/auth'
 import { firstName, formatLongDate, formatWeekday, greeting } from '../../lib/format'
 import { useLoad } from '../../lib/useLoad'
 import { ChoiceField } from '../../ui/ChoiceField'
@@ -75,7 +75,7 @@ export function CommandCenter() {
   const board = useLoad<Board>(`/command/attendance${from ? `?from=${from}&to=${today}` : ''}`)
   const dash = useLoad<Dashboard>('/dashboard')
   const center = useLoad<CenterData & { gm: OperationsData | null }>('/command/center')
-  const isExecutive = me.role?.key === 'management' || me.role?.key === 'super_admin'
+  const isExecutive = me.role?.key === 'management' || isFull(me)
   const gm = isExecutive ? center.data?.gm : null
   const boardRef = useRef<HTMLElement>(null)
   const [stamp, setStamp] = useState(() => Date.now())

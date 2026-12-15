@@ -125,10 +125,13 @@ class AccessTest extends TestCase
 
     public function test_permissions_screen_cannot_hand_out_more_than_you_have(): void
     {
-        // HR gets the permissions screen with a branch-less "all" on users only.
-        $hr = $this->makeUser(Role::HR);
+        // Finance gets the permissions screen with a branch-less "all" on users only (HR holds everything).
+        $hr = $this->makeUser(Role::FINANCE);
         $permId = Permission::where('key', 'permissions.manage')->value('id');
         DB::table('role_permissions')->insert(['role_id' => $hr->role_id, 'permission_id' => $permId, 'scope' => 'all']);
+        foreach (['branches.view', 'schedules.view', 'users.view', 'users.manage'] as $key) {
+            DB::table('role_permissions')->updateOrInsert(['role_id' => $hr->role_id, 'permission_id' => Permission::where('key', $key)->value('id')], ['scope' => 'all']);
+        }
         \Laravel\Sanctum\Sanctum::actingAs($hr);
         $managerRole = Role::where('key', Role::BRANCH_MANAGER)->first();
 

@@ -13,9 +13,9 @@ class CommandOperationsTest extends TestCase
 {
     public function test_only_the_general_manager_and_system_administrator_receive_operations(): void
     {
-        $this->actAs(Role::HR);
+        $this->actAs(Role::BRANCH_MANAGER, $this->makeBranch('النصيرات'));
         $this->getJson('/api/command/center')->assertOk()->assertJsonPath('gm', null);
-        foreach ([Role::MANAGEMENT, Role::SUPER_ADMIN] as $role) {
+        foreach ([Role::MANAGEMENT, Role::SUPER_ADMIN, Role::HR] as $role) {
             $this->actAs($role);
             $this->getJson('/api/command/center')->assertOk()->assertJsonStructure(['gm' => ['generation', 'tasks', 'exceptions', 'health', 'trends']]);
         }
@@ -52,7 +52,7 @@ class CommandOperationsTest extends TestCase
         $reportPath = "/api/command/operations/{$branch->id}/generation";
         $this->getJson("$reportPath/2026-11-28")->assertOk()->assertJsonPath('figures.generators.0.loads.0', 130);
         $this->getJson("$reportPath/2026-11-29")->assertNotFound();
-        $this->actAs(Role::HR);
+        $this->actAs(Role::FINANCE);
         $this->getJson("$reportPath/2026-11-28")->assertForbidden();
     }
 

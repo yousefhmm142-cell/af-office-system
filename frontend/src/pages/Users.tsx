@@ -7,7 +7,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { SALARY_TYPES, type Schedule, STATUS_LABEL, type Branch, type Role, type User } from '../api/types'
-import { can, scopeOf, useUser } from '../app/auth'
+import { can, scopeOf, useUser, isFull } from '../app/auth'
 import { useLoad } from '../lib/useLoad'
 import { useConfirm } from '../ui/Confirm'
 import { Dialog } from '../ui/Dialog'
@@ -53,7 +53,7 @@ export function Users({ embedded = false }: { embedded?: boolean }) {
       && (!incompleteOnly || (u.is_active && u.needs_profile_completion)))
   }, [data, search, branchFilter, incompleteOnly])
 
-  const canTouch = (u: User) => manages && u.id !== me.id && (me.role?.key === 'super_admin' || (u.role?.level ?? 0) < (me.role?.level ?? 0))
+  const canTouch = (u: User) => manages && u.id !== me.id && (isFull(me) || (u.role?.level ?? 0) < (me.role?.level ?? 0))
     && (scopeOf(me, 'users.manage') === 'all' || u.branch?.id === me.branch?.id)
 
   async function toggleActive(u: User) {

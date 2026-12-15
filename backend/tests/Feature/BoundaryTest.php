@@ -136,7 +136,7 @@ class BoundaryTest extends TestCase
     {
         $role = Role::where('key', Role::EMPLOYEE)->first();
         $person = $this->makeUser(Role::EMPLOYEE, $this->camp);
-        foreach ([Role::HR, 'finance'] /* management (the general manager) may */ as $key) {
+        foreach (['finance'] /* management and HR may */ as $key) {
             if (! Role::where('key', $key)->exists()) {
                 continue;
             }
@@ -329,8 +329,10 @@ class BoundaryTest extends TestCase
         $hr = $this->actAs(Role::HR);
         $this->postJson("/api/employees/{$hr->id}/offboarding", ['last_day' => '2026-11-30', 'reason' => 'resignation'])->assertForbidden();
         $admin = $this->makeUser(Role::SUPER_ADMIN);
+        $this->actAs(Role::MANAGEMENT);
         $this->postJson("/api/employees/{$admin->id}/offboarding", ['last_day' => '2026-11-30', 'reason' => 'resignation'])->assertForbidden();
         $this->assertTrue(User::find($admin->id)->is_active);
+        $this->actAs(Role::HR);
 
         $employee = $this->makeUser(Role::EMPLOYEE, $this->camp);
         $employee->employee->update(['hire_date' => '2026-06-01']);
