@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { Permissions } from '../Permissions'
 import { Link } from 'react-router'
 import { CalendarDays, Clock, Plus, Save, Trash2, Umbrella } from 'lucide-react'
@@ -154,7 +155,7 @@ function HolidaysCard({ canEdit = true }: { canEdit?: boolean }) {
   const remove = async (h: Holiday) => {
     try { await api(`/holidays/${h.id}`, { method: 'DELETE' }); await reload() } catch (e) { setMsg(errorOf(e)) }
   }
-  const fmt = (d: string) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d + 'T12:00:00'))
+  const fmt = (d: string) => dtf('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d + 'T12:00:00'))
 
   return (
     <section className="card">

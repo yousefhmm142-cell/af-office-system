@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { ChoiceField } from '../../ui/ChoiceField'
 import { CheckCheck, Clock3, History, Pencil, QrCode, UserCheck, UserX, Users, WifiOff, CalendarRange } from 'lucide-react'
 import { clock12, span12 } from '../../lib/format'
@@ -20,7 +21,7 @@ import { TimeField } from '../../ui/TimeField'
 import { useToast } from '../../ui/Toast'
 import { dayName, hm, STATE, type Board as BoardData, type BoardRow } from './lib'
 
-const todayGaza = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
+const todayGaza = () => dtf('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
 
 /** One branch, one day: who came, who is late, who is missing. The branch manager approves and fixes. */
 export function Board() {
@@ -308,7 +309,7 @@ const METHOD: Record<string, string> = { qr: 'QR', app: 'زر النظام', man
 
 function DayHistory({ row, onClose, onEdit }: { row: BoardRow; onClose(): void; onEdit?(): void }) {
   const { data, error, loading } = useLoad<HistoryData>(`/attendance/days/${row.day!.id}/history`)
-  const t = (iso: string) => clock12(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Gaza' }).format(new Date(iso)))
+  const t = (iso: string) => clock12(dtf('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Gaza' }).format(new Date(iso)))
   return (
     <Dialog open onClose={onClose} title={row.user.name} subtitle={row.day ? dayName(row.day.date) : undefined} icon={<History size={20} />} footer={<>
       <Button onClick={onClose}>إغلاق</Button>{onEdit && <Button variant="primary" icon={<Pencil size={17} />} onClick={onEdit}>تعديل سجل اليوم</Button>}

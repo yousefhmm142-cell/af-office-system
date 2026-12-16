@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { EmptyArt } from '../../ui/fx/EmptyArt'
 import { CalendarDays, Check, ChevronLeft, ChevronRight, MessageCircle, Printer, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -232,7 +233,7 @@ export function NoSheet({ date, drafting, noun, source, listHref }: {
 }) {
   const now = useNow(60_000)
   const today = todayISO()
-  const gazaHour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Gaza' }).format(now))
+  const gazaHour = Number(dtf('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Gaza' }).format(now))
   const late = date < addDays(today, -1) || (date === addDays(today, -1) && gazaHour >= 10)
   return (
     <div className="empty card"><EmptyArt kind="clipboard" />

@@ -1,3 +1,4 @@
+import { dtf, nfmt } from '../lib/intl'
 import { CalendarDays, CalendarCheck, ChevronLeft, ChevronRight, Clock3, Palmtree, Receipt, Wallet } from 'lucide-react'
 import { MonthField } from '../ui/MonthField'
 import { clock12 } from '../lib/format'
@@ -25,9 +26,9 @@ const minus = new Set(['manual_deductions', 'auto_deductions', 'advance_deductio
 type Payment = { id: number; title: string } & Record<keyof typeof payFields, number>
 type Overview = { calendar: Day[]; pay: Payment[] | null; reports: Report[]; leave_counts: Record<string, number> }
 
-const money = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
-const dayMonth = (iso?: string) => iso ? new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)) : ''
-const weekday = (iso: string) => new Intl.DateTimeFormat('ar-EG', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
+const money = nfmt('en-US', { maximumFractionDigits: 2 })
+const dayMonth = (iso?: string) => iso ? dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)) : ''
+const weekday = (iso: string) => dtf('ar-EG', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
 const hrs = (m: number) => m ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : '—'
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
 

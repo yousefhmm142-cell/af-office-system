@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { BoardClock, TvClock } from './LiveClock'
 import { HealthScore, OperationsDecisions, Trends, type OperationsData } from './Operations'
 import { AlarmClock, Building2, FileText, Minimize2, MonitorPlay, CalendarCheck, CalendarRange, ChevronDown, ChevronLeft, Clock3, LayoutList, ListTodo, Palmtree, Pencil, Rows3, Search, Sparkles, UserCheck, UserX, Users, X } from 'lucide-react'
@@ -33,7 +34,7 @@ export const STATE: Record<State, { label: string; hue: Hue }> = {
 type Period = 'today' | 'week' | 'month'
 type Pulse = 'all' | 'in' | 'late' | 'out' | 'leave' | 'pending'
 
-const iso = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' }).format(d)
+const iso = (d: Date) => dtf('en-CA', { timeZone: 'Asia/Gaza' }).format(d)
 export const hm = (m: number) => (m <= 0 ? '0' : m < 60 ? `${m}د` : `${Math.floor(m / 60)}س${m % 60 ? ` ${m % 60}د` : ''}`)
 const toMin = (t: string | null | undefined) => { if (!t) return null; const [h, m] = t.split(':').map(Number); return (h ?? 0) * 60 + (m ?? 0) }
 

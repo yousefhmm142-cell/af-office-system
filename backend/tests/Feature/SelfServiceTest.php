@@ -106,8 +106,7 @@ class SelfServiceTest extends TestCase
 
         $this->actAs(Role::BRANCH_MANAGER, $this->branch);
         $item = collect($this->getJson('/api/approvals')->assertOk()->json('items'))->firstWhere('type', 'request');
-        $this->assertSame(['type', 'id', 'title', 'employee', 'branch', 'created_at', 'summary', 'can', 'link', 'preview'], array_keys($item));
-        $this->assertStringContainsString('يُعدَّل حضور يوم', $item['preview']['approve'][0]);
+        $this->assertSame(['type', 'id', 'title', 'employee', 'branch', 'created_at', 'summary', 'can', 'link'], array_keys($item));
         $this->assertSame(['approve', 'reject'], $item['can']);
         $this->assertSame($employee->id, $item['employee']['id']);
         $this->postJson("/api/approvals/request/$id", ['decision' => 'approve', 'note' => 'تم'])->assertOk();

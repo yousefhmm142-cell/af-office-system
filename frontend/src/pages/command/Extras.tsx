@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { CalendarDays, FileWarning, GraduationCap, MessageSquareWarning, PartyPopper, StickyNote, Trash2, UserX } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { api, ApiError } from '../../api/client'
@@ -10,9 +11,9 @@ import { useToast } from '../../ui/Toast'
 import type { CenterData } from './Center'
 
 const KIND: Record<string, string> = { annual: 'سنوية', sick: 'مرضية', other: 'إجازة', permission: 'إذن' }
-const wd = (iso: string) => new Intl.DateTimeFormat('ar-EG', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
+const wd = (iso: string) => dtf('ar-EG', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
 const dn = (iso: string) => Number(iso.slice(8, 10))
-const iso = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' }).format(d)
+const iso = (d: Date) => dtf('en-CA', { timeZone: 'Asia/Gaza' }).format(d)
 
 /* ───────────── the next two weeks: who is away, and holidays ───────────── */
 export function TwoWeeks({ data, onPerson }: { data: CenterData; onPerson(id: number): void }) {
@@ -106,7 +107,7 @@ export function NotesTab({ userId, canWrite }: { userId: number; canWrite: boole
     {(data?.notes ?? []).map((n) => (
       <div key={n.id} className="pd-note" data-hue={NOTE[n.kind].hue}>
         <span className="pd-note-i">{NOTE[n.kind].icon}</span>
-        <div><b>{NOTE[n.kind].label}</b><p>{n.body}</p><small>{n.by ?? '—'} · {new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(n.created_at.replace(' ', 'T')))}</small></div>
+        <div><b>{NOTE[n.kind].label}</b><p>{n.body}</p><small>{n.by ?? '—'} · {dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(n.created_at.replace(' ', 'T')))}</small></div>
         {n.created_by === me.id && <button type="button" className="nx-icon-btn" aria-label="حذف" onClick={async () => { if (await confirm({ title: 'حذف الملاحظة؟', danger: true, confirmLabel: 'حذف' })) { await api(`/employees/${userId}/notes/${n.id}`, { method: 'DELETE' }).catch(() => undefined); void reload() } }}><Trash2 size={15} /></button>}
       </div>
     ))}

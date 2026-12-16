@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { ChoiceField } from '../../ui/ChoiceField'
 import { ChevronLeft, ChevronRight, ClipboardPlus, Clock, MapPin, Search, Settings2, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -15,9 +16,9 @@ import { NewTask } from './NewTask'
 import { TaskSheet } from './TaskSheet'
 import { PRIORITY, durationText, useMinutesSince, type Options, type Task } from './lib'
 
-const todayGaza = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
+const todayGaza = () => dtf('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
 const shiftDay = (d: string, by: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + by); return x.toISOString().slice(0, 10) }
-const dayLabel = (d: string) => (d === todayGaza() ? 'اليوم' : new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)))
+const dayLabel = (d: string) => (d === todayGaza() ? 'اليوم' : dtf('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`)))
 
 const COLUMNS: Array<{ key: string; label: string; match: (t: Task) => boolean }> = [
   { key: 'new', label: 'لم تُرسل', match: (t) => t.status === 'new' },

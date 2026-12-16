@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { ChoiceField } from '../../ui/ChoiceField'
 import { Archive, RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -14,7 +15,7 @@ import { shiftDate } from '../attendance/WeekSheet'
 import { STATUS, type Options, type Task } from './lib'
 import { fold } from './subscribers'
 
-const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: config.timeZone })
+const businessDate = dtf('en-CA', { timeZone: config.timeZone })
 const headers = ['التاريخ', 'الفني', 'المرجع', 'العمل', 'المشترك', 'الحالة', 'ملاحظات']
 
 export function TaskArchive({ branch, branchName, options, today, onOpen }: {

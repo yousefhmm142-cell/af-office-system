@@ -1,7 +1,8 @@
+import { dtf } from '../../lib/intl'
 import { useEffect, useState } from 'react'
 import { formatLongDate, formatWeekday } from '../../lib/format'
 
-const gaza = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h12' })
+const gaza = dtf('en-US', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h12' })
 
 /** The time every second, in its own small component, so the board around it is not drawn again each second. */
 function useSecond() {

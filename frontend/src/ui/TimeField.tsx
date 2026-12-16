@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { config } from '../config'
 import { Dialog } from './Dialog'
 import { Button } from './primitives'
+import { dtf } from '../lib/intl'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const HOURS12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -78,7 +79,7 @@ function TimePicker({ label, hour, minute, onPick, onClose }: {
   const ready = typed.trim() ? typedTime : (h12 !== null ? `${pad(to24(h12, half))}:${pad(mi ?? 0)}` : null)
   const readyH = ready === null ? null : Number(ready.slice(0, 2))
   const now = () => {
-    const t = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: config.timeZone }).format(new Date())
+    const t = dtf('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: config.timeZone }).format(new Date())
     onPick(t)
   }
   return (

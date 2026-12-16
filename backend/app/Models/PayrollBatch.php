@@ -33,7 +33,13 @@ class PayrollBatch extends Model
         ];
     }
 
-    public const METHODS = ['cash' => 'نقدي', 'bank' => 'تحويل بنكي', 'wallet' => 'محفظة إلكترونية'];
+    public const METHODS = ['wallet' => 'محفظة', 'cash' => 'كاش'];
+
+    /** Older batches may say «bank»: it is the same as the wallet now. */
+    public static function method(?string $m): string
+    {
+        return $m === 'cash' ? 'cash' : 'wallet';
+    }
 
     /** Every month this batch pays: its own month first, then any other months added to it. */
     public function parts(): array

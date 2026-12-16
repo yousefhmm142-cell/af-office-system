@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { Clock4, History, Minus, Save } from 'lucide-react'
 import { Link } from 'react-router'
 import { NxCard } from '../../ui/nx'
@@ -13,7 +14,7 @@ import { Button } from '../../ui/primitives'
 import { useToast } from '../../ui/Toast'
 import type { Mode, Setting } from './lib'
 
-const todayGaza = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
+const todayGaza = () => dtf('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
 
 /** Three cards, each with a sentence that says exactly what will happen. */
 export function PayrollSettings() {

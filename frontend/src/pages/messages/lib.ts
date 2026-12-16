@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { useEffect, useSyncExternalStore } from 'react'
 import { api } from '../../api/client'
 
@@ -27,9 +28,9 @@ export const KIND: Record<Kind, { label: string; tone: 'info' | 'warn' | 'neutra
   permission_request: { label: 'طلب إذن', tone: 'warn' },
 }
 
-const fmtDay = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'Asia/Gaza' })
-const fmtTime = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Gaza' })
-const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' })
+const fmtDay = dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'Asia/Gaza' })
+const fmtTime = dtf('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Gaza' })
+const dayKey = dtf('en-CA', { timeZone: 'Asia/Gaza' })
 /** Today → «3:15 م», otherwise «24 نوفمبر». */
 export function when(iso: string): string {
   const d = new Date(iso)

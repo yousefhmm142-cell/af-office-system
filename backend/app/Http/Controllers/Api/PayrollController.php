@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Advance;
+use App\Models\Branch;
 use App\Models\PayrollAdjustment;
 use App\Models\PayrollBatch;
 use App\Models\PayrollItem;
@@ -174,7 +175,17 @@ class PayrollController extends Controller
     /** How much of a month is already planned, so the screen can suggest the rest. */
     public function plan(Request $request): JsonResponse
     {
-        $data = $request->validate(['month' => ['required', 'date_format:Y-m'], 'branch_id' => ['nullable', 'integer']]);
+        $data = $request->validate(['month' => ['required', 'date_format:Y-m'], 'branch_id' => ['nullable', 'integer'],
+            'branch_ids' => ['sometimes', 'array', 'max:30'], 'branch_ids.*' => ['integer']]);
+        // Several branches at once: one batch each, so what is left is the least left among them.
+        if (! empty($data['branch_ids'])) {
+            $plans = collect($data['branch_ids'])->map(fn ($id) => $this->plan(new Request(['month' => $data['month'], 'branch_id' => $id]))->getData(true));
+
+            return response()->json([
+                'used' => $plans->max('used'), 'left' => $plans->min('left'), 'employees' => $plans->sum('employees'),
+                'fixed_total' => round($plans->sum('fixed_total'), 2), 'by_attendance' => $plans->sum('by_attendance'),
+            ]);
+        }
         $used = $this->usedPercent($data['month'], $data['branch_id'] ?? null);
         $draft = new PayrollBatch(['month' => $data['month'], 'branch_id' => $data['branch_id'] ?? null, 'percent' => 100]);
 
@@ -205,10 +216,30 @@ class PayrollController extends Controller
             'extra_parts.*.percent' => ['required', 'numeric', 'min:1', 'max:100'],
             // How the money goes out: a percent or an amount for each method; the rest goes by each person's own method.
             'payment_split' => ['sometimes', 'array', 'max:3'],
-            'payment_split.*.method' => ['required', Rule::in(array_keys(PayrollBatch::METHODS))],
+            'payment_split.*.method' => ['required', Rule::in(['wallet', 'cash', 'bank'])],
             'payment_split.*.percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'payment_split.*.amount' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            // Some branches, not all: one batch for each, in one go.
+            'branch_ids' => ['sometimes', 'array', 'max:30'],
+            'branch_ids.*' => ['integer', 'distinct', Rule::exists('branches', 'id')->whereNull('deleted_at')],
         ]);
+        if (! empty($data['branch_ids'])) {
+            $batches = DB::transaction(fn () => collect($data['branch_ids'])->map(function ($id) use ($request, $data) {
+                $one = ['branch_id' => $id, 'advance_ids' => Advance::whereIn('id', $data['advance_ids'] ?? [])->where('branch_id', $id)->pluck('id')->all()] + $data;
+
+                return $this->createBatch($request, $one, Branch::find($id)?->name);
+            }));
+
+            return response()->json(['batch' => $batches->first(), 'batches' => $batches->values()], 201);
+        }
+
+        return response()->json(['batch' => $this->createBatch($request, $data)], 201);
+    }
+
+    /** One batch for one branch (or all of them), checked, created and calculated. */
+    private function createBatch(Request $request, array $data, ?string $branchName = null): array
+    {
+        $in = $branchName ? ' (فرع '.$branchName.')' : '';
         $this->authorizeBranch($request, 'payroll.manage', $data['branch_id'] ?? null);
         $this->checkSplit($data['payment_split'] ?? []);
         $extra = [];
@@ -218,13 +249,13 @@ class PayrollController extends Controller
             }
             $usedThere = $this->usedPercent($part['month'], $data['branch_id'] ?? null);
             if ($usedThere + $part['percent'] > 100.001) {
-                throw ValidationException::withMessages(["extra_parts.$i.percent" => 'مجموع دفعات '.$this->monthName($part['month']).' يتجاوز 100%. المتبقي: '.max(0, 100 - $usedThere).'%.']);
+                throw ValidationException::withMessages(["extra_parts.$i.percent" => 'مجموع دفعات '.$this->monthName($part['month']).$in.' يتجاوز 100%. المتبقي: '.max(0, 100 - $usedThere).'%.']);
             }
             $extra[] = ['month' => $part['month'], 'percent' => (float) $part['percent'], 'is_final' => abs($usedThere + $part['percent'] - 100) < 0.001];
         }
         $used = $this->usedPercent($data['month'], $data['branch_id'] ?? null);
         if ($used + $data['percent'] > 100.001) {
-            throw ValidationException::withMessages(['percent' => 'مجموع دفعات هذا الشهر يتجاوز 100%. المتبقي: '.max(0, 100 - $used).'%.']);
+            throw ValidationException::withMessages(['percent' => 'مجموع دفعات هذا الشهر'.$in.' يتجاوز 100%. المتبقي: '.max(0, 100 - $used).'%.']);
         }
         $ids = $data['advance_ids'] ?? [];
         if ($ids) {
@@ -244,7 +275,7 @@ class PayrollController extends Controller
         Audit::log('payroll.batch_created', $batch, null, ['month' => $batch->month, 'percent' => $batch->percent, 'total' => $batch->total_net], null, $batch->branch_id);
         Notify::event('payroll.batch_created', ['title' => 'دفعة رواتب جديدة بانتظار الاعتماد: '.$batch->title, 'link' => '/payroll/'.$batch->id], $batch->branch_id, 'important');
 
-        return response()->json(['batch' => $this->presentBatch($batch->load('branch:id,name', 'creator:id,name'))], 201);
+        return $this->presentBatch($batch->load('branch:id,name', 'creator:id,name'));
     }
 
     public function showBatch(Request $request, PayrollBatch $batch): JsonResponse
@@ -410,7 +441,7 @@ class PayrollController extends Controller
         abort_unless($batch->status === 'draft', 422, 'لا يمكن تعديل دفعة معتمدة.');
         $data = $request->validate([
             'split' => ['present', 'nullable', 'array', 'max:3'],
-            'split.*.method' => ['required', Rule::in(array_keys(PayrollBatch::METHODS))],
+            'split.*.method' => ['required', Rule::in(['wallet', 'cash', 'bank'])],
             'split.*.percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'split.*.amount' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'daily' => ['present', 'nullable', 'array'],

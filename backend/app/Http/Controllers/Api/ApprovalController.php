@@ -49,7 +49,7 @@ class ApprovalController extends Controller
                 $title = $l->kind === 'permission' ? 'إذن' : 'إجازة '.($l->type_name ?? (self::LEAVE_TITLES[$l->kind] ?? ''));
                 $items->push($this->item('leave', $l->id, trim($title), $l->user_id, $l->name, $l->branch_id, $l->branch_name, $l->created_at,
                     $l->kind === 'permission' ? $l->starts.' '.self::clock12($l->from_time).' – '.self::clock12($l->to_time) : $l->starts.' → '.$l->ends.' ('.$l->days.' يوم)',
-                    $can, '/employees/'.$l->user_id, $this->leavePreview($l)));
+                    $can, '/employees/'.$l->user_id));
             }
         }
 
@@ -74,7 +74,7 @@ class ApprovalController extends Controller
                 default => $p['purpose'] ?? ($p['addressee'] ?? ''),
             };
             $items->push($this->item('request', $r->id, EmployeeRequestController::KINDS[$r->kind], $r->user_id, $r->name, $r->branch_id, $r->branch_name, $r->created_at,
-                $summary, ['approve', 'reject'], $this->requestLink($r), $this->requestPreview($r, $p)));
+                $summary, ['approve', 'reject'], $this->requestLink($r)));
         }
 
         // Payslip objections, for whoever runs payroll in that branch.
@@ -85,8 +85,7 @@ class ApprovalController extends Controller
                 ->with('user:id,name', 'batch:id,title,month')->leftJoin('branches as b', 'b.id', '=', 'payroll_items.branch_id')
                 ->orderBy('objection_at')->limit(200)->get(['payroll_items.*', 'b.name as branch_name'])
                 ->each(fn (PayrollItem $i) => $items->push($this->item('payslip_objection', $i->id, 'اعتراض على كشف راتب '.$i->batch?->month,
-                    $i->user_id, $i->user?->name, $i->branch_id, $i->branch_name, $i->objection_at, $i->objection, ['resolve'], '/payroll/'.$i->batch_id.'/people/'.$i->user_id,
-                    ['approve' => ['يُغلق الاعتراض ويصل ردّك للموظف.', 'إن كان الاعتراض في محله، عدّل بنود الموظف من صفحته في الدفعة قبل الإغلاق.']])));
+                    $i->user_id, $i->user?->name, $i->branch_id, $i->branch_name, $i->objection_at, $i->objection, ['resolve'], '/payroll/'.$i->batch_id.'/people/'.$i->user_id)));
         }
 
         // Pay batches waiting for approval.
@@ -95,8 +94,7 @@ class ApprovalController extends Controller
             PayrollBatch::where('status', 'draft')->when($approve === 'branch', fn ($q) => $q->where('branch_id', $actor->branch_id))
                 ->with('branch:id,name')->orderBy('id')->limit(100)->get()
                 ->each(fn (PayrollBatch $b) => $items->push($this->item('payroll_batch', $b->id, 'دفعة رواتب: '.$b->title, null, null, $b->branch_id, $b->branch?->name,
-                    $b->created_at, $b->employees_count.' موظف، الصافي '.$b->total_net, ['approve'], '/payroll/'.$b->id,
-                    ['approve' => ['تُعتمد الدفعة ولا يعود تعديل بنودها ممكناً.', 'يرى '.$b->employees_count.' موظف كشوفهم، بصافي إجمالي '.$b->total_net.' شيكل.', 'تجهز كشوف التحويل لكل طريقة صرف.']])));
+                    $b->created_at, $b->employees_count.' موظف، الصافي '.$b->total_net, ['approve'], '/payroll/'.$b->id)));
         }
 
         $items = $items->sortBy('created_at')->values();
@@ -158,30 +156,6 @@ class ApprovalController extends Controller
         };
     }
 
-    /** What approving a leave does: the days it records and the balance left after it. */
-    private function leavePreview(object $l): array
-    {
-        if ($l->kind === 'permission') {
-            return ['approve' => ['يُسجَّل الإذن في حضور يوم '.$l->starts.' فلا يُحسب تأخيراً أو خروجاً مبكراً.'], 'reject' => ['يبقى اليوم يوم عمل عادياً.']];
-        }
-        $lines = ['تُسجَّل '.$l->days.' يوم إجازة في حضور الموظف من '.$l->starts.' إلى '.$l->ends.'.'];
-        $book = app(\App\Services\LeaveBook::class);
-        $type = $book->typeFor($l->kind, $l->leave_type_id);
-        if ($type?->deducts_balance) {
-            $year = (int) substr($l->starts, 0, 4);
-            $allowance = $book->entitlement($l->user_id, $type->id, $year);
-            if ($allowance === null) {
-                $lines[] = 'لم يُحدَّد رصيد «'.$type->name.'» لهذا الموظف لسنة '.$year.'، فحدّده من ملفه قبل الاعتماد.';
-            } else {
-                $used = $book->used($l->user_id, $type->id, $year);
-                $left = $allowance - $used - (int) $l->days;
-                $lines[] = 'الرصيد: '.($allowance - $used).' يوم متبقٍ، ويصبح '.$left.' يوم بعد الاعتماد.'.($left < 0 ? ' (الرصيد غير كافٍ)' : '');
-            }
-        }
-
-        return ['approve' => $lines, 'reject' => ['لا يتغير شيء في حضور الموظف أو رصيده.']];
-    }
-
     private function requestLink(object $r): string
     {
         return match ($r->kind) {
@@ -192,31 +166,14 @@ class ApprovalController extends Controller
         };
     }
 
-    /** What approving a self-service request does, in the words the decider sees before confirming. */
-    private function requestPreview(object $r, ?array $p): array
-    {
-        $p ??= [];
-        $approve = match ($r->kind) {
-            'attendance_fix' => ['يُعدَّل حضور يوم '.($p['date'] ?? '').': الدخول '.(self::clock12($p['check_in'] ?? null) ?: 'كما هو').'، والخروج '.(self::clock12($p['check_out'] ?? null) ?: 'كما هو').'.', 'يُحفظ التعديل في سجل التعديلات باسمك.'],
-            'overtime' => ['تُعتمد '.($p['minutes'] ?? 0).' دقيقة عمل إضافي ليوم '.($p['date'] ?? '').'.', 'تُحتسب في الراتب حسب إعدادات الرواتب.'],
-            'salary_certificate' => ['تصدر شهادة الراتب باسم الموظف ويستطيع طباعتها من «طلباتي».'],
-            'employment_letter' => ['تصدر شهادة العمل باسم الموظف ويستطيع طباعتها من «طلباتي».'],
-            'advance' => ['يُعتمد طلب السلفة بمبلغ '.($p['amount'] ?? '').' شيكل'.(! empty($p['installments']) ? ' على '.$p['installments'].' أقساط' : '').'.', 'بعد الاعتماد سجّل السلفة من صفحة السلف لتُخصم من الرواتب القادمة.'],
-            'complaint' => ['تُعلَّم الشكوى كمعالَجة ويصل ردّك للموظف.'],
-            default => ['يُعتمد الطلب ويصل إشعار للموظف.'],
-        };
-
-        return ['approve' => $approve, 'reject' => ['يُرفض الطلب ويصل السبب للموظف، ولا يتغير شيء آخر.']];
-    }
-
-    private function item(string $type, int $id, string $title, ?int $userId, ?string $name, ?int $branchId, ?string $branch, $at, ?string $summary, array $can, string $link, array $preview = []): array
+    private function item(string $type, int $id, string $title, ?int $userId, ?string $name, ?int $branchId, ?string $branch, $at, ?string $summary, array $can, string $link): array
     {
         return [
             'type' => $type, 'id' => $id, 'title' => $title,
             'employee' => $userId ? ['id' => $userId, 'name' => $name, 'branch' => $branch] : null,
             'branch' => $branchId ? ['id' => $branchId, 'name' => $branch] : null,
             'created_at' => $at ? CarbonImmutable::parse($at)->toIso8601String() : null,
-            'summary' => $summary, 'can' => $can, 'link' => $link, 'preview' => $preview,
+            'summary' => $summary, 'can' => $can, 'link' => $link,
         ];
     }
 }

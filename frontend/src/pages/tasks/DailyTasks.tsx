@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { ChoiceField } from '../../ui/ChoiceField'
 import { ArrowRight } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
@@ -15,7 +16,7 @@ import { ScrollTable } from '../../ui/ScrollTable'
 import { dayName } from '../attendance/lib'
 import { timeOf, type Task } from './lib'
 
-const businessDate = new Intl.DateTimeFormat('en-CA', { timeZone: config.timeZone })
+const businessDate = dtf('en-CA', { timeZone: config.timeZone })
 
 interface WorkRow {
   name: string

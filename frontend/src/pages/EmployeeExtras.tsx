@@ -1,3 +1,4 @@
+import { dtf } from '../lib/intl'
 import { Briefcase, Camera, CheckCircle2, ClipboardList, ListChecks, ShieldCheck, Target, Trash2, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, fetchBlobUrl } from '../api/client'
@@ -163,7 +164,7 @@ const TASK_STATUS: Record<string, [string, Hue]> = { new: ['جديدة', 'sky'],
 /** Every field task the person worked, newest first, so managers see it without asking. */
 export function TaskLogCard({ file }: { file: File_ }) {
   const t = file.tasks
-  const when = (iso: string | null) => iso ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'numeric' }).format(new Date(iso)) + ' ' + clock12(new Date(iso).toTimeString().slice(0, 5)) : '—'
+  const when = (iso: string | null) => iso ? dtf('en-GB', { day: 'numeric', month: 'numeric' }).format(new Date(iso)) + ' ' + clock12(new Date(iso).toTimeString().slice(0, 5)) : '—'
   return (
     <NxCard title="سجل المهام" icon={<ClipboardList size={17} />} className="nx-tasklog">
       <div className="nx-tasklog-sum">

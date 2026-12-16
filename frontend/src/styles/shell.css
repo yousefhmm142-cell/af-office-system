@@ -101,8 +101,8 @@
 @media(max-width:900px){:root[data-theme='dark'] .tabbar.glass{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;}}
 
 .gsearch { padding: 0; border: 0; background: transparent; width: min(680px, calc(100vw - 32px)); max-width: none; max-height: none; margin: 10vh auto auto; overflow: visible; color: var(--ink); }
-.gsearch::backdrop { background: color-mix(in srgb, var(--bg) 45%, transparent); backdrop-filter: blur(6px); }
-.gs-panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 70vh; border-radius: var(--r-xl); background: var(--glass-strong); backdrop-filter: blur(var(--blur)) saturate(1.4); -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-lg); overflow: hidden; animation: gs-in .18s var(--ease); }
+.gsearch::backdrop { background: color-mix(in srgb, var(--bg) 45%, transparent); }
+.gs-panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 70vh; border-radius: var(--r-xl); background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-lg); overflow: hidden; animation: gs-in .18s var(--ease); }
 @keyframes gs-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
 .gs-field { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 14px 0 10px; border-bottom: 1px solid var(--line-2); color: var(--muted); }
 .gs-field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: var(--fs-lg); color: var(--ink); }
@@ -123,7 +123,7 @@
 .gs-foot { margin: 0; padding: 9px 16px; border-top: 1px solid var(--line-2); display: flex; gap: 6px; align-items: center; justify-content: center; font-size: var(--fs-xs); color: var(--muted); }
 @media (max-width: 700px) {
   .gsearch { width: 100vw; height: 100dvh; margin: 0; }
-  .gs-panel { max-height: none; height: 100dvh; border-radius: 0; border: 0; background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .gs-panel { max-height: none; height: 100dvh; border-radius: 0; border: 0; background: var(--surface); }
   .gs-foot, .gs-kbd { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .gs-panel { animation: none; } }

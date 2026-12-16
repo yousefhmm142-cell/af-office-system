@@ -1,3 +1,4 @@
+import { dtf, nfmt } from '../../lib/intl'
 export type BatchStatus = 'draft' | 'approved' | 'paid'
 export interface Batch {
   id: number; title: string; month: string; percent: number; is_final: boolean; branch: { id: number; name: string } | null
@@ -47,15 +48,15 @@ export const STATUS: Record<BatchStatus, { label: string; tone: 'warn' | 'info' 
   paid: { label: 'صُرفت', tone: 'ok' },
 }
 
-const money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const money = nfmt('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 /** 1350 → «1,350.00» */
 export const fmt = (n: number) => money.format(Number(n) || 0)
 
-export const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7)
+export const thisMonth = () => dtf('en-CA', { timeZone: 'Asia/Gaza', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7)
 export const prevMonth = (ym: string) => {
   const [y, m] = ym.split('-').map(Number) as [number, number]
   const d = new Date(Date.UTC(y, m - 2, 1))
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
 }
 export const monthLabel = (ym: string) =>
-  new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-01T12:00:00Z`))
+  dtf('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-01T12:00:00Z`))

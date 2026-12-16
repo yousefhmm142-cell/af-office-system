@@ -1,3 +1,4 @@
+import { nfmt } from './intl'
 /** Arabic-Indic (٠-٩) and Persian (۰-۹) digits typed on Arabic keyboards become 0-9. */
 export function toLatinDigits(value: string): string {
   return value
@@ -28,7 +29,7 @@ export function parseDecimal(input: string): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-const grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+const grouped = nfmt('en-US', { maximumFractionDigits: 2 })
 
 /** 2600 -> "2,600", null -> "—" */
 export function formatAmount(n: number | null | undefined): string {

@@ -1,3 +1,4 @@
+import { dtf, nfmt } from '../../lib/intl'
 import type { Hue } from '../../ui/nx'
 
 /** Day statuses as the server sends them (home calendar, monthly matrix, my attendance). */
@@ -30,11 +31,11 @@ export const requestStatus = (s: string) => REQUEST_STATUS[s] ?? { label: s, hue
 
 export const PUNCH_SOURCE: Record<string, string> = { app: 'من التطبيق', qr: 'رمز QR', manual: 'إدخال يدوي', offline: 'دون إنترنت' }
 
-const dayFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-const shortFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const monthFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Gaza' })
-const stampFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'Asia/Gaza' })
+const dayFmt = dtf('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const shortFmt = dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const monthFmt = dtf('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const timeFmt = dtf('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Gaza' })
+const stampFmt = dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'Asia/Gaza' })
 
 export const longDay = (iso: string) => dayFmt.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`))
 export const shortDay = (iso: string) => shortFmt.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`))
@@ -51,4 +52,4 @@ export const minutes = (n: number | null | undefined) => {
   if (!v) return '0'
   return v < 60 ? `${v} د` : `${Math.floor(v / 60)} س${v % 60 ? ` ${v % 60} د` : ''}`
 }
-export const money = (n: number | null | undefined) => n == null ? '—' : new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n)
+export const money = (n: number | null | undefined) => n == null ? '—' : nfmt('en-US', { maximumFractionDigits: 2 }).format(n)

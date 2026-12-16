@@ -61,7 +61,7 @@ export function PersonPay() {
     } finally { setBusy(null) }
   }
   const saveOwn = () => call('own', base, 'PATCH', {
-    split: cleanSplit(split).length ? cleanSplit(split) : null,
+    split: cleanSplit(split).length ? cleanSplit(split) : [{ method: 'wallet', percent: 100, amount: null }],
     daily: daily.on && Number(daily.days) > 0 && Number(daily.rate) > 0 ? { days: Number(daily.days), rate: Number(daily.rate) } : null,
   })
 

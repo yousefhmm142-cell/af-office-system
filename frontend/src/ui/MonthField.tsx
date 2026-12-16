@@ -1,9 +1,10 @@
 import type { SelectHTMLAttributes } from 'react'
 import { ChoiceField } from './ChoiceField'
+import { dtf } from '../lib/intl'
 
-const label = (ym: string) => new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-15T12:00:00Z`))
+const label = (ym: string) => dtf('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-15T12:00:00Z`))
 const shift = (ym: string, by: number) => { const d = new Date(`${ym}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + by); return d.toISOString().slice(0, 7) }
-const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7)
+const thisMonth = () => dtf('en-CA', { timeZone: 'Asia/Gaza', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7)
 
 /**
  * A month chosen from a list in Arabic («نوفمبر 2026»), instead of the browser's own month box

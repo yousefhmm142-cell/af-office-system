@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { ChevronLeft, ChevronRight, FileDown, FileSpreadsheet, Printer, ScrollText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -27,7 +28,7 @@ const monthEnd = (d: ISODate) => {
   const [y, m] = d.split('-').map(Number)
   return new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10)
 }
-const monthName = (d: ISODate) => new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))
+const monthName = (d: ISODate) => dtf('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))
 
 /** Weekly or monthly summary of everything, on screen, in Excel and on paper (as in the office's old system). */
 export function ReportsPage() {

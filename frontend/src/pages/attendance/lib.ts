@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { api } from '../../api/client'
 
 export interface Day {
@@ -54,6 +55,6 @@ export function position(): Promise<{ lat: number; lng: number; acc: number } | 
 }
 
 export const monthName = (ym: string) =>
-  new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-01T12:00:00Z`))
+  dtf('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-01T12:00:00Z`))
 export const dayName = (date: string) =>
-  new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
+  dtf('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))

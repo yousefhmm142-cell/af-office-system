@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { BadgeCheck, Clock3, LogIn, LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { span12 } from '../../lib/format'
@@ -21,7 +22,7 @@ export function DayDialog({ row, date, onClose, onSaved }: { row: Row; date: str
   const [busy, setBusy] = useState<'save' | 'approve' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const changed = checkIn !== (row.day?.check_in ?? '') || checkOut !== (row.day?.check_out ?? '')
-  const pending = row.day?.approval_status === 'pending' && date < new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
+  const pending = row.day?.approval_status === 'pending' && date < dtf('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
   const st = STATE[row.state]
 
   async function save() {

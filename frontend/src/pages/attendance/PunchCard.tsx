@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { CheckCircle2, Clock3, CloudOff, LogIn, LogOut } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { clock12 } from '../../lib/format'
@@ -12,8 +13,8 @@ import { useToast } from '../../ui/Toast'
 import { punch, type Mine } from './lib'
 
 const CACHE = 'af-att-me'
-const hhmm = (d: Date) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Gaza' }).format(d)
-const todayGaza = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
+const hhmm = (d: Date) => dtf('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Gaza' }).format(d)
+const todayGaza = () => dtf('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date())
 
 function readCache(): Mine | null {
   try {

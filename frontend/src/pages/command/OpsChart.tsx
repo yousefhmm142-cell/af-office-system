@@ -1,11 +1,12 @@
+import { dtf } from '../../lib/intl'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 export type ChartPoint = { date: string; generation: number | null; distribution: number | null }
 export type ChartUnits = { generation: string; distribution: string }
 
 const SERIES = [['generation', 'التوليد'], ['distribution', 'التوزيع']] as const
-const dayFormat = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const longDayFormat = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const dayFormat = dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const longDayFormat = dtf('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 export const chartDay = (date: string, long = false) => (long ? longDayFormat : dayFormat).format(new Date(`${date}T12:00:00Z`))
 export const chartNumber = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString('en-US', { maximumFractionDigits: 1 })
 

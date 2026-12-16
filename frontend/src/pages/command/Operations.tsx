@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { Activity, AlarmClock, ArrowDown, ArrowUp, BadgeCheck, ClipboardList, ChevronLeft, Fuel, Gauge as GaugeIcon, Wrench, Zap } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -56,7 +57,7 @@ const reportStatus: Record<Status, [string, Hue]> = {
   approved: ['معتمد', 'mint'], returned: ['أُعيد للتعديل', 'rose'],
 }
 
-const shortDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const shortDate = dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const friendlyDate = (date: string) => shortDate.format(new Date(`${date}T12:00:00Z`))
 
 function ReportStatus({ name, status }: { name: string; status: Status }) {

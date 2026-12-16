@@ -16,7 +16,6 @@
 .login-modules li {
   display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 999px;
   background: var(--glass); border: 1px solid var(--glass-edge); font-weight: 700; font-size: 0.90625rem; color: var(--ink-2);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 .login-modules svg { color: var(--brand-text); }
 
@@ -318,3 +317,52 @@ button.attention { width: 100%; border: 0; font: inherit; text-align: start; cur
   .mp-slip-t { flex-basis: 100%; }
   .mp-net { margin-inline-start: auto; }
 }
+
+/* ---- New batch wizard: extra months beside the month, branch checkboxes, wallet + cash ---- */
+.nxw-plus { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px dashed var(--nx-rose); background: var(--nx-rose-bg); color: var(--nx-rose); font: inherit; font-weight: 800; font-size: .86rem; cursor: pointer; }
+.nxw-plus:hover { background: var(--nx-card); }
+.pay-extras { display: grid; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: var(--nx-sunk); }
+.pay-extras .pay-extra { margin: 0; flex-wrap: wrap; }
+.pay-extras .nxw-hint { margin: 0; }
+.pay-extra-tag { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--nx-rose); color: #fff; font-weight: 800; flex: none; }
+.nxw-branch-pick { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.nxw-allb { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 18px; border: 1.5px solid var(--nx-hair); background: var(--nx-card); color: var(--nx-ink); font: inherit; text-align: start; cursor: pointer; }
+.nxw-allb > span:last-child { display: grid; }
+.nxw-allb small { color: var(--nx-mute); font-size: .76rem; }
+.nxw-allb[aria-pressed='true'] { border-color: var(--nx-rose); background: var(--nx-rose-bg); }
+.nxw-allb[aria-pressed='true'] b { color: var(--nx-rose); }
+.nxw-branchbox { border: 1.5px solid var(--nx-hair); border-radius: 18px; padding: 10px 12px; background: var(--nx-card); display: grid; gap: 8px; }
+.nxw-branchbox-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.nxw-branchbox-h b { font-size: .88rem; }
+.nxw-branchbox-h small { color: var(--nx-mute); font-size: .76rem; }
+.nxw-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.nxw-check-b { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 12px; background: var(--nx-sunk); font-size: .86rem; font-weight: 700; cursor: pointer; user-select: none; }
+.nxw-check-b input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.nxw-box { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--nx-mute); display: grid; place-items: center; color: transparent; flex: none; }
+.nxw-check-b[data-on] { background: var(--nx-rose-bg); color: var(--nx-rose); }
+.nxw-check-b[data-on] .nxw-box { background: var(--nx-rose); border-color: var(--nx-rose); color: #fff; }
+.nxw-check-b:focus-within { outline: 2px solid var(--nx-rose); outline-offset: 1px; }
+.pay-split2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pay-m { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 18px; border: 1.5px solid var(--nx-hair); background: var(--nx-card); color: var(--nx-ink); font: inherit; text-align: start; min-width: 0; flex-wrap: wrap; }
+.pay-m[data-m='wallet'] { border-color: var(--nx-sky); background: var(--nx-sky-bg); }
+.pay-m[data-m='cash'] { border-color: var(--nx-mint); background: var(--nx-mint-bg); }
+.pay-m-ico { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--nx-card); flex: none; }
+.pay-m[data-m='wallet'] .pay-m-ico { color: var(--nx-sky); }
+.pay-m[data-m='cash'] .pay-m-ico { color: var(--nx-mint); }
+.pay-m-t { display: grid; flex: 1; min-width: 90px; }
+.pay-m-t small { color: var(--nx-mute); font-size: .74rem; }
+.pay-m-v { font-size: 1.05rem; color: var(--nx-sky); white-space: nowrap; }
+.pay-m-in { display: flex; align-items: center; gap: 6px; }
+.pay-m-in .input { width: 78px; text-align: center; }
+.pay-m-mode { display: inline-flex; border-radius: 10px; overflow: hidden; border: 1px solid var(--nx-hair); }
+.pay-m-mode button { width: 32px; height: 34px; border: 0; background: var(--nx-card); color: var(--nx-ink-2); font: inherit; font-weight: 800; cursor: pointer; }
+.pay-m-mode button[aria-checked='true'] { background: var(--nx-mint); color: #fff; }
+.pay-m-add { border-style: dashed; cursor: pointer; color: var(--nx-ink-2); }
+.pay-m-add:hover { border-color: var(--nx-mint); }
+@media (max-width: 640px) {
+  .nxw-branch-pick, .pay-split2 { grid-template-columns: minmax(0, 1fr); }
+}
+.pay-extras .pay-extra { flex-wrap: nowrap; }
+.pay-extras .pay-extra .af-choice { inline-size: 190px; flex: none; }
+.pay-extras .pay-extra-pct .input { inline-size: 80px; text-align: center; }
+@media (max-width: 640px) { .pay-extras .pay-extra .af-choice { inline-size: auto; flex: 1; min-width: 0; } }

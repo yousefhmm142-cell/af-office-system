@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { useEffect, useState } from 'react'
 
 export type Status = 'new' | 'sent' | 'seen' | 'in_progress' | 'done' | 'cancelled'
@@ -64,5 +65,5 @@ export function useMinutesSince(iso: string | null): number | null {
   return iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000)) : null
 }
 
-const fmtTime = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Gaza' })
+const fmtTime = dtf('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Gaza' })
 export const timeOf = (iso: string | null) => (iso ? fmtTime.format(new Date(iso)) : '—')

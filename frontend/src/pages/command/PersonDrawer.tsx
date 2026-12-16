@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { BadgeCheck, Briefcase, Building2, CalendarDays, Check, Clock3, ExternalLink, HandCoins, Mail, MapPin, Minus, Palmtree, Pencil, Phone, Plus, Send, Wrench, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { clock12 } from '../../lib/format'
@@ -24,14 +25,14 @@ const LEAVE_KIND: Record<string, string> = { annual: 'إجازة سنوية', si
 const LEAVE_ST: Record<string, { label: string; hue: Hue }> = { pending: { label: 'بانتظار القرار', hue: 'amber' }, escalated: { label: 'عند الإدارة', hue: 'violet' }, approved: { label: 'موافق عليه', hue: 'mint' }, rejected: { label: 'مرفوض', hue: 'rose' }, cancelled: { label: 'ملغى', hue: 'slate' } }
 const STATUS_HUE: Record<string, Hue> = { active: 'mint', trainee: 'sky', suspended: 'amber', terminated: 'rose' }
 const liveMinutes = (from: string) => { const [h, m] = from.split(':').map(Number); const now = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit' }).split(':').map(Number); return Math.max(0, ((now[0] ?? 0) * 60 + (now[1] ?? 0)) - ((h ?? 0) * 60 + (m ?? 0))) }
-const dm = (iso: string) => new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`))
-const wd = (iso: string) => new Intl.DateTimeFormat('ar-EG', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
+const dm = (iso: string) => dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`))
+const wd = (iso: string) => dtf('ar-EG', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
 type Tab = 'over' | 'att' | 'tasks' | 'leaves' | 'notes' | 'info'
 
 /** The quick file: slides in over the board with everything about one person and the few things you would do next. */
 export function PersonDrawer({ id, today, canEditDay, onEditDay, onClose }: { id: number; today: Row | null; canEditDay(r: Row): boolean; onEditDay(r: Row): void; onClose(): void }) {
   const me = useUser()
-  const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date()).slice(0, 7)
+  const month = dtf('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date()).slice(0, 7)
   const file = useLoad<EmployeeFile>(`/employees/${id}`)
   const over = useLoad<{ calendar: CalDay[]; leave_counts: Record<string, number> }>(`/employees/${id}/overview?month=${month}`)
   const extra = useLoad<{ tasks: Task[] | null; leaves: Leave[] | null }>(`/command/people/${id}`)

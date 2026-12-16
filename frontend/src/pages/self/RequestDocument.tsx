@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { Printer } from 'lucide-react'
 import { useParams } from 'react-router'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
@@ -8,7 +9,7 @@ import { Loading } from '../../ui/PageHead'
 import { Button } from '../../ui/primitives'
 import { money } from './lib'
 
-const fullDate = (iso: string) => new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`))
+const fullDate = (iso: string) => dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`))
 
 type Doc = {
   kind: 'employment_letter' | 'salary_certificate'; title: string; company: string; number: string; issued_at: string

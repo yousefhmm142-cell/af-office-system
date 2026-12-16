@@ -1,8 +1,9 @@
+import { dtf } from '../../lib/intl'
 import { AlarmClock, ArrowUp, BadgeCheck, CalendarCheck, Clock3, ListTodo, TrendingUp, Trophy, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { HealthScore, type OperationsData } from './Operations'
 
-const gazaClock = new Intl.DateTimeFormat('en-US', {
+const gazaClock = dtf('en-US', {
   timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h12',
 })
 

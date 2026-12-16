@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, ApiError } from '../../api/client'
 import { isDecider, useUser } from '../../app/auth'
-import { Incoming, useApprovalsCount } from './Incoming'
+import { Incoming } from './Incoming'
 import { clock12 } from '../../lib/format'
 import { todayISO } from '../../lib/dates'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
@@ -41,7 +41,7 @@ export function MyRequests() {
   const me = useUser()
   const [params, setParams] = useSearchParams()
   const decider = isDecider(me)
-  const waiting = useApprovalsCount(decider)
+  const [waiting, setWaiting] = useState(0)
   const [tab, setTabRaw] = useState<'in' | 'mine'>(() => decider && !params.get('new') && params.get('tab') !== 'mine' ? 'in' : 'mine')
   useDocumentTitle(decider ? 'الطلبات' : 'طلباتي')
   if (!decider) return <Mine />
@@ -49,14 +49,14 @@ export function MyRequests() {
   return (
     <div className="nx rq">
       <header className="rq-head rq-head-row">
-        <span><h1>الطلبات</h1><p>{tab === 'in' ? 'الطلبات الواردة إليك. افتح أي طلب لمعاينة ما سيحدث قبل اعتماده.' : 'طلباتك أنت: اختر النوع واملأ نموذجه القصير.'}</p></span>
+        <span><h1>الطلبات</h1><p>{tab === 'in' ? 'ما ينتظر قرارك من طلبات الموظفين. اعتمد أو ارفض من نفس السطر.' : 'طلباتك أنت: اختر النوع واملأ نموذجه القصير.'}</p></span>
         {tab === 'in' && me.status && <Button variant="secondary" icon={<FileText size={16} />} onClick={() => setTab('mine')}>تقديم طلب لنفسي</Button>}
       </header>
       <div className="rq-tabs" role="tablist" aria-label="الطلبات">
         <button type="button" role="tab" aria-selected={tab === 'in'} onClick={() => setTab('in')}><Inbox size={16} aria-hidden="true" /> الطلبات الواردة{waiting > 0 && <span className="rq-badge num">{waiting}</span>}</button>
         {me.status && <button type="button" role="tab" aria-selected={tab === 'mine'} onClick={() => setTab('mine')}><FileText size={16} aria-hidden="true" /> طلباتي</button>}
       </div>
-      {tab === 'in' || !me.status ? <Incoming /> : <Mine embedded />}
+      {tab === 'in' || !me.status ? <Incoming onCount={setWaiting} /> : <Mine embedded />}
     </div>
   )
 }

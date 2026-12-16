@@ -221,7 +221,7 @@ class PayrollService
 
     /**
      * The net divided between payment methods: each entry takes a percent of the net or a fixed amount,
-     * in order; whatever is left goes by the person's own method (cash when none is set).
+     * in order; whatever is left goes to the wallet.
      *
      * @param  array<int, array{method: string, percent?: float|null, amount?: float|null}>  $rules
      * @return array<int, array{method: string, label: string, amount: float}>
@@ -234,13 +234,14 @@ class PayrollService
             $want = isset($r['percent']) && $r['percent'] !== null ? $net * ((float) $r['percent'] / 100) : (float) ($r['amount'] ?? 0);
             $take = round(min(max(0, $want), $left), 2);
             if ($take > 0) {
-                $out[$r['method']] = ($out[$r['method']] ?? 0) + $take;
+                $m = PayrollBatch::method($r['method']);
+                $out[$m] = ($out[$m] ?? 0) + $take;
                 $left = round($left - $take, 2);
             }
         }
+        // Whatever is left goes to the wallet, the default way pay goes out.
         if ($left > 0) {
-            $m = array_key_exists((string) $ownMethod, PayrollBatch::METHODS) ? $ownMethod : ($ownMethod === 'transfer' ? 'bank' : 'cash');
-            $out[$m] = ($out[$m] ?? 0) + $left;
+            $out['wallet'] = ($out['wallet'] ?? 0) + $left;
         }
 
         return collect($out)->map(fn ($amount, $method) => ['method' => $method, 'label' => PayrollBatch::METHODS[$method] ?? $method, 'amount' => round($amount, 2)])->values()->all();

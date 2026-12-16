@@ -1,3 +1,4 @@
+import { dtf, nfmt } from '../../lib/intl'
 import { AlarmClock, ArrowDown, ArrowUp, BadgeCheck, CalendarCheck, Check, ChevronLeft, CircleDollarSign, Fuel, Gauge, LayoutGrid, Palmtree, Sparkles, TrendingUp, UserX, Wrench, X, Zap } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { clock12 } from '../../lib/format'
@@ -31,8 +32,8 @@ export type CenterData = {
 }
 
 const LEAVE_KIND: Record<string, string> = { annual: 'إجازة سنوية', sick: 'إجازة مرضية', other: 'إجازة أخرى', permission: 'إذن بالساعات' }
-const dm = (iso: string) => new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`))
-const money = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+const dm = (iso: string) => dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`))
+const money = nfmt('en-US', { maximumFractionDigits: 0 })
 
 /* ───────────────────────── ④ what needs a decision ───────────────────────── */
 export function Decisions({ data, reload }: { data: CenterData; reload(): void }) {

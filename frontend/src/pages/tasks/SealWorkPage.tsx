@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { ChoiceField } from '../../ui/ChoiceField'
 import { useLoad } from '../../lib/useLoad'
 import type { Seal } from '../seals/model'
@@ -28,7 +29,7 @@ const monthEnd = (d: ISODate) => {
   const [y, m] = d.split('-').map(Number)
   return new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10)
 }
-const monthName = (d: ISODate) => new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))
+const monthName = (d: ISODate) => dtf('ar-EG-u-nu-latn-ca-gregory', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))
 
 /** What the technicians did with the seals: one line each, by day, to read on screen or print. */
 export function SealWorkPage() {

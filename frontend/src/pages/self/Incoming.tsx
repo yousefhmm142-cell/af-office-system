@@ -1,5 +1,5 @@
-import { ArrowUpCircle, BadgeCheck, CheckCheck, ChevronLeft, ExternalLink, Eye, Inbox, Palmtree, ReceiptText, Wallet, X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { ArrowUpCircle, BadgeCheck, CheckCheck, ChevronLeft, ExternalLink, Inbox, Palmtree, ReceiptText, Wallet, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, ApiError } from '../../api/client'
 import { useLoad } from '../../lib/useLoad'
@@ -12,7 +12,7 @@ import { when } from './lib'
 
 type Type = 'leave' | 'request' | 'payslip_objection' | 'payroll_batch'
 type Decision = 'approve' | 'reject' | 'escalate' | 'resolve'
-type Item = { type: Type; id: number; title: string; employee: { id: number; name: string; branch?: string | null } | null; branch: { id: number; name: string } | null; created_at: string; summary: string | null; can: Decision[]; link: string | null; preview?: Partial<Record<'approve' | 'reject', string[]>> }
+type Item = { type: Type; id: number; title: string; employee: { id: number; name: string; branch?: string | null } | null; branch: { id: number; name: string } | null; created_at: string; summary: string | null; can: Decision[]; link: string | null }
 type Reply = { items: Item[]; count: number }
 
 const TYPES: Record<Type, { label: string; icon: ReactNode; hue: Hue }> = {
@@ -48,96 +48,88 @@ export function useApprovalsCount(enabled: boolean) {
   return count
 }
 
-/** The incoming requests: each one opens a preview of what the decision does, then the decision itself. */
-export function Incoming() {
+/** The incoming requests, clearly: who, what, since when, and the decision right on the row. Rejecting asks for the reason. */
+export function Incoming({ onCount }: { onCount?(n: number): void }) {
   const toast = useToast()
   const { data, error, loading, setData } = useLoad<Reply>('/approvals')
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
+  const focus = params.get('open')
   const [type, setType] = useState<Type | 'all'>('all')
-  const [openKey, setOpenKey] = useState<string | null>(() => params.get('open'))
+  const [busy, setBusy] = useState<string | null>(null)
+  const [rejecting, setRejecting] = useState<Item | null>(null)
   const items = data?.items ?? []
   const shown = type === 'all' ? items : items.filter((i) => i.type === type)
   const present = (Object.keys(TYPES) as Type[]).filter((k) => items.some((i) => i.type === k))
-  const opened = openKey ? items.find((i) => `${i.type}-${i.id}` === openKey) ?? null : null
-  const close = () => { setOpenKey(null); if (params.has('open')) { params.delete('open'); setParams(params, { replace: true }) } }
+  const focused = useRef<HTMLLIElement>(null)
+  useEffect(() => { if (data) onCount?.(data.count) }, [data, onCount])
+  useEffect(() => { if (data && focus) focused.current?.scrollIntoView({ block: 'center' }) }, [data, focus])
+
+  const drop = (item: Item) => setData((d) => d && ({ items: d.items.filter((x) => !(x.type === item.type && x.id === item.id)), count: Math.max(0, d.count - 1) }))
+  async function decide(item: Item, decision: Decision, note: string | null = null) {
+    const key = `${item.type}-${item.id}`
+    setBusy(key)
+    try {
+      await api(`/approvals/${item.type}/${item.id}`, { method: 'POST', body: { decision, note } })
+      drop(item); approvalsChanged(); setRejecting(null)
+      toast(`${DECISION[decision].done}: ${item.title}${item.employee ? ` · ${item.employee.name}` : ''}`)
+    } catch (e) {
+      toast(e instanceof ApiError ? (e.status === 403 ? 'لا تملك صلاحية هذا القرار.' : Object.values(e.fields)[0] ?? e.message) : 'تعذّر حفظ القرار.', 'danger')
+    } finally { setBusy(null) }
+  }
 
   return (
-    <div className="ap">
-      {present.length > 1 && <div className="ap-filters" role="radiogroup" aria-label="نوع الطلب">
+    <div className="iq">
+      {present.length > 1 && <div className="iq-filters" role="radiogroup" aria-label="نوع الطلب">
         <button type="button" role="radio" aria-checked={type === 'all'} onClick={() => setType('all')}>الكل <small className="num">{items.length}</small></button>
         {present.map((k) => <button key={k} type="button" role="radio" aria-checked={type === k} data-hue={TYPES[k].hue} onClick={() => setType(k)}>{TYPES[k].icon}{TYPES[k].label} <small className="num">{items.filter((i) => i.type === k).length}</small></button>)}
       </div>}
       <ErrorBanner text={error} />
       {loading && !data ? <div className="eh-skel" role="status" aria-label="جارٍ التحميل" />
         : shown.length === 0 ? <NxEmpty icon={<Inbox size={24} />} title="لا طلبات واردة" text="تظهر هنا طلبات الموظفين حين تصل، ويصلك إشعار بكل طلب جديد." />
-        : <ul className="ap-list">
+        : <ul className="iq-list">
           {shown.map((i) => {
             const t = TYPES[i.type]
-            return <li key={`${i.type}-${i.id}`} className="ap-item ap-click" data-hue={t.hue}>
-              <button type="button" className="ap-hit" aria-label={`معاينة ${i.title}${i.employee ? ` من ${i.employee.name}` : ''}`} onClick={() => setOpenKey(`${i.type}-${i.id}`)} />
-              <span className="ap-type">{t.icon}{t.label}</span>
-              <div className="ap-body">
-                {i.employee ? <span className="ap-who"><NxAvatar name={i.employee.name} size={34} /><span><b>{i.employee.name}</b><small>{i.employee.branch ?? i.branch?.name ?? ''}</small></span></span>
-                  : i.branch && <span className="ap-who"><span><b>فرع {i.branch.name}</b></span></span>}
+            const key = `${i.type}-${i.id}`
+            const who = i.employee?.name ?? (i.branch ? `فرع ${i.branch.name}` : '')
+            return <li key={key} ref={key === focus ? focused : undefined} className="iq-row" data-hue={t.hue} data-focus={key === focus || undefined}>
+              <span className="iq-ico">{t.icon}</span>
+              <div className="iq-main">
+                <div className="iq-top">
+                  {i.employee && <NxAvatar name={i.employee.name} size={26} />}
+                  <b className="iq-who">{who}</b>
+                  {i.employee && (i.employee.branch ?? i.branch?.name) && <small className="iq-branch">{i.employee.branch ?? i.branch?.name}</small>}
+                  <small className="iq-when">{when(i.created_at)}</small>
+                </div>
                 <h3>{i.title}</h3>
                 {i.summary && <p>{i.summary}</p>}
-                <small className="ap-when">وصل {when(i.created_at)}</small>
               </div>
-              <div className="ap-acts"><span className="ap-open"><Eye size={15} aria-hidden="true" /> معاينة واتخاذ القرار <ChevronLeft size={14} aria-hidden="true" /></span></div>
+              <div className="iq-acts">
+                {i.can.filter((d) => d !== 'reject').map((d) => (
+                  <Button key={d} variant={d === 'escalate' ? 'secondary' : 'primary'} className="sm" icon={DECISION[d].icon} busy={busy === key} disabled={!!busy}
+                    onClick={() => void decide(i, d)}>{DECISION[d].label}</Button>
+                ))}
+                {i.can.includes('reject') && <Button variant="ghost" className="sm iq-reject" icon={<X size={16} />} disabled={!!busy} onClick={() => setRejecting(i)}>رفض</Button>}
+                {i.link && <Link className="iq-open" to={i.link} title="فتح مكان التنفيذ"><ExternalLink size={15} aria-hidden="true" /> فتح</Link>}
+              </div>
             </li>
           })}
         </ul>}
-      {opened && <PreviewDialog item={opened} onClose={close} onDone={(decision) => {
-        close()
-        setData((d) => d && ({ items: d.items.filter((x) => !(x.type === opened.type && x.id === opened.id)), count: Math.max(0, d.count - 1) }))
-        approvalsChanged()
-        toast(`${DECISION[decision].done}: ${opened.title}`)
-      }} />}
+      {rejecting && <RejectDialog item={rejecting} busy={busy !== null} onClose={() => setRejecting(null)} onReject={(note) => void decide(rejecting, 'reject', note)} />}
     </div>
   )
 }
 
-/** «معاينة»: the request, what each decision will do, a link to where it is carried out, then the decision. */
-function PreviewDialog({ item, onClose, onDone }: { item: Item; onClose(): void; onDone(d: Decision): void }) {
-  const [decision, setDecision] = useState<Decision>(item.can[0] ?? 'approve')
+function RejectDialog({ item, busy, onClose, onReject }: { item: Item; busy: boolean; onClose(): void; onReject(note: string | null): void }) {
   const [note, setNote] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const d = DECISION[decision]
-  const effect = item.preview?.[decision === 'reject' ? 'reject' : 'approve'] ?? []
-  async function go() {
-    setBusy(true); setError(null)
-    try {
-      await api(`/approvals/${item.type}/${item.id}`, { method: 'POST', body: { decision, note: note.trim() || null } })
-      onDone(decision)
-    } catch (e) {
-      setError(e instanceof ApiError ? (e.status === 403 ? 'لا تملك صلاحية هذا القرار.' : Object.values(e.fields)[0] ?? e.message) : 'تعذّر حفظ القرار.')
-    } finally { setBusy(false) }
-  }
   return (
-    <Dialog open onClose={() => !busy && onClose()} title={item.title} subtitle={item.employee ? `${item.employee.name}${item.employee.branch ? ` · ${item.employee.branch}` : ''}` : item.branch ? `فرع ${item.branch.name}` : undefined} icon={TYPES[item.type].icon} className="ap-preview"
-      footer={<><Button onClick={onClose} disabled={busy}>إغلاق</Button><Button variant={d.variant} icon={d.icon} busy={busy} onClick={() => void go()}>تأكيد {d.label}</Button></>}>
-      <div className="ap-pv">
-        {item.summary && <p className="ap-pv-sum">{item.summary}</p>}
-        <small className="ap-when">وصل {when(item.created_at)}</small>
-        {item.can.length > 1 && <div className="ap-pv-choice" role="radiogroup" aria-label="القرار">
-          {item.can.map((c) => <button key={c} type="button" role="radio" aria-checked={decision === c} data-d={c} onClick={() => setDecision(c)}>{DECISION[c].icon}{DECISION[c].label}</button>)}
-        </div>}
-        <section className="ap-pv-box" data-d={decision}>
-          <h4><Eye size={16} aria-hidden="true" /> معاينة: ماذا يحدث بعد «{d.label}»؟</h4>
-          {effect.length ? <ul>{effect.map((l, k) => <li key={k}>{l}</li>)}</ul> : <p>يُحفظ القرار ويصل إشعار لصاحب الطلب.</p>}
-        </section>
-        {item.link && <Link className="ap-pv-go" to={item.link}><ExternalLink size={16} aria-hidden="true" /> فتح مكان التنفيذ<small>{PLACE[item.type]}</small></Link>}
-        <Field label={decision === 'reject' ? 'سبب الرفض (يصل لصاحب الطلب)' : 'ملاحظة (اختيارية)'}>{(id) => <textarea id={id} className="input" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
-        <ErrorBanner text={error} />
-      </div>
+    <Dialog open onClose={() => !busy && onClose()} title={`رفض: ${item.title}`} subtitle={item.employee?.name} icon={<X size={20} />}
+      footer={<><Button onClick={onClose} disabled={busy}>إلغاء</Button><Button variant="danger" busy={busy} onClick={() => onReject(note.trim() || null)}>تأكيد الرفض</Button></>}>
+      <Field label="سبب الرفض (يصل لصاحب الطلب)">{(id) => <textarea id={id} className="input" rows={3} maxLength={500} autoFocus value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
     </Dialog>
   )
 }
 
-const PLACE: Record<Type, string> = { leave: 'ملف الموظف', request: 'حيث يُنفَّذ الطلب', payslip_objection: 'صفحة الموظف في الدفعة', payroll_batch: 'صفحة الدفعة' }
-
-/** The dashboard card: how many requests wait, the oldest few, each one opening straight to its preview. */
+/** The dashboard card: how many requests wait, the oldest few, each one opening the requests page at it. */
 export function IncomingCard() {
   const { data } = useLoad<Reply>('/approvals')
   if (!data) return null
@@ -154,7 +146,7 @@ export function IncomingCard() {
           <Link to={`/requests?open=${i.type}-${i.id}`} data-hue={TYPES[i.type].hue}>
             <span className="ap-card-t">{TYPES[i.type].icon}</span>
             <span className="ap-card-m"><b>{i.title}</b><small>{i.employee?.name ?? (i.branch ? `فرع ${i.branch.name}` : '')} · {when(i.created_at)}</small></span>
-            <span className="ap-card-go"><Eye size={14} aria-hidden="true" /> معاينة</span>
+            <ChevronLeft size={15} className="ap-card-go" aria-hidden="true" />
           </Link>
         </li>)}
       </ul>}

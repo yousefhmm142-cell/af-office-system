@@ -1,3 +1,4 @@
+import { nfmt } from '../../lib/intl'
 import { AlertTriangle, Building2, Download, Landmark, Printer, Sigma } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
@@ -21,7 +22,7 @@ type Data = {
 }
 type Tab = 'branches' | 'totals' | 'transfers'
 
-const n = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const n = nfmt('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const f = (v: number) => n.format(v)
 
 /** Download rows as a CSV that Excel opens in Arabic. */

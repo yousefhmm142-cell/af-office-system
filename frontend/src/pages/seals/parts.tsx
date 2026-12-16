@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import {Skeleton} from '../../ui/fx/Skeleton'
 import {usePageVisible} from '../../lib/motion'
 import { clock12 } from '../../lib/format'
@@ -48,7 +49,7 @@ export function StackBar({ parts }: { parts: Array<{ status: SealStatus | 'bad';
   )
 }
 
-export const dayLabel = (iso: string | null) => (iso ? new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)) : '—')
+export const dayLabel = (iso: string | null) => (iso ? dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)) : '—')
 
 export function StatusPill({ status }: { status: SealStatus }) {
   const i = sealStatusInfo[status]

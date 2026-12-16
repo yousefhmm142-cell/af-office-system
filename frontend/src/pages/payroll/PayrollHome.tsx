@@ -1,5 +1,5 @@
 import { staffCount } from '../../lib/format'
-import { ArrowLeft, BadgeCheck, Building2, CalendarRange, Check, ChevronLeft, ChevronRight, CircleDollarSign, HandCoins, Info, Plus, Settings2, Sparkles, Wallet } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Building2, CalendarRange, Check, ChevronLeft, ChevronRight, CircleDollarSign, HandCoins, Info, Plus, Settings2, Sparkles, Wallet, X } from 'lucide-react'
 import { FootHint, SummaryAside, saveOnCtrlEnter } from '../../ui/SummaryAside'
 import { NxAvatar, NxCard, NxEmpty, NxStat, type Hue } from '../../ui/nx'
 import { MonthField } from '../../ui/MonthField'
@@ -22,7 +22,7 @@ const STATUS_HUE: Record<string, Hue> = { draft: 'amber', approved: 'sky', paid:
 /** Payroll by month: where the month stands (prepared, approved, paid) and the one thing to do next. */
 export function PayrollHome() {
   const me = useUser()
-  const { data, error, loading } = useLoad<{ batches: Batch[] }>('/payroll/batches')
+  const { data, error, loading, reload } = useLoad<{ batches: Batch[] }>('/payroll/batches')
   const [wizard, setWizard] = useState(false)
   const [month, setMonth] = useState(thisMonth)
   // Open on the month that still has work in it (a batch to approve or to pay), else this month.
@@ -161,20 +161,24 @@ export function PayrollHome() {
         </ul>
       </details>
 
-      {wizard && <NewBatchWizard initialMonth={month} onClose={() => setWizard(false)} />}
+      {wizard && <NewBatchWizard initialMonth={month} onClose={() => setWizard(false)} onMany={() => { setWizard(false); void reload() }} />}
     </div>
   )
 }
 
 /** Three quick choices: which month, which branch, what share. The numbers are worked out after. */
-function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClose(): void }) {
+function NewBatchWizard({ initialMonth, onClose, onMany }: { initialMonth: string; onClose(): void; onMany(): void }) {
   const me = useUser()
   const toast = useToast()
   const navigate = useNavigate()
   const all = scopeOf(me, 'payroll.manage') === 'all'
   const branches = useLoad<{ branches: Branch[] }>(all ? '/branches' : null)
   const [month, setMonth] = useState(initialMonth)
-  const [branchId, setBranchId] = useState<string>(all ? '' : String(me.branch?.id ?? ''))
+  // All branches (none picked) or the ones ticked; someone with one branch has only theirs.
+  const [picked, setPicked] = useState<number[]>([])
+  const branchId = all ? '' : String(me.branch?.id ?? '')
+  const branchQuery = all ? picked.map((id) => `&branch_ids[]=${id}`).join('') : branchId ? `&branch_id=${branchId}` : ''
+  const toggleBranch = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   const [plan, setPlan] = useState<{ used: number; left: number; employees: number; fixed_total: number; by_attendance: number } | null>(null)
   const [percent, setPercent] = useState<number | null>(null)
   const advances = useLoad<{ advances: {id:number; user:{name:string}; branch_id:number; start_month:string; remaining:number; installment:number}[] }>(can(me, 'payroll.deductions') ? '/payroll/advances' : null)
@@ -191,25 +195,28 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
     setAdvanceIds([])
     setPlan(null)
     setPercent(null)
-    api<{ used: number; left: number; employees: number; fixed_total: number; by_attendance: number }>(`/payroll/plan?month=${month}${branchId ? `&branch_id=${branchId}` : ''}`)
+    api<{ used: number; left: number; employees: number; fixed_total: number; by_attendance: number }>(`/payroll/plan?month=${month}${branchQuery}`)
       .then((p) => { if (!active) return; setPlan(p); setPercent(p.left >= 50 && p.used === 0 ? 50 : p.left) })
       .catch((e) => { if (active) setError(e instanceof ApiError ? e.message : 'تعذّر تحميل خطة الدفعة.') })
     return () => { active = false }
-  }, [month, branchId])
+  }, [month, branchQuery])
 
   const chosen = percent ?? (Number(custom) || 0)
   const final = plan ? Math.abs(plan.used + chosen - 100) < 0.01 : false
   const options = plan ? [...new Set([50, 100, plan.left].filter((n) => n > 0 && n <= plan.left))].sort((a, b) => a - b) : []
   const months = [thisMonth(), prevMonth(thisMonth())]
-  const advList = advances.data?.advances.filter(a => a.remaining > 0 && a.start_month <= month && (!branchId || a.branch_id === Number(branchId))) ?? []
+  const inScope = (id: number) => (all ? !picked.length || picked.includes(id) : id === Number(branchId))
+  const advList = advances.data?.advances.filter(a => a.remaining > 0 && a.start_month <= month && inScope(a.branch_id)) ?? []
+  const branchNames = all ? (picked.length ? branches.data?.branches.filter((b) => picked.includes(b.id)).map((b) => b.name).join('، ') ?? '' : 'جميع الفروع') : me.branch?.name ?? ''
 
   async function create() {
     setBusy(true); setError(null)
     try {
-      const res = await api<{ batch: Batch }>('/payroll/batches', { method: 'POST', body: { month, percent: chosen, advance_ids: advanceIds, branch_id: branchId ? Number(branchId) : null,
+      const res = await api<{ batch: Batch; batches?: Batch[] }>('/payroll/batches', { method: 'POST', body: { month, percent: chosen, advance_ids: advanceIds,
+        ...(all && picked.length ? { branch_ids: picked } : { branch_id: branchId ? Number(branchId) : null }),
         extra_parts: extra.filter((x) => x.month && Number(x.percent) > 0).map((x) => ({ month: x.month, percent: Number(x.percent) })), payment_split: cleanSplit(split) } })
-      toast('أُنشئت الدفعة وحُسبت')
-      navigate(`/payroll/${res.batch.id}`)
+      if (res.batches && res.batches.length > 1) { toast(`أُنشئت ${res.batches.length} دفعات وحُسبت، دفعة لكل فرع`); onMany() }
+      else { toast('أُنشئت الدفعة وحُسبت'); navigate(`/payroll/${res.batch.id}`) }
     } catch (e) {
       setError(e instanceof ApiError ? (Object.values(e.fields)[0] ?? e.message) : 'حدث خطأ.')
       setBusy(false)
@@ -226,7 +233,7 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
             big={<span className="pw-big"><span className="num">{chosen || 0}<small>%</small></span>{plan && plan.fixed_total > 0 && <em className="num">≈ {fmt(share)} ₪</em>}</span>}
             rows={[
               ['الشهر', extra.some((x) => x.month) ? [month, ...extra.filter((x) => x.month).map((x) => x.month)].map(monthLabel).join(' + ') : monthLabel(month)],
-              ['الفرع', branchId ? branches.data?.branches.find((b) => String(b.id) === branchId)?.name ?? '' : 'جميع الفروع'],
+              ['الفرع', branchNames],
               ['الموظفون', plan ? <span className="num">{plan.employees}</span> : ''],
               ['صُرف من الشهر قبلها', plan ? <span className="num">{plan.used}%</span> : ''],
             ]}
@@ -247,7 +254,20 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
             <div className="nxw-chips">
               {months.map((m) => <button key={m} type="button" className="nxw-chip" aria-pressed={month === m} onClick={() => setMonth(m)}>{monthLabel(m)}</button>)}
               <MonthField className="nxw-month" value={month} onChange={setMonth} aria-label="شهر آخر" />
+              {extra.length < 3 && <button type="button" className="nxw-plus" title="إضافة شهر آخر لنفس الدفعة" onClick={() => setExtra([...extra, { month: prevMonth(month), percent: '50' }])}><Plus size={16} /> شهر آخر</button>}
             </div>
+            {extra.length > 0 && <div className="pay-extras">
+              {extra.map((x, i) => (
+                <div key={i} className="pay-extra">
+                  <span className="pay-extra-tag">+</span>
+                  <MonthField value={x.month} onChange={(m) => setExtra(extra.map((y, n) => (n === i ? { ...y, month: m } : y)))} aria-label="الشهر الإضافي" />
+                  <label className="pay-extra-pct"><input className="input num" inputMode="decimal" value={x.percent} placeholder="النسبة" aria-label="النسبة"
+                    onChange={(e) => setExtra(extra.map((y, n) => (n === i ? { ...y, percent: e.target.value.replace(/[^0-9.]/g, '') } : y)))} /><span>%</span></label>
+                  <button type="button" className="icon-btn" aria-label="حذف الشهر" onClick={() => setExtra(extra.filter((_, n) => n !== i))}><X size={16} /></button>
+                </div>
+              ))}
+              <p className="nxw-hint">تُصرف هذه الأشهر مع شهر الدفعة في كشف واحد.</p>
+            </div>}
           </div>
         </li>
         {all && (
@@ -255,9 +275,22 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
             <span className="nxw-n">2</span>
             <div className="nxw-body">
               <h3>لأي فرع؟</h3>
-              <div className="nxw-branches">
-                <button type="button" className="nxw-branch" aria-pressed={branchId === ''} onClick={() => setBranchId('')}><span className="nxw-all"><Building2 size={16} /></span>جميع الفروع</button>
-                {branches.data?.branches.map((b) => <button key={b.id} type="button" className="nxw-branch" aria-pressed={branchId === String(b.id)} onClick={() => setBranchId(String(b.id))}><NxAvatar name={b.name} size={28} />{b.name}</button>)}
+              <div className="nxw-branch-pick">
+                <button type="button" className="nxw-allb" aria-pressed={picked.length === 0} onClick={() => setPicked([])}>
+                  <span className="nxw-all"><Building2 size={18} /></span><span><b>جميع الفروع</b><small>دفعة واحدة للكل</small></span>
+                </button>
+                <div className="nxw-branchbox" role="group" aria-label="اختيار فروع">
+                  <div className="nxw-branchbox-h"><b>أو اختر فروعاً</b><small>{picked.length ? `${picked.length} مختار · دفعة لكل فرع` : 'دفعة مستقلة لكل فرع تختاره'}</small></div>
+                  <div className="nxw-checks">
+                    {branches.data?.branches.map((b) => {
+                      const on = picked.includes(b.id)
+                      return <label key={b.id} className="nxw-check-b" data-on={on || undefined}>
+                        <input type="checkbox" checked={on} onChange={() => toggleBranch(b.id)} />
+                        <span className="nxw-box" aria-hidden="true"><Check size={12} /></span>{b.name}
+                      </label>
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
           </li>
@@ -292,26 +325,10 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
           </div>
         </li>
         <li className="nxw-step">
-          <span className="nxw-n"><Plus size={14} /></span>
+          <span className="nxw-n">{all ? 4 : 3}</span>
           <div className="nxw-body">
-            <h3>أشهر أخرى في نفس الدفعة <small>(اختياري)</small></h3>
-            <p className="nxw-hint">مثلاً: باقي راتب الشهر الماضي مع جزء من هذا الشهر في كشف واحد.</p>
-            {extra.map((x, i) => (
-              <div key={i} className="pay-extra">
-                <MonthField value={x.month} onChange={(m) => setExtra(extra.map((y, n) => (n === i ? { ...y, month: m } : y)))} aria-label="الشهر" />
-                <label className="pay-extra-pct"><input className="input num" inputMode="decimal" value={x.percent} placeholder="النسبة" aria-label="النسبة"
-                  onChange={(e) => setExtra(extra.map((y, n) => (n === i ? { ...y, percent: e.target.value.replace(/[^0-9.]/g, '') } : y)))} /><span>%</span></label>
-                <button type="button" className="icon-btn" aria-label="حذف" onClick={() => setExtra(extra.filter((_, n) => n !== i))}>×</button>
-              </div>
-            ))}
-            {extra.length < 3 && <button type="button" className="pay-split-add" onClick={() => setExtra([...extra, { month: prevMonth(month), percent: '50' }])}><Plus size={15} /> إضافة شهر</button>}
-          </div>
-        </li>
-        <li className="nxw-step">
-          <span className="nxw-n"><Wallet size={14} /></span>
-          <div className="nxw-body">
-            <h3>طريقة الصرف <small>(اختياري)</small></h3>
-            <p className="nxw-hint">قسّم صافي كل موظف بين الكاش والبنك والمحفظة بنسبة أو مبلغ. ويمكن تغييرها لموظف بعينه من صفحته داخل الدفعة.</p>
+            <h3>طريقة الصرف</h3>
+            <p className="nxw-hint">الصافي يُصرف على المحفظة. ويمكنك صرف جزء منه كاش بنسبة أو بمبلغ، ولكل موظف تعديلها من صفحته داخل الدفعة.</p>
             <SplitEditor value={split} onChange={setSplit} />
           </div>
         </li>
@@ -319,7 +336,7 @@ function NewBatchWizard({ initialMonth, onClose }: { initialMonth: string; onClo
           const list = advList
           return (
             <li className="nxw-step">
-              <span className="nxw-n">{all ? 4 : 3}</span>
+              <span className="nxw-n">{all ? 5 : 4}</span>
               <div className="nxw-body">
                 <div className="nxw-head"><h3>أقساط السلف <small>(اختياري)</small></h3>
                   {list.length > 1 && <button type="button" className="nxw-link" onClick={() => setAdvanceIds(advanceIds.length === list.length ? [] : list.map(a => a.id))}>{advanceIds.length === list.length ? 'إلغاء الكل' : 'اختيار الكل'}</button>}</div>

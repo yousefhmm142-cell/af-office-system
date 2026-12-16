@@ -83,12 +83,12 @@
 /* A calm, solid work surface for seals. Scoped by route; paper output is untouched. */
 @media screen {
  :root[data-theme='dark'] .page.stage.glass[data-section='seals'] {
-  background: #14171c; backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: #14171c;
   border-color: #30343d; box-shadow: 0 8px 24px -20px #0008;
  }
  :root[data-theme='dark'] .stage .seals :is(.card,.glass,.search-bar,.tech-nav),
  :root[data-theme='dark'] .seal-dialog .dialog-panel {
-  background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: var(--surface);
   box-shadow: none;
  }
  :root[data-theme='dark'] .seals .log-batch-head { background: var(--surface); }

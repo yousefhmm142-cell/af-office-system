@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { addDays, type ISODate } from '../../lib/dates'
 
 // The weekly / monthly report: one plain structure (sections of rows) that the screen, the Excel file
@@ -37,7 +38,7 @@ export interface ReportData {
 
 const sum = (xs: Array<number | null | undefined>) => xs.reduce<number>((a, x) => a + (x ?? 0), 0)
 const r1 = (n: number) => Math.round(n * 10) / 10
-const gazaDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date(iso))
+const gazaDate = (iso: string) => dtf('en-CA', { timeZone: 'Asia/Gaza' }).format(new Date(iso))
 
 export function daysOf(from: ISODate, to: ISODate): ISODate[] {
   const out: ISODate[] = []

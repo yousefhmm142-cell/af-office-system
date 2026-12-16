@@ -1,14 +1,15 @@
 import { config } from '../config'
+import { dtf, nfmt } from './intl'
 
 // Arabic words with Latin digits, Gregorian months (أكتوبر), Gaza time.
 const locale = 'ar-EG-u-nu-latn-ca-gregory'
 const timeZone = config.timeZone
 
-const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone })
-const longDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone })
-const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone })
-const hour24 = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone })
-const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
+const weekday = dtf(locale, { weekday: 'long', timeZone })
+const longDate = dtf(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone })
+const time = dtf(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone })
+const hour24 = dtf('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone })
+const number = nfmt('en-US', { maximumFractionDigits: 1 })
 
 export const formatWeekday = (d: Date) => weekday.format(d)
 export const formatLongDate = (d: Date) => longDate.format(d)

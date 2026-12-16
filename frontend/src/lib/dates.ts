@@ -1,3 +1,4 @@
+import { dtf } from './intl'
 import { config } from '../config'
 
 import { formatLongDate, formatTime, formatWeekday } from './format'
@@ -5,7 +6,7 @@ import { formatLongDate, formatTime, formatWeekday } from './format'
 /** A calendar day in Gaza, written YYYY-MM-DD. */
 export type ISODate = string
 
-const isoFormat = new Intl.DateTimeFormat('en-CA', {
+const isoFormat = dtf('en-CA', {
   timeZone: config.timeZone,
   year: 'numeric',
   month: '2-digit',

@@ -17,7 +17,7 @@
 @keyframes fx-shimmer { to { transform: translateX(100%); } }
 @keyframes fx-tab-pop { 40% { transform: scale(1.18) translateY(-2px); } }
 @media (max-width: 900px) {
- .tabbar.glass, :root[data-theme='dark'] .tabbar.glass { background: var(--surface); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border-top: 1px solid var(--glass-edge); box-shadow: 0 -10px 30px -20px var(--ink); }
+ .tabbar.glass, :root[data-theme='dark'] .tabbar.glass { background: var(--surface); border-top: 1px solid var(--glass-edge); box-shadow: 0 -10px 30px -20px var(--ink); }
  .tabbar .tab { position: relative; z-index: 1; }
  .tabbar .tab.active .tab-icon { background: transparent; }
  .tab.active .tab-icon svg { animation: fx-tab-pop 320ms var(--ease); }

@@ -192,7 +192,7 @@ class PayrollTest extends TestCase
         $this->employee('monthly', 3000);
         $this->actAs(Role::HR);
         $this->postJson('/api/payroll/batches', ['month' => '2026-10', 'percent' => 50, 'branch_id' => $this->branch->id])->assertCreated();
-        // The rest of October with a quarter of November, 20% cash and 50% by bank; the rest goes to the person's wallet.
+        // The rest of October with a quarter of November, 20% cash; the rest goes to the wallet («bank» from older batches counts as the wallet).
         $res = $this->postJson('/api/payroll/batches', [
             'month' => '2026-11', 'percent' => 25, 'branch_id' => $this->branch->id,
             'extra_parts' => [['month' => '2026-10', 'percent' => 50]],
@@ -201,7 +201,7 @@ class PayrollTest extends TestCase
         $this->assertCount(2, $res->json('batch.parts'));
         $line = $this->getJson('/api/payroll/batches/'.$res->json('batch.id'))->json('items.0');
         $this->assertEquals(2250, $line['base']);
-        $this->assertEquals([['cash', 450], ['bank', 1125], ['wallet', 675]], collect($line['details']['split'])->map(fn ($x) => [$x['method'], $x['amount']])->all());
+        $this->assertEquals([['cash', 450], ['wallet', 1800]], collect($line['details']['split'])->map(fn ($x) => [$x['method'], $x['amount']])->all());
         // October is now fully paid.
         $this->postJson('/api/payroll/batches', ['month' => '2026-10', 'percent' => 1, 'branch_id' => $this->branch->id])->assertStatus(422);
     }
@@ -231,5 +231,23 @@ class PayrollTest extends TestCase
         // A full recalculation keeps what was set for the person.
         $this->postJson("/api/payroll/batches/{$id}/recalculate")->assertOk();
         $this->assertEquals(1700, collect($this->getJson("/api/payroll/batches/{$id}")->json('items'))->firstWhere('user.id', $emp->id)['net']);
+    }
+
+    public function test_some_branches_at_once_make_one_batch_each(): void
+    {
+        $this->employee('monthly', 3000);
+        $other = $this->makeBranch('البريج');
+        $this->actAs(Role::HR);
+        $plan = $this->getJson('/api/payroll/plan?month=2026-10&branch_ids[]='.$this->branch->id.'&branch_ids[]='.$other->id)->assertOk();
+        $this->assertEquals(1, $plan->json('employees'));
+        $this->assertEquals(100, $plan->json('left'));
+        $res = $this->postJson('/api/payroll/batches', ['month' => '2026-10', 'percent' => 50, 'branch_ids' => [$this->branch->id, $other->id],
+            'payment_split' => [['method' => 'cash', 'amount' => 300]]])->assertCreated();
+        $this->assertCount(2, $res->json('batches'));
+        $this->assertEqualsCanonicalizing([$this->branch->id, $other->id], collect($res->json('batches'))->pluck('branch.id')->all());
+        $line = $this->getJson('/api/payroll/batches/'.$res->json('batches.0.id'))->json('items.0');
+        $this->assertEquals([['cash', 300], ['wallet', 1200]], collect($line['details']['split'])->map(fn ($x) => [$x['method'], $x['amount']])->all());
+        // Each branch keeps its own 100%: what is left there now is half.
+        $this->assertEquals(50, $this->getJson('/api/payroll/plan?month=2026-10&branch_ids[]='.$other->id)->json('left'));
     }
 }

@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useOperations, type FeedEvent } from './data'
@@ -6,7 +7,7 @@ import { formatTime } from '../../lib/format'
 import { useNow } from '../../lib/useNow'
 
 const minute = (iso: string | Date) => {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso))
+  const parts = dtf('en-GB', { timeZone: 'Asia/Gaza', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso))
   return Number(parts.find(p => p.type === 'hour')?.value) * 60 + Number(parts.find(p => p.type === 'minute')?.value)
 }
 const position = (minutes: number) => Math.max(0, Math.min(100, (minutes - 420) / 1020 * 100))

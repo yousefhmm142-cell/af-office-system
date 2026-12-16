@@ -1,3 +1,4 @@
+import { dtf } from '../../lib/intl'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../api/client'
@@ -10,8 +11,8 @@ import { Logo } from '../../ui/primitives'
 import { InOut } from './InOut'
 import { dayName, STATE, type Board, type BoardRow } from './lib'
 
-const weekDay = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', timeZone: 'UTC' })
-const weekDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const weekDay = dtf('ar-EG-u-nu-latn-ca-gregory', { weekday: 'long', timeZone: 'UTC' })
+const weekDate = dtf('ar-EG-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 export function shiftDate(date: string, days: number) {
   const value = new Date(`${date}T12:00:00Z`)
